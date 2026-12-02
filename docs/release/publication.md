@@ -42,3 +42,7 @@
 [真实Appearance浅/深主题基础检查](../verification/evidence/phase-7/web-theme-cde/README.md)通过，C1/cde运行源码未改；SCM、5行diff及1提交Graph实际可见，专用浏览器与daemon已关闭。此项不代表原生Desktop双主题验收。
 
 14:56 UTC收尾复核：审核PR仍OPEN，无reviews/批准/合并或check结果，官方registry仍404。当前尚不能进行真实市场全新安装或更新；手机与远程验收仍按用户指示暂缓。完成条件未满足，Goal未完成，GOAL.md保留。
+
+## 当前Goal状态：blocked
+
+第三轮同一外部阻塞于2026-12-02T15:06:41.162Z复核仍成立，Goal工具于2026-12-02T15:07:22.000Z实际返回blocked。审核PR仍OPEN且无批准，registry404；手机与远程仍按用户暂缓。未改审核Source C1、未完成市场安装更新，GOAL.md保留。已有实现与交付证据均保留；待官方状态变化或用户恢复验收安排后继续。

@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-02T15:00:18.316Z",
+  "observedAt": "2026-12-02T15:06:41.162Z",
   "publisher": {
     "login": "weineel",
     "id": 13328625
@@ -44,7 +44,7 @@
     "freshInstall": "not performed",
     "update": "not performed",
     "registryObservation": {
-      "checkedAt": "2026-12-02T15:00:18.316Z",
+      "checkedAt": "2026-12-02T15:06:41.162Z",
       "url": "https://plugins.paseo.sh/plugins/weineel/paseo-gittree.json",
       "status": 404,
       "contentType": "application/json"
@@ -52,18 +52,20 @@
   },
   "limits": "A submission issue and an open review PR are not approval, actual listing, or marketplace installation evidence.",
   "goalBlockAudit": {
-    "consecutiveGoalTurnsAtImpasse": 2,
+    "consecutiveGoalTurnsAtImpasse": 3,
     "startedAfterAvailableLocalWork": true,
     "blockingReasons": [
       "Official review PR 4122 remains open without approval; registry endpoint returns 404, so marketplace install/update cannot yet be verified.",
       "Physical-phone acceptance is deferred at the user request.",
       "Remote source transfer/testing is deferred at the user request; public Git availability does not authorize remote execution."
     ],
-    "goalStatus": "active",
+    "goalStatus": "blocked",
     "goalComplete": false,
     "goalFileRetained": true,
-    "previousGoalTurnClassification": "progress",
-    "currentGoalTurnClassification": "no progress: review/registry state unchanged; scope audit found no independent implementation or required verification gap",
-    "lastRevalidatedAt": "2026-12-02T15:00:18.316Z"
+    "previousGoalTurnClassification": "no progress: only ledger correction after unchanged external-state checks",
+    "currentGoalTurnClassification": "no progress: same external blockers revalidated; no independent required work remains",
+    "lastRevalidatedAt": "2026-12-02T15:06:41.162Z",
+    "goalStatusConfirmedAt": "2026-12-02T15:07:22.000Z",
+    "resumePolicy": "Resume when official review/registry state changes or the user restores physical-phone/remote acceptance authorization. A resumed blocked goal starts a fresh blocked audit."
   }
 }

@@ -1,6 +1,6 @@
 # 执行与验收记录
 
-依据：[GOAL.md](../GOAL.md)、[需求](requirements.md)、[术语](../GLOSSARY.md)。开始日期：2026-12-02。Goal 保持 active，全部完成条件满足后才移除 GOAL.md。
+依据：[GOAL.md](../GOAL.md)、[需求](requirements.md)、[术语](../GLOSSARY.md)。开始日期：2026-12-02。当前Goal为blocked（外部审核与用户暂缓验收），未完成；全部完成条件满足后才移除GOAL.md。
 
 ## 当前阶段
 
@@ -69,3 +69,7 @@ Web浅/深主题基础验收已完成：实际Appearance Light/Dark radio切换�
 ## 第一次自动继续后的完成条件复核
 
 [逐阶段完成条件审计](release/completion-audit.md)确认：没有手机/远程暂停和官方市场依赖之外的明确必需实现或验收遗漏。15:00 UTC复核PR仍OPEN、无reviews/批准/合并，registry仍404。仅修正旧台账残留，本轮按无进展计，连续同一外部阻塞记录为2；未达到blocked阈值，Goal仍active，GOAL.md保留。
+
+## 第三轮同一阻塞：Goal已标记blocked
+
+2026-12-02T15:06:41.162Z复核：官方审核PR #4122仍OPEN、无reviews/批准/合并或check结果，官方registry仍404。手机与远程暂停未收到恢复授权。逐阶段审计没有发现额外独立必做项；不以重复测试或重复申请制造进展。同一条件连续三轮，Goal工具于2026-12-02T15:07:22.000Z实际返回`blocked`，不是complete或用户暂停整个Goal。GOAL.md保留。恢复入口是现有官方PR反馈/上架制品，以及用户明确恢复手机与远程验收；恢复后的阻塞审计重新计数。
