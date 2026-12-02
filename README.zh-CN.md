@@ -25,7 +25,7 @@ paseo plugin update paseo-gittree --check --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
 paseo plugin update paseo-gittree --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
 ```
 
-先核对检查结果再更新：`update --ref` 会直接应用所选提交，不再询问。以上命令使用直接 Git 来源，并非从官方市场安装；当前尚未提交市场。
+先核对检查结果再更新：`update --ref` 会直接应用所选提交，不再询问。以上命令使用直接 Git 来源，并非从官方市场安装；[官方申请](https://github.com/getpaseo/plugins/issues/4121)及[审核PR](https://github.com/getpaseo/plugins/pull/4122)已创建，尚未上架。
 
 本地开发安装：
 

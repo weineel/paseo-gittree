@@ -45,7 +45,7 @@ https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c9
 
 精确验收摘要应填写最终候选对应的 Web/Desktop 结果；不要直接把旧候选的通过数字复制到新提交。若提交时某环境仍缺失，保留相应限制。审核者的静态审核与 review platforms 字段不能代替项目自身的真实设备验收。
 
-媒体可由审核 PR 的 registry record `listing.media` 提供作者准备的、固定提交的 HTTPS 真实截图 URL；不要求为此修改 `paseo-plugin.json`。4076 固定规则的 [REVIEW](https://github.com/getpaseo/plugins/blob/4076a0904a756436adf6675594ecea56f144995f/REVIEW.md#images-and-media)要求先用制品元数据，再应用 listing override；[metadata.ts](https://github.com/getpaseo/plugins/blob/4076a0904a756436adf6675594ecea56f144995f/scripts/lib/metadata.ts#L105)明确优先 `record.listing?.media`，并由 [record.ts](https://github.com/getpaseo/plugins/blob/4076a0904a756436adf6675594ecea56f144995f/scripts/lib/record.ts#L388)解析。选图须与实际已验证界面一致，URL 应固定到作者公开媒体提交，不用可移动 main；至少一张真实界面图，首张作为卡片图。HTTP 200/正确 content type 的公共可达性仍待公开后验证。这样可以保持已验收的 cde runtime/manifest 不变，但不会免除最终公开 Source pin 与干净安装验收。
+媒体可由审核 PR 的 registry record `listing.media` 提供作者准备的、固定提交的 HTTPS 真实截图 URL；不要求为此修改 `paseo-plugin.json`。4076 固定规则的 [REVIEW](https://github.com/getpaseo/plugins/blob/4076a0904a756436adf6675594ecea56f144995f/REVIEW.md#images-and-media)要求先用制品元数据，再应用 listing override；[metadata.ts](https://github.com/getpaseo/plugins/blob/4076a0904a756436adf6675594ecea56f144995f/scripts/lib/metadata.ts#L105)明确优先 `record.listing?.media`，并由 [record.ts](https://github.com/getpaseo/plugins/blob/4076a0904a756436adf6675594ecea56f144995f/scripts/lib/record.ts#L388)解析。选图与已验证界面一致，URL固定到公开C1；两张图片已HEAD验证HTTP 200、image/png，首张为卡片图，见[交付记录](publication.md)。已验收的cde runtime/manifest保持不变，C1公开Source和干净安装亦有独立证据。
 
 ## 交付前须填入的证据
 

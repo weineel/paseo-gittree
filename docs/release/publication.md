@@ -5,7 +5,7 @@
 ## 精确公开制品
 
 - 仓库：[weineel/paseo-gittree](https://github.com/weineel/paseo-gittree)，GitHub 已确认 `PUBLIC`、默认分支 `main`，发布身份 `weineel`（ID `13328625`）。
-- 拟提交审核的 Source：[b477d36d590c3df2abe12cdf1cf4a427c979d652](https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c979d652)。该提交为独立根提交，tree 为 `a3957c1839116e9cf9ffdea35d93be51bb036426`。
+- 已提交审核的 Source：[b477d36d590c3df2abe12cdf1cf4a427c979d652](https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c979d652)。该提交为独立根提交，tree 为 `a3957c1839116e9cf9ffdea35d93be51bb036426`。
 - 47 文件运行指纹：`cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00`。manifest、锁文件、双入口与 client/server/shared 对应全部本地验收及公开来源安装。
 - 原开发历史已保留在本地 `archive/development-2026-12-02`；仅推送 public `main`，没有推送该 archive。公开提交使用 GitHub noreply 身份。
 

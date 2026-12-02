@@ -4,7 +4,7 @@
 
 ## 候选与检查记录
 
-以下是不同候选的独立证据，不能把旧记录改名为新候选，也不能把多次局部通过拼成当前全套通过。运行指纹包含 manifest、package/lock、双入口及 client/server/shared 共 47 个文件；文档和测试变化不改变该指纹。最终公开提交仍待制品审计，所有候选均不能称为已经上架的版本。
+以下是不同候选的独立证据，不能把旧记录改名为新候选，也不能把多次局部通过拼成当前全套通过。运行指纹包含 manifest、package/lock、双入口及 client/server/shared 共 47 个文件；文档和测试变化不改变该指纹。公开C1已完成制品核对与固定来源安装，当前官方审核状态见[发布记录](../release/publication.md)；尚无实际上架证据。
 
 | 候选 | 实际结果与边界 |
 | --- | --- |
@@ -58,7 +58,7 @@ cde 首次原全套失败发生于 **stash.save**：预览、run 和终态均到
 
 [干净制品两项复验](evidence/phase-6/clean-package-cde/README.md)以独立home直接安装candidate，没有先安装开发插件（`developmentPluginPrewarmed=false`）；真实宿主编译运行后，Source Control与紧凑工作流布局串行 **2/2通过、0跳过、0失败，16.6秒**，Source Control十二步完成。47文件源目录前后及干净安装副本指纹同为cde；daemon stopped、PID/listen为null。首次`qzVdBI`运行的截图gate错误要求零选中行按钮enabled，改为等待Stage file后同runtime复验通过，首次失败与清理证据留在原私有目录。只复制四份安全摘要，不复制raw private report；本地干净目录安装不代替公开固定提交匿名获取与安装验收。
 
-用户明确暂不进行实体手机验收，并暂不向远程主机上传源码；手机、远程 daemon 及远程认证仍未通过。远程临时 daemon 和隧道已停止，恢复条件见[远程环境](remote-environment.md)。公开仓库[weineel/paseo-gittree](https://github.com/weineel/paseo-gittree)已创建、源码尚未push；市场未提交、未审核、未上架。GOAL.md 保留且 Goal 未完成。
+用户明确暂不进行实体手机验收，并暂不向远程主机上传源码；手机、远程 daemon 及远程认证仍未通过。远程临时 daemon 和隧道已停止，恢复条件见[远程环境](remote-environment.md)。公开仓库[weineel/paseo-gittree](https://github.com/weineel/paseo-gittree)已推送C1并完成匿名获取与实际Git安装2/2；[官方审核PR #4122](https://github.com/getpaseo/plugins/pull/4122)已创建，尚未批准或上架。GOAL.md 保留且 Goal 未完成。
 
 ## Web浅深主题补验
 

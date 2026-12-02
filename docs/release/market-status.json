@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-02T14:57:45.686Z",
+  "observedAt": "2026-12-02T15:00:18.316Z",
   "publisher": {
     "login": "weineel",
     "id": 13328625
@@ -44,7 +44,7 @@
     "freshInstall": "not performed",
     "update": "not performed",
     "registryObservation": {
-      "checkedAt": "2026-12-02T14:56:24.918Z",
+      "checkedAt": "2026-12-02T15:00:18.316Z",
       "url": "https://plugins.paseo.sh/plugins/weineel/paseo-gittree.json",
       "status": 404,
       "contentType": "application/json"
@@ -52,7 +52,7 @@
   },
   "limits": "A submission issue and an open review PR are not approval, actual listing, or marketplace installation evidence.",
   "goalBlockAudit": {
-    "consecutiveGoalTurnsAtImpasse": 1,
+    "consecutiveGoalTurnsAtImpasse": 2,
     "startedAfterAvailableLocalWork": true,
     "blockingReasons": [
       "Official review PR 4122 remains open without approval; registry endpoint returns 404, so marketplace install/update cannot yet be verified.",
@@ -61,6 +61,9 @@
     ],
     "goalStatus": "active",
     "goalComplete": false,
-    "goalFileRetained": true
+    "goalFileRetained": true,
+    "previousGoalTurnClassification": "progress",
+    "currentGoalTurnClassification": "no progress: review/registry state unchanged; scope audit found no independent implementation or required verification gap",
+    "lastRevalidatedAt": "2026-12-02T15:00:18.316Z"
   }
 }

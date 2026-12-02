@@ -47,7 +47,7 @@ cde 首次失败为 stash.save 真正收到 Git failed，工作文件保留、st
 
 当前 cde 的[原生 Desktop 记录](verification/desktop-source-control-cde.md)证明干净47文件安装、六项核心流程及独立真实daemon自动恢复通过；旧60c9/c6的结果与失败仍按各自候选保留。原生窗口wide→narrow→wide尺寸切换及宿主浅/深主题切换未验，真实分栏变窄不能代替窗口变化。[干净制品复验](verification/evidence/phase-6/clean-package-cde/README.md)首次直接安装candidate、未预热开发插件，两项真实用例2/2通过、0跳过，16.6秒，Source Control十二步完成，cde三处指纹一致且daemon已停止；首次截图gate错误与tests-only修正另留记录。
 
-仍需公开固定提交交付验收和市场审核/安装更新，原生窗口/主题亦保留未验边界。实体手机和远程源码上传均已按用户指示暂缓，不重复要求；它们仍属GOAL未完成条件，Goal保持active，GOAL.md不移除。
+公开固定C1提交已通过匿名获取和实际Git安装；仍需官方审核、实际上架及市场安装更新。原生窗口/主题保留已披露的窄边界，Web浅深主题已另行补验。实体手机和远程源码上传均已按用户指示暂缓，不重复要求；它们仍属GOAL未完成条件，Goal保持active，GOAL.md不移除。
 
 - 主验证隔离daemon home `/tmp/gittree-host-home`，Web `http://127.0.0.1:6793`；使用前先 `paseo daemon status --home /tmp/gittree-host-home --json` 核验，不复用旧PID操作。原用户daemon未变更。
 - 主agent-browser session `gittree-7cb7444a171c`；独立Desktop session `gittree-desktop-7cb7444a171c` / CDP9394 / userData `/tmp/gittree-desktop-data`。如实例已退出，按host-probe文档恢复，不能接管原app。
@@ -65,3 +65,7 @@ cde 首次失败为 stash.save 真正收到 Git failed，工作文件保留、st
 Web浅/深主题基础验收已完成：实际Appearance Light/Dark radio切换后，SCM、真实5行diff及1提交Graph均可见，文字/背景取色正确，alerts为空；专用浏览器已关闭、daemon stopped。见[主题证据](verification/evidence/phase-7/web-theme-cde/README.md)，不扩大为Native双主题、全历史重跑或实体设备通过。
 
 当前可自主推进的实现、检查、公开交付及官方intake已完成。剩余依赖是官方PR审核/实际市场条目与安装更新，以及用户明确恢复手机和远程验收。此次是本地可行工作完成后的首次外部阻塞检查；Goal继续active、未标complete，GOAL.md保留。后续有新审核反馈时处理并验证对应制品，无反馈时不重复跑已通过检查或擅自恢复暂缓上传。
+
+## 第一次自动继续后的完成条件复核
+
+[逐阶段完成条件审计](release/completion-audit.md)确认：没有手机/远程暂停和官方市场依赖之外的明确必需实现或验收遗漏。15:00 UTC复核PR仍OPEN、无reviews/批准/合并，registry仍404。仅修正旧台账残留，本轮按无进展计，连续同一外部阻塞记录为2；未达到blocked阈值，Goal仍active，GOAL.md保留。
