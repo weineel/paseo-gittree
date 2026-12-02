@@ -53,3 +53,5 @@ paseo plugin remove paseo-gittree
 [需求](docs/requirements.md) · [术语](GLOSSARY.md) · [固定宿主接口](docs/research/paseo-0.18.2.md) · [引用与许可](THIRD_PARTY_NOTICES.md) · [市场规则](docs/research/market-publication.md)
 
 MIT 许可。参考项目保留各自许可证；没有复制无许可参考项目的代码或素材。
+
+Web浅/深主题已通过真实宿主Appearance设置验证SCM、5行diff及基础提交图，见[主题证据](docs/verification/evidence/phase-7/web-theme-cde/README.md)；不计作原生Desktop双主题验收。

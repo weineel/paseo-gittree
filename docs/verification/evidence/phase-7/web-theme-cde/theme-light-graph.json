@@ -1,0 +1,49 @@
+{
+  "alerts": [],
+  "diff": {
+    "fixtureDiff": false,
+    "lineSamples": [],
+    "style": null,
+    "visible": false
+  },
+  "graph": {
+    "rows": 1,
+    "style": {
+      "background": "rgb(255, 255, 255)",
+      "border": "rgb(0, 0, 0)",
+      "foreground": "rgb(0, 0, 0)"
+    },
+    "subjectSamples": [
+      {
+        "effectiveBackground": "rgb(255, 255, 255)",
+        "style": {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "foreground": "rgb(26, 26, 30)"
+        },
+        "text": "Create isolated UI fixture"
+      }
+    ],
+    "visible": true
+  },
+  "panel": {
+    "background": "rgb(255, 255, 255)",
+    "border": "rgb(0, 0, 0)",
+    "foreground": "rgb(0, 0, 0)"
+  },
+  "scm": {
+    "background": "rgba(0, 0, 0, 0)",
+    "border": "rgb(228, 228, 231)",
+    "foreground": "rgb(0, 0, 0)"
+  },
+  "scmHeader": {
+    "background": "rgba(0, 0, 0, 0)",
+    "border": "rgb(0, 0, 0)",
+    "foreground": "rgb(26, 26, 30)"
+  },
+  "scmWidth": 380,
+  "viewport": {
+    "height": 1000,
+    "width": 1600
+  }
+}

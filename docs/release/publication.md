@@ -36,3 +36,9 @@
 直接Git安装已验证，不能记为市场安装。审核通过后仍需核对官方registry的精确artifact，在新的隔离home从市场安装并跑核心操作；市场更新需要另一个通过审核的pin。用户暂缓的真实手机与远程daemon/认证仍须恢复验收，不能由本地、模拟视口或提交审核替代。
 
 2026-12-02T14:43:25Z实际请求官方 `https://plugins.paseo.sh/plugins/weineel/paseo-gittree.json` 返回404/application/json；当前尚无市场条目，不进行假设性的市场安装或更新。恢复执行时先读取现有issue/PR的反馈与审批/合并状态，再重新核对该registry endpoint及精确pin；如需要修改制品，另固定和验证新commit，按当时官方流程更新申请。不要重复创建同一申请或把direct Git来源记为市场来源。
+
+## Web主题补验与当前待办
+
+[真实Appearance浅/深主题基础检查](../verification/evidence/phase-7/web-theme-cde/README.md)通过，C1/cde运行源码未改；SCM、5行diff及1提交Graph实际可见，专用浏览器与daemon已关闭。此项不代表原生Desktop双主题验收。
+
+14:56 UTC收尾复核：审核PR仍OPEN，无reviews/批准/合并或check结果，官方registry仍404。当前尚不能进行真实市场全新安装或更新；手机与远程验收仍按用户指示暂缓。完成条件未满足，Goal未完成，GOAL.md保留。

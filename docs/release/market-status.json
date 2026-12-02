@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-02T14:42:57.329Z",
+  "observedAt": "2026-12-02T14:57:45.686Z",
   "publisher": {
     "login": "weineel",
     "id": 13328625
@@ -44,11 +44,23 @@
     "freshInstall": "not performed",
     "update": "not performed",
     "registryObservation": {
-      "checkedAt": "2026-12-02T14:43:25.203Z",
+      "checkedAt": "2026-12-02T14:56:24.918Z",
       "url": "https://plugins.paseo.sh/plugins/weineel/paseo-gittree.json",
       "status": 404,
       "contentType": "application/json"
     }
   },
-  "limits": "A submission issue and an open review PR are not approval, actual listing, or marketplace installation evidence."
+  "limits": "A submission issue and an open review PR are not approval, actual listing, or marketplace installation evidence.",
+  "goalBlockAudit": {
+    "consecutiveGoalTurnsAtImpasse": 1,
+    "startedAfterAvailableLocalWork": true,
+    "blockingReasons": [
+      "Official review PR 4122 remains open without approval; registry endpoint returns 404, so marketplace install/update cannot yet be verified.",
+      "Physical-phone acceptance is deferred at the user request.",
+      "Remote source transfer/testing is deferred at the user request; public Git availability does not authorize remote execution."
+    ],
+    "goalStatus": "active",
+    "goalComplete": false,
+    "goalFileRetained": true
+  }
 }

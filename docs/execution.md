@@ -61,3 +61,7 @@ cde 首次失败为 stash.save 真正收到 Git failed，工作文件保留、st
 [公开交付记录](release/publication.md)：C1 `b477d36d590c3df2abe12cdf1cf4a427c979d652` 已推送PUBLIC仓库，独立根提交不含旧开发父历史。匿名checkout与实际Paseo直接Git安装均为精确C1，47文件前后均为cde，2/2核心UI通过（15.7秒）、daemon stopped。两张固定截图HEAD均200/image/png。官方市场已[提交#4121](https://github.com/getpaseo/plugins/issues/4121)，审核及市场安装更新未完成；本段更新此前的发布准备状态，历史检查记录保留。
 
 官方机器人已建立[审核PR #4122](https://github.com/getpaseo/plugins/pull/4122)，其申请JSON正确固定C1；当前OPEN、无reviews/批准/合并，尚无市场安装或更新。详见[发布状态](release/publication.md)和[结构化状态](release/market-status.json)。
+
+Web浅/深主题基础验收已完成：实际Appearance Light/Dark radio切换后，SCM、真实5行diff及1提交Graph均可见，文字/背景取色正确，alerts为空；专用浏览器已关闭、daemon stopped。见[主题证据](verification/evidence/phase-7/web-theme-cde/README.md)，不扩大为Native双主题、全历史重跑或实体设备通过。
+
+当前可自主推进的实现、检查、公开交付及官方intake已完成。剩余依赖是官方PR审核/实际市场条目与安装更新，以及用户明确恢复手机和远程验收。此次是本地可行工作完成后的首次外部阻塞检查；Goal继续active、未标complete，GOAL.md保留。后续有新审核反馈时处理并验证对应制品，无反馈时不重复跑已通过检查或擅自恢复暂缓上传。

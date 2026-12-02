@@ -1,0 +1,84 @@
+{
+  "alerts": [],
+  "diff": {
+    "fixtureDiff": true,
+    "lineSamples": [
+      {
+        "effectiveBackground": "rgb(255, 255, 255)",
+        "style": {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "foreground": "rgb(26, 26, 30)"
+        },
+        "text": "ALPHA_BASE_11"
+      },
+      {
+        "effectiveBackground": "rgb(255, 255, 255)",
+        "style": {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "foreground": "rgb(26, 26, 30)"
+        },
+        "text": "ALPHA_BASE_12"
+      },
+      {
+        "effectiveBackground": "rgb(255, 255, 255)",
+        "style": {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "foreground": "rgb(26, 26, 30)"
+        },
+        "text": "ALPHA_STAGED"
+      },
+      {
+        "effectiveBackground": "rgb(255, 255, 255)",
+        "style": {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "foreground": "rgb(26, 26, 30)"
+        },
+        "text": "ALPHA_WORKTREE_ONE"
+      },
+      {
+        "effectiveBackground": "rgb(255, 255, 255)",
+        "style": {
+          "background": "rgba(0, 0, 0, 0)",
+          "border": "rgb(0, 0, 0)",
+          "foreground": "rgb(26, 26, 30)"
+        },
+        "text": "ALPHA_WORKTREE_TWO"
+      }
+    ],
+    "style": {
+      "background": "rgb(255, 255, 255)",
+      "border": "rgb(0, 0, 0)",
+      "foreground": "rgb(0, 0, 0)"
+    },
+    "visible": true
+  },
+  "graph": {
+    "style": null,
+    "subjectSamples": [],
+    "visible": false
+  },
+  "panel": {
+    "background": "rgb(255, 255, 255)",
+    "border": "rgb(0, 0, 0)",
+    "foreground": "rgb(0, 0, 0)"
+  },
+  "scm": {
+    "background": "rgba(0, 0, 0, 0)",
+    "border": "rgb(228, 228, 231)",
+    "foreground": "rgb(0, 0, 0)"
+  },
+  "scmHeader": {
+    "background": "rgba(0, 0, 0, 0)",
+    "border": "rgb(0, 0, 0)",
+    "foreground": "rgb(26, 26, 30)"
+  },
+  "scmWidth": 380,
+  "viewport": {
+    "height": 1000,
+    "width": 1600
+  }
+}
