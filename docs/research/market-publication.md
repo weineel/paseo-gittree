@@ -110,7 +110,7 @@ paseo plugin update paseo-gittree --yes
 
 当前只读复核补充：双入口递归闭包仍为44个本地模块，无缺失本地import或非字面量动态import；外部依赖仅Node builtins、公开Paseo host模块、React/React Native/Zod，`@getpaseo/client`未重新出现。lockfile v3与根devDependencies一致，282个锁定包均有integrity、resolved均为官方npm registry。双语README/OVERVIEW的功能、Git/hooks/认证/helper数据访问说明与验收边界相互一致；MIT及第三方来源NOTICE齐备。本轮只读取工作树及本地固定官方源码，没有网络请求、外部写入、构建、安装或测试；这仍不是干净制品安装或最终公开树审计的替代。
 
-当前真实未完成范围：
+上述静态复核当时的未完成范围（后续实际执行见本文末尾及publication.md）：
 
 - 当前cde真实Web原全套已9/1/0通过，来源前后指纹一致；后续runtime如改动需对应复核。最终完整检查、Native差异验收及clean/package/public安装仍须由主流程分别记录，不把当前Web证据扩大到尚未完成的环境或来源。
 - 原生 Desktop 完整 GitTree 工作流尚不能由旧桌面入口/分栏探针推定通过；当前对应专项状态以最新执行记录为准。
@@ -118,3 +118,7 @@ paseo plugin update paseo-gittree --yes
 - 公共目标仓库尚未在本轮创建；没有最终 Source SHA、审核 issue/PR、已通过记录、实际市场页面、市场 fresh install 或 update 证据。这些都不是静态检查可补足的结果。
 
 可审核的提交草稿见 [release/submission.md](../release/submission.md)。其中 Source 和媒体必须在最终公开候选确定后填入；不能把草稿、格式解析成功或提交 issue 描述成审核通过或上架。
+
+## 后续实际交付状态
+
+公开C1 `b477d36d590c3df2abe12cdf1cf4a427c979d652` 已完成PUBLIC仓库推送、匿名获取和独立Paseo首次直接Git安装2/2（15.7秒），无开发预热或依赖；最终223检查、Web9/1/0、Native6核心及独立自动恢复与两张200/image/png固定截图均已记录。最新状态以[publication.md](../release/publication.md)为准，以上静态审计时的未完成项目不代表其后仍未执行。官方市场在本段更新时尚未提交/上架，真机和远程仍按用户暂缓。

@@ -14,12 +14,12 @@ The Source Control layout follows the pinned VS Code reference: compact reposito
 
 ![Paseo GitTree source control with an inline diff](assets/source-control.png)
 
-Local verification on macOS with Paseo 0.18.2 includes [9 Web cases passed and 1 remote case skipped](docs/verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md), [6 native Desktop core scenarios plus a separate automatic daemon-recovery run](docs/verification/desktop-source-control-cde.md), and [223 automated checks, type checking and both builds](docs/verification/evidence/phase-6/final-check-cde18b52/summary.json). A first directory installation from a clean copy, without development dependencies or a prewarmed plugin, passed two UI cases. These records share the frozen runtime fingerprint; public fixed-Git retrieval and marketplace installation/update require their own delivery evidence.
+Local verification on macOS with Paseo 0.18.2 includes [9 Web cases passed and 1 remote case skipped](docs/verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md), [6 native Desktop core scenarios plus a separate automatic daemon-recovery run](docs/verification/desktop-source-control-cde.md), and [223 automated checks, type checking and both builds](docs/verification/evidence/phase-6/final-check-cde18b52/summary.json). A first directory installation from a clean copy, without development dependencies or a prewarmed plugin, passed two UI cases. These records share the frozen runtime fingerprint. [Anonymous retrieval and actual fixed-Git installation of public commit C1](docs/verification/evidence/phase-7/public-source-b477d36/README.md) also passed two UI cases in 15.7 seconds; marketplace installation and update remain unverified.
 
-For an explicitly pinned Git installation, replace the quoted placeholders with verified public **40-hex Git commits**. No future commit is supplied here:
+Install the verified public C1 commit below. For a later update, replace the quoted `NEXT_PUBLIC_40_HEX_COMMIT` placeholder with a verified public **40-hex Git commit**:
 
 ```sh
-paseo plugin add git:https://github.com/weineel/paseo-gittree.git --ref '<PUBLIC_40_HEX_COMMIT>'
+paseo plugin add git:https://github.com/weineel/paseo-gittree.git --ref b477d36d590c3df2abe12cdf1cf4a427c979d652
 paseo plugin ls
 paseo plugin update paseo-gittree --check --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
 paseo plugin update paseo-gittree --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'

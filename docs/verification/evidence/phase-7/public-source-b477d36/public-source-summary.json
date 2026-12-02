@@ -1,0 +1,41 @@
+{
+  "remote": "https://github.com/weineel/paseo-gittree.git",
+  "commit": "b477d36d590c3df2abe12cdf1cf4a427c979d652",
+  "fetchedCommit": "b477d36d590c3df2abe12cdf1cf4a427c979d652",
+  "fetchedTree": "a3957c1839116e9cf9ffdea35d93be51bb036426",
+  "before": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "fetchedFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "installedBefore": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "after": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "installedAfter": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "fetchedAfter": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "unchanged": true,
+  "runtimeFiles": 47,
+  "anonymousFetch": true,
+  "cleanCheckoutsWithoutNodeModules": true,
+  "developmentPluginPrewarmed": false,
+  "sourceKind": "direct fixed Git source, not a marketplace installation",
+  "hostVersion": "0.18.2",
+  "uiExit": 0,
+  "uiSignal": null,
+  "passed": true,
+  "cases": [
+    {
+      "title": "real Paseo workspace tree, preferences and safe Git interactions",
+      "expectedStatus": "passed",
+      "status": "passed",
+      "attempts": 1
+    },
+    {
+      "title": "compact workflow keeps the tree visible and reveals one action category at a time",
+      "expectedStatus": "passed",
+      "status": "passed",
+      "attempts": 1
+    }
+  ],
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  }
+}

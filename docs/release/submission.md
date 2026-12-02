@@ -1,30 +1,30 @@
 # Paseo GitTree 市场提交草稿
 
-状态：**尚未提交**。cde 候选已通过最终223项检查、真实Web全套、原生Desktop六项核心及独立自动恢复、无开发预热的干净安装。公开仓库已创建，固定Source首次推送与公开获取验收仍待执行。此文件不代表官方审核或上架。提交者使用已核实的 **weineel** GitHub 身份。
+状态：**尚未提交**。cde 候选已通过最终223项检查、真实Web全套、原生Desktop六项核心及独立自动恢复、无开发预热的干净安装。公开仓库和固定Source已交付，匿名获取与首次直接Git安装2/2通过。此文件不代表官方审核或上架。提交者使用已核实的 **weineel** GitHub 身份。
 
 规则基准：[官方 REVIEW](https://github.com/getpaseo/plugins/blob/ebf5d53c0fa9dac47a1c0f506b66441757336eb6/REVIEW.md)、[官方表单](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml)、[本项目复核](../research/market-publication.md)。实际提交前再核对当时规则。
 
 ## 表单字段
 
 - Title: `Paseo GitTree`
-- Source: `https://github.com/weineel/paseo-gittree/tree/<FINAL_PUBLIC_40_HEX_COMMIT>`
+- Source: `https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c979d652`
 - Categories: **Git**，然后 **Workspaces**。按表单生成的 Markdown 正文提交，或直接使用官方网页表单。
 - Source 是根目录 Git 插件，无 `pluginPath`，不走 npm 发布。
 
-Source 占位符必须替换为**公开可获取且已完成对应检查的精确 40 位提交**。不要填本地开发 HEAD、可移动 main/tag、私有 archive ref 或未验证的未来 SHA。仓库已创建，当前尚无公开源码 pin。
+Source 已固定到上述公开40位提交，匿名获取、实际宿主管理checkout和47文件运行指纹已核对；不使用可移动main或本地archive。
 
 官方 intake 同时接受带 `submission` 标签的 issue 和正文含 `### Source` 的 issue；后者由机器人补标签。无需作者拥有官方仓库的标签管理权限。[检测及补标签](https://github.com/getpaseo/plugins/blob/ebf5d53c0fa9dac47a1c0f506b66441757336eb6/scripts/submit.ts#L24)、[正文解析](https://github.com/getpaseo/plugins/blob/ebf5d53c0fa9dac47a1c0f506b66441757336eb6/scripts/lib/issue.ts)。CLI 提交应把最终正文写入文件，再使用 `gh issue create --repo getpaseo/plugins --title 'Paseo GitTree' --body-file <正文文件>`；不需要另行申请标签权限。分类必须保留勾选格式，不能只写逗号分隔的分类名：
 
 ```md
 ### Source
-https://github.com/weineel/paseo-gittree/tree/<FINAL_PUBLIC_40_HEX_COMMIT>
+https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c979d652
 
 ### Categories
 - [x] Git
 - [x] Workspaces
 
 ### Verification
-<FINAL_SOURCE_VERIFICATION_AND_MEDIA_LINKS>
+见publication.md的C1安装、实际宿主验收与两张固定图片记录；最终issue正文另以英文填写。
 ```
 
 这是待填模板，尚未发出。提交前使用可信 registry 的 `parseSubmissionIssue` 检查最终正文，确认只包含预期的公开 Source 与两个分类。
@@ -39,9 +39,9 @@ https://github.com/weineel/paseo-gittree/tree/<FINAL_PUBLIC_40_HEX_COMMIT>
 >
 > English and Simplified Chinese overviews are shipped beside the manifest. Current verification and limitations are recorded in the linked repository. Physical-phone and remote-daemon acceptance are deferred at the user's request; the Windows daemon authentication bridge is unavailable. These environments are not claimed as accepted.
 >
-> Interface images: `<FINAL_PUBLIC_HTTPS_IMAGE_URLS>`.
+> Interface images: `https://raw.githubusercontent.com/weineel/paseo-gittree/b477d36d590c3df2abe12cdf1cf4a427c979d652/assets/source-control.png ; https://raw.githubusercontent.com/weineel/paseo-gittree/b477d36d590c3df2abe12cdf1cf4a427c979d652/assets/history-graph.png`.
 >
-> Exact artifact verification: `<FINAL_SOURCE_SHA_AND_LINK_TO_MATCHING_ACCEPTANCE_RECORD>`.
+> Exact artifact verification: `b477d36d590c3df2abe12cdf1cf4a427c979d652; docs/release/publication.md and docs/verification/evidence/phase-7/public-source-b477d36/README.md`.
 
 精确验收摘要应填写最终候选对应的 Web/Desktop 结果；不要直接把旧候选的通过数字复制到新提交。若提交时某环境仍缺失，保留相应限制。审核者的静态审核与 review platforms 字段不能代替项目自身的真实设备验收。
 
@@ -51,14 +51,14 @@ https://github.com/weineel/paseo-gittree/tree/<FINAL_PUBLIC_40_HEX_COMMIT>
 
 | 证据 | 当前值 |
 | --- | --- |
-| 公开仓库 | `https://github.com/weineel/paseo-gittree` 已通过 gh 创建为 public；源码尚待首次推送和匿名获取验收 |
-| Source SHA | 待最终公开 root 快照；旧开发历史仅本地 archive，不推送 |
-| 候选 runtime/source fingerprint | 当前 47 文件 `cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00`；最终公开 Source 与该指纹的映射仍待记录，不能借用阶段 5 或中间 UI 值 |
-| 双语 README / OVERVIEW | 当前工作树已准备；公开 pin 后复核可获取与内容一致 |
-| 真实 UI 媒体 | 已目视选定 `assets/source-control.png`（干净安装的两仓库树与diff同屏，首图）和 `assets/history-graph.png`（真实合并历史图）；原图复制、无合成或私人数据，来源和hash见assets/README.md。待公开pin形成HTTPS地址供listing.media |
-| 公共媒体可达性 | 待固定 pin/HTTPS URL；HTTP 200、正确 image/video content type |
-| 隔离 fixed-source 安装 | 待公开 commit 获取，在无 node_modules 的干净副本与私有测试 home 安装验证；不能复用开发仓库依赖掩盖缺失模块 |
-| 自动化/真实宿主结果 | cde[冻结检查](../verification/evidence/phase-6/final-check-cde18b52/README.md)223/223/typecheck/build通过；[Web全套](../verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md)9本地通过/1远程跳过/0失败；[Native](../verification/desktop-source-control-cde.md)6核心及独立自动恢复通过；干净目录首次直接安装2/2通过，前后指纹一致、测试daemon均已停止。公开Git来源尚待；真机/远程及Native窗口尺寸/双主题切换未验 |
+| 公开仓库 | `https://github.com/weineel/paseo-gittree` 已确认为PUBLIC；C1源码已推送，匿名获取及直接Git安装2/2通过 |
+| Source SHA | 公开根提交 b477d36d590c3df2abe12cdf1cf4a427c979d652；旧开发历史仅本地archive，未推送 |
+| 候选 runtime/source fingerprint | 当前 47 文件 `cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00`；C1匿名checkout与宿主管理checkout前后均匹配该指纹，见publication.md |
+| 双语 README / OVERVIEW | 已随C1公开；README后续文档提交记录实际C1安装证据与精确安装命令 |
+| 真实 UI 媒体 | 已目视选定 `assets/source-control.png`（干净安装的两仓库树与diff同屏，首图）和 `assets/history-graph.png`（真实合并历史图）；原图复制、无合成或私人数据，来源和hash见assets/README.md。固定C1 HTTPS地址已HEAD验证200/image/png，可供listing.media |
+| 公共媒体可达性 | 两张C1固定HTTPS图片均HTTP 200、image/png，见publication.md |
+| 隔离 fixed-source 安装 | C1匿名获取及全新home首次直接Git安装2/2通过，15.7s；无node_modules/祖先开发依赖/开发插件预热，源码一致且daemon已停止 |
+| 自动化/真实宿主结果 | cde[冻结检查](../verification/evidence/phase-6/final-check-cde18b52/README.md)223/223/typecheck/build通过；[Web全套](../verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md)9本地通过/1远程跳过/0失败；[Native](../verification/desktop-source-control-cde.md)6核心及独立自动恢复通过；干净目录首次直接安装2/2通过，前后指纹一致、测试daemon均已停止。公开C1来源2/2通过；真机/远程及Native窗口尺寸/双主题切换未验 |
 | Privacy / license | 静态复核已准备；最终公开树与干净历史再次核查，NOTICE 随候选提交 |
 | Issue / review PR / approved artifact | 未提交 / 无 / 未通过 |
 | 实际市场页 / fresh install / update | 尚无证据 |

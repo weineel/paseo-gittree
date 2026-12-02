@@ -14,12 +14,12 @@
 
 ![Paseo GitTree 源代码管理与行内 diff](assets/source-control.png)
 
-macOS、Paseo 0.18.2 的本地验收包括：[Web 9 项通过、1 项远程跳过](docs/verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md)、[原生 Desktop 6 项核心场景及独立的 daemon 自动恢复专项](docs/verification/desktop-source-control-cde.md)，以及[223 项自动化检查、类型检查和双端构建](docs/verification/evidence/phase-6/final-check-cde18b52/summary.json)。无开发依赖、无插件预热的干净副本首次目录安装另有两项 UI 用例通过。这些记录使用同一冻结运行指纹；公开固定 Git 获取与市场安装/更新仍须各自的交付证据。
+macOS、Paseo 0.18.2 的本地验收包括：[Web 9 项通过、1 项远程跳过](docs/verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md)、[原生 Desktop 6 项核心场景及独立的 daemon 自动恢复专项](docs/verification/desktop-source-control-cde.md)，以及[223 项自动化检查、类型检查和双端构建](docs/verification/evidence/phase-6/final-check-cde18b52/summary.json)。无开发依赖、无插件预热的干净副本首次目录安装另有两项 UI 用例通过。这些记录使用同一冻结运行指纹。[公开 C1 提交的匿名获取和实际固定 Git 安装](docs/verification/evidence/phase-7/public-source-b477d36/README.md)另有两项 UI 用例通过，耗时15.7秒；市场安装与更新仍未验收。
 
-固定 Git 安装使用以下模板，将引号内占位符替换为已验证、公开可获取的 **40 位十六进制 Git 提交**；这里不填写未来提交值：
+以下命令安装已验证的公开 C1 提交。后续更新时，将引号内 `NEXT_PUBLIC_40_HEX_COMMIT` 占位符替换为已验证、公开可获取的 **40 位十六进制 Git 提交**：
 
 ```sh
-paseo plugin add git:https://github.com/weineel/paseo-gittree.git --ref '<PUBLIC_40_HEX_COMMIT>'
+paseo plugin add git:https://github.com/weineel/paseo-gittree.git --ref b477d36d590c3df2abe12cdf1cf4a427c979d652
 paseo plugin ls
 paseo plugin update paseo-gittree --check --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
 paseo plugin update paseo-gittree --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
