@@ -1,0 +1,361 @@
+{
+  "completed": [
+    "opens a real graph with a bounded first page from a 125-commit multi-branch repository",
+    "merge parent selection and file pagination read committed blobs without changing the live index or file",
+    "moving an unrelated ref retains all old pages and refresh explicitly obtains a new graph",
+    "current and explicit reference filters show only commits reachable from the selected real refs",
+    "independent repositories retain distinct graphs even for the same commit OID and an unborn repository",
+    "a fully loaded single-page graph detects another non-HEAD ref moving without pagination or refresh",
+    "Chinese labels and a narrow host modal preserve graph and read-only details without claiming a physical phone"
+  ],
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "browser": "158.0.8127.91",
+  "repositories": {
+    "history": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+    "sharedOidTwin": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-twin",
+    "unborn": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-empty"
+  },
+  "originalCommitCount": 125,
+  "mergeOid": "2bbfe20a4594ac413aeac810bcc14e90c7b363af",
+  "mergeParents": [
+    "f4d10ea3cb68e2fbf96b2c1ebe6fcd973775f8fc",
+    "bfb1f1b4e3a5c4708f053baa2aa6b5e9f1c8ab7c"
+  ],
+  "movedRefOid": "4e84e9d5f133df21ebc0a0ae55d5baaaaa776ef4",
+  "observedPages": [
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "b06e3188-0861-4d0c-8baa-3dcd45d7d724",
+      "page": 0,
+      "rows": 50,
+      "historyChanged": false,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "b06e3188-0861-4d0c-8baa-3dcd45d7d724",
+      "page": 1,
+      "rows": 50,
+      "historyChanged": true,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "b06e3188-0861-4d0c-8baa-3dcd45d7d724",
+      "page": 2,
+      "rows": 25,
+      "historyChanged": true,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "f8da2ad1-b8b3-47cd-be01-d3c9a9fa85ad",
+      "page": 0,
+      "rows": 50,
+      "historyChanged": false,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "f1022ba8-8f00-4e96-96b7-7290197ce632",
+      "page": 0,
+      "rows": 50,
+      "historyChanged": false,
+      "filter": {
+        "mode": "current"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "7092cd1e-c6d6-4ffc-bfc6-3e138ba84079",
+      "page": 0,
+      "rows": 3,
+      "historyChanged": false,
+      "filter": {
+        "mode": "refs",
+        "refs": [
+          "refs/heads/ui/history-unmerged"
+        ]
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-ui",
+      "snapshotId": "fc207d2d-25bb-4083-b043-011d57eda251",
+      "page": 0,
+      "rows": 50,
+      "historyChanged": false,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-twin",
+      "snapshotId": "9d4c239f-e675-4c49-b1f7-06371edadbe2",
+      "page": 0,
+      "rows": 50,
+      "historyChanged": false,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-empty",
+      "snapshotId": "cfe2cb8e-e66a-4e51-8a1c-89049f491a07",
+      "page": 0,
+      "rows": 0,
+      "historyChanged": false,
+      "filter": {
+        "mode": "all"
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-twin",
+      "snapshotId": "ce14117c-8d64-4bab-996f-94652ff5c9e6",
+      "page": 0,
+      "rows": 1,
+      "historyChanged": false,
+      "filter": {
+        "mode": "refs",
+        "refs": [
+          "refs/heads/ui/twin-static"
+        ]
+      }
+    },
+    {
+      "repositoryPath": "/private/tmp/paseo-gittree-ui-vcd83v/non-git-workspace/history-twin",
+      "snapshotId": "e3a38896-68f0-4dd4-bfc8-8db9abeede83",
+      "page": 0,
+      "rows": 1,
+      "historyChanged": false,
+      "filter": {
+        "mode": "refs",
+        "refs": [
+          "refs/heads/ui/twin-static"
+        ]
+      }
+    }
+  ],
+  "safeHistoryCheckTrace": [
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 2781
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 2903
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 4519
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 5086
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 5117
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 5699
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 5829
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 6236
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 7509
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 8045
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 8159
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 8612
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 9032
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 9249
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 9500
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": true,
+      "elapsedMs": 9690
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 9948
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 9997
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 10549
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 10660
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 10898
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 10949
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 11275
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 11378
+    },
+    {
+      "type": "request",
+      "repositoryId": "3c1c1c9fe2b20ed3c7068f94f85ba61cc33dd3d7bc62a04a433dd619ec839b7f",
+      "elapsedMs": 11918
+    },
+    {
+      "type": "response",
+      "repositoryId": "3c1c1c9fe2b20ed3c7068f94f85ba61cc33dd3d7bc62a04a433dd619ec839b7f",
+      "historyChanged": false,
+      "elapsedMs": 11988
+    },
+    {
+      "type": "request",
+      "repositoryId": "3c1c1c9fe2b20ed3c7068f94f85ba61cc33dd3d7bc62a04a433dd619ec839b7f",
+      "elapsedMs": 12547
+    },
+    {
+      "type": "response",
+      "repositoryId": "3c1c1c9fe2b20ed3c7068f94f85ba61cc33dd3d7bc62a04a433dd619ec839b7f",
+      "historyChanged": false,
+      "elapsedMs": 12642
+    },
+    {
+      "type": "request",
+      "repositoryId": "3c1c1c9fe2b20ed3c7068f94f85ba61cc33dd3d7bc62a04a433dd619ec839b7f",
+      "elapsedMs": 12849
+    },
+    {
+      "type": "response",
+      "repositoryId": "3c1c1c9fe2b20ed3c7068f94f85ba61cc33dd3d7bc62a04a433dd619ec839b7f",
+      "historyChanged": true,
+      "elapsedMs": 12904
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 14272
+    },
+    {
+      "type": "request",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "elapsedMs": 15173
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 15320
+    },
+    {
+      "type": "response",
+      "repositoryId": "ea618254ce1cffdd1985dcbca12513731ecf76b84cab14ed3958ed6fe2655cdd",
+      "historyChanged": false,
+      "elapsedMs": 15470
+    }
+  ],
+  "safeForegroundTrace": [
+    {
+      "phase": "wide-parent-two-file",
+      "ownsForeground": true,
+      "hitTestId": "gittree-history-file"
+    },
+    {
+      "phase": "narrow-parent-two-file",
+      "ownsForeground": true,
+      "hitTestId": "gittree-history-file"
+    },
+    {
+      "phase": "wide-return-parent-two-file",
+      "ownsForeground": true,
+      "hitTestId": "gittree-history-file"
+    }
+  ],
+  "languageRestored": true,
+  "fullyLoadedRefProbe": true,
+  "coverage": "Real Paseo 0.18.2 Web host and Git objects. Desktop narrow viewport is not physical phone acceptance. No raw host frames or account data are saved.",
+  "diagnostics": {
+    "graphVisibleAtEnd": false,
+    "graphActiveAtEnd": null,
+    "alerts": []
+  }
+}

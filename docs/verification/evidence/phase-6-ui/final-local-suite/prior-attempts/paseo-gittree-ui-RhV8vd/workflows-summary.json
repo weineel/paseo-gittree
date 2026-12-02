@@ -1,0 +1,265 @@
+{
+  "completed": [
+    "opens actual workflow controls and commits only the selected repository index",
+    "smart commit reviews exact paths and cancellation preserves the draft"
+  ],
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+  "browser": "158.0.8127.91",
+  "device": "Desktop Chromium against real installed Paseo 0.18.2; not native/mobile verification",
+  "remoteCoverage": "Local bare file remote only; HTTPS/SSH authentication belongs to separate controlled tests",
+  "conflictCoverage": "Actual merge conflicts and workflow Continue/Abort; file resolution was prepared through fixture Git, not the conflict editor UI",
+  "diagnostics": {
+    "alerts": [],
+    "reviewVisible": false,
+    "finalSteps": [],
+    "cancelVisible": true,
+    "refreshDisabled": true,
+    "moreDisabled": true,
+    "menuVisible": false
+  },
+  "safeWorkflowTrace": [
+    {
+      "elapsedMs": 3672,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 3972,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 3973,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 4037,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 4043,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 4433,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 4463,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 4492,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 4495,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 9638,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 10328,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 10838,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 11961,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 12392,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 12434,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 12458,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 13465,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 13591,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 13595,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/partial.txt"
+    },
+    {
+      "elapsedMs": 13826,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/partial.txt"
+    },
+    {
+      "elapsedMs": 13828,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/sibling.txt"
+    },
+    {
+      "elapsedMs": 13974,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/sibling.txt"
+    },
+    {
+      "elapsedMs": 13975,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:delete-me.txt"
+    },
+    {
+      "elapsedMs": 14128,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:delete-me.txt"
+    },
+    {
+      "elapsedMs": 14226,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 14288,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 14888,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 15033,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 15796,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 20803,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 20806,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 22727,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 22762,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "completed": [
+    "configures a real CA-trusted HTTPS remote and an independent observer client",
+    "cancels authentication and the actual Git operation without publishing a ref",
+    "username then masked password are delivered only to the initiating browser context",
+    "plugin settings and daemon logs contain no controlled credential"
+  ],
+  "repository": "/private/tmp/paseo-gittree-ui-ktYbIn/non-git-workspace/auth-ui",
+  "sourceFingerprint": "1d238cdc04e4e3e37bf98056d5d77fb690cf0b2f3026eb181259335bafee6aa2",
+  "hostVersion": "0.18.2",
+  "browser": "158.0.8127.91",
+  "tls": {
+    "verified": true,
+    "ca": "/private/tmp/paseo-gittree-ui-ktYbIn/authenticated-git-transport/tls-ca.crt",
+    "transport": "real Node HTTPS + git-http-backend",
+    "credentialsStoredByHelper": false
+  },
+  "remoteMainOid": "536b3be11fb9807db152f9ff22751481f348adb0",
+  "transportCounts": {
+    "challenges": 2,
+    "authenticated": 2,
+    "backendErrors": 0
+  },
+  "ownerKinds": [
+    "username",
+    "password"
+  ],
+  "observerKinds": [],
+  "ownerFrames": 107,
+  "observerFrames": 84,
+  "ownerReceivedCredential": false,
+  "observerReceivedCredential": false,
+  "homeInspection": {
+    "files": 37,
+    "leaked": false
+  },
+  "coverage": "Real Paseo Web clients and real Git TLS transport; no mocked RPC or physical-device claim. Controlled answers and raw network frames stayed in memory; TLS private key was removed."
+}

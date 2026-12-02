@@ -1,0 +1,18 @@
+{
+  "command": "npm run check",
+  "before": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "after": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "unchanged": true,
+  "runtimeFiles": 47,
+  "exitCode": 0,
+  "signal": null,
+  "tests": 223,
+  "passed": 223,
+  "failed": 0,
+  "skipped": 0,
+  "cancelled": 0,
+  "node": "v24.22.1",
+  "durationMs": 65493.196041,
+  "typecheckAndBothBuilds": true,
+  "recorderCorrection": "The original npm command exited 0. Its Node spec reporter used the ℹ prefix; the recorder first returned -1 counts and exited 1. These fields were recovered from the same original private log without rerunning or changing runtime files."
+}

@@ -1,0 +1,74 @@
+{
+  "candidate": {
+    "before": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+    "after": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+    "unchanged": true
+  },
+  "environment": {
+    "os": "15.7.9",
+    "arch": "arm64",
+    "shell": "/bin/zsh",
+    "app": "Paseo 0.18.2",
+    "electron": "44.2.0",
+    "chromium": "152.0.7977.76",
+    "protocol": "paseo",
+    "daemonVersion": "0.18.2"
+  },
+  "completed": [
+    "opens the frozen candidate in the actual isolated native Desktop workspace",
+    "stages one diff line and commits only the native Desktop repository index",
+    "creates a branch and saves, restores and drops an exact stash through native Desktop controls",
+    "paginates an actual 125-commit Desktop graph and reads the selected merge parent's historical blob",
+    "shows Chinese history and preserves its loaded graph in a real narrower Desktop pane",
+    "delivers HTTPS username and masked password to an owner job in the actual Desktop client"
+  ],
+  "failures": [],
+  "nativeNarrowPane": true,
+  "httpsOwnerAuthentication": {
+    "completed": true,
+    "sslVerify": true,
+    "maskedPassword": true,
+    "inheritedHelpersDisabledForThisFixture": true,
+    "credentialPersistenceAssertionPassed": true,
+    "observerIsolation": "Not repeated in this Desktop run"
+  },
+  "reconnection": {
+    "passed": true,
+    "stopRequestedAt": "2026-12-02T13:04:13.368Z",
+    "stoppedAt": "2026-12-02T13:04:13.912Z",
+    "restartRequestedAt": "2026-12-02T13:04:18.826Z",
+    "readyAt": "2026-12-02T13:04:21.853Z",
+    "finishedAt": "2026-12-02T13:04:24.379Z",
+    "websocketOpened": 3,
+    "websocketClosed": 2,
+    "repositoryUnchanged": true,
+    "sourceBefore": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+    "sourceAfter": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+    "explicitRefresh": true,
+    "limitedOutageTextProbeMatched": false
+  },
+  "cleanup": {
+    "archivedWorkspaceCount": 5,
+    "appStopped": true,
+    "daemonStopped": true,
+    "daemon": {
+      "localDaemon": "stopped",
+      "pid": null,
+      "listen": null
+    },
+    "userOriginalAppStillRunning": true,
+    "finishedAt": "2026-12-02T13:05:50.599Z"
+  },
+  "screenshotsSha256": {
+    "desktop-selected-line-diff.png": "3f34de21d67ddbb2f53506a544eaff79bbed176bc18e2e2a32673086ebd10a68",
+    "desktop-history-readonly-parent-two.png": "0aa623eb980091f6f18c20d479f212d71d1cc733489a2e32635e7fca4512ded8",
+    "desktop-history-chinese.png": "bad491258b292cb919237034832df5c8b6170232a1230f785f395d34f2e26eca",
+    "desktop-narrow-split-history.png": "2378ccc8b3cb09d2d524df78cab4cd91a23ac781175339e8a36480dedf720508",
+    "desktop-after-real-daemon-reconnect.png": "5b75d0a432aec40e40c10680de76a6baba7b2d4308c6da199e42154e92557991"
+  },
+  "limits": [
+    "Candidate used its prepared dependency environment; not a clean public-package installation test",
+    "No physical mobile, remote daemon, SSH Git authentication, market installation, or final revised-candidate claim",
+    "Reconnection used actual target stop/restart then explicit client refresh; not a claim of automatic recovery without interaction"
+  ]
+}

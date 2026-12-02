@@ -1,0 +1,26 @@
+{
+  "command": "node scripts/ui-host.mjs tests/ui/reconnection.spec.ts tests/ui/authentication.spec.ts tests/ui/history.spec.ts tests/ui/source-control.spec.ts --grep-invert 'long Git filter'",
+  "privateArtifacts": "/private/tmp/paseo-gittree-ui-vcd83v/artifacts",
+  "result": {
+    "passedLocalTests": 4,
+    "skippedTests": 0,
+    "failedTests": 0
+  },
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "sourceUnchanged": true,
+  "runtimeRecoveryBranch": "expired-old-ticket-observed-after-restart",
+  "networkOfflineClosedSocket": false,
+  "unknownBusyPreserved": true,
+  "automaticWorkflowRunsAfterRestarts": 0,
+  "scope": "Real local Paseo 0.18.2 Web host; two real CLI stop/start cycles in the same private home/config. Browser offline flag did not close its existing WebSocket. No physical-phone, remote-daemon or marketplace claim.",
+  "privacy": "Only structured summaries copied. No answers, raw network frames, capability keys, TLS private key or full host DOM/ARIA copied.",
+  "files": {
+    "acceptance-summary.json": "7fbb62909724b36ff70b3e4e2724bf3c969de0e417b872806871e66d24fa402a",
+    "authentication-ui-summary.json": "b26e0b566032aa57967aa87050e6fc482f80fe579526b6953176370592157cfb",
+    "cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "history-ui-summary.json": "b43d5c76975c698058cc0bb46819b2834829ce066a60acf468afff46397dc0e9",
+    "last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "reconnection-ui-summary.json": "57094ece9fb8933d9dc9c3548cc12f6c40d8f011ae028d096e3f4a97d0c2ff56",
+    "source-verification.json": "77521877dcf6257c4fd525b7adc10c4217f95036287cd4325840b43bd8c401ad"
+  }
+}

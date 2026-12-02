@@ -1,0 +1,156 @@
+{
+  "command": "node scripts/ui-host.mjs",
+  "privateArtifacts": "/private/tmp/paseo-gittree-ui-JjrGTl/artifacts",
+  "result": {
+    "passedLocalTests": 9,
+    "skippedRemoteTests": 1,
+    "failedTests": 0,
+    "duration": "6.0m"
+  },
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "sourceUnchanged": true,
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "host": {
+    "cli": "0.18.2",
+    "daemon": "0.18.2",
+    "sdk": "0.18.2",
+    "browser": "Chrome 158.0.8127.91",
+    "platform": "macOS arm64"
+  },
+  "namedStepCounts": {
+    "acceptance-summary.json": 12,
+    "authentication-ui-summary.json": 4,
+    "conflicts-ui-summary.json": 7,
+    "history-ui-summary.json": 7,
+    "workflows-summary.json": 9,
+    "reconnection-ui-summary.json": 3
+  },
+  "totalNamedSteps": 42,
+  "additionalStandaloneCases": [
+    "Real clean-filter Git job longer than 30 seconds",
+    "Real slow selection cancellation across wide/narrow resize",
+    "Compact controls and 380px sidebar"
+  ],
+  "workflowAggregateBudgetMs": 300000,
+  "singleOperationExpectationMs": 15000,
+  "workflowStepDurations": [
+    {
+      "name": "opens actual workflow controls and commits only the selected repository index",
+      "elapsedMs": 5287,
+      "completed": true
+    },
+    {
+      "name": "smart commit reviews exact paths and cancellation preserves the draft",
+      "elapsedMs": 2513,
+      "completed": true
+    },
+    {
+      "name": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "elapsedMs": 16496,
+      "completed": true
+    },
+    {
+      "name": "creates, renames, switches and safely deletes the actual selected branch",
+      "elapsedMs": 25781,
+      "completed": true
+    },
+    {
+      "name": "stash save, restore and reviewed drop use the exact saved entry",
+      "elapsedMs": 34224,
+      "completed": true
+    },
+    {
+      "name": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "elapsedMs": 11123,
+      "completed": true
+    },
+    {
+      "name": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "elapsedMs": 23949,
+      "completed": true
+    },
+    {
+      "name": "shows conflict paths and supports reviewed abort and resolved continue",
+      "elapsedMs": 29723,
+      "completed": true
+    },
+    {
+      "name": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "elapsedMs": 40231,
+      "completed": true
+    }
+  ],
+  "longJobElapsedMs": 35340.350000000006,
+  "layout": {
+    "defaultHeight": 84,
+    "sidebarWidth": 380,
+    "toolbarInsideSidebar": true,
+    "hostVersion": "0.18.2",
+    "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "coverage": "Desktop browser layout against real Paseo host; no physical phone or visual approval claim"
+  },
+  "recovery": {
+    "daemonPids": [
+      98863,
+      9848,
+      19666
+    ],
+    "verifiedRestarts": 2,
+    "sameHomeAndPersistentConfig": true,
+    "firstCycleAutomaticRuns": 0,
+    "secondCycleAutomaticRuns": 0,
+    "workflowRunCount": 2,
+    "expiredJobObserved": true,
+    "oldJobWatchCount": 2,
+    "networkOfflineClosedSocket": false,
+    "recoveryBranch": "expired-old-ticket-observed-after-restart",
+    "unknownBusyPreserved": true,
+    "receivedCredential": false,
+    "homeInspection": {
+      "files": 37,
+      "leaked": false
+    }
+  },
+  "observerEnvironment": "GIT_OPTIONAL_LOCKS=0 applies to fixture Git observers. The restarted daemon inherits the original process environment, not this observer override. Explicit Git mutations retain required locks.",
+  "privacy": "Only twelve structured summaries and nine individually inspected plugin-container crops copied. No raw host DOM/ARIA, raw network frames, authentication screenshot, plaintext answer, capability key, credential store or private TLS key.",
+  "limits": [
+    "Remote test skipped without a remote fixture; not remote acceptance.",
+    "Narrow Chromium layouts are not physical-phone acceptance; user deferred physical-phone work.",
+    "Local Web QA does not replace native Desktop, remote daemon, marketplace installation, review or publication.",
+    "Images are controlled QA fixtures, not marketplace marketing assets."
+  ],
+  "preservedEarlierEvidence": {
+    "previousBaseline": "../final-local-suite/README.md",
+    "recoverySmoke": "../recovery-smoke-cde18b52/README.md",
+    "firstFullRecoveryFailure": "../recovery-failed-stash-cde18b52/README.md",
+    "controlledObserverLockComparison": "../recovery-failed-stash-cde18b52/observer-lock-experiment.json",
+    "deliberatelyInterruptedHarnessEnvironmentCorrection": "../recovery-failed-stash-cde18b52/interrupted-harness-correction/record.json"
+  },
+  "files": {
+    "acceptance-summary.json": "b93d0ed6b67f26968dcfba8b1d429a6cfd20c17cd16de3e40310ca54f8578afc",
+    "authentication-ui-summary.json": "de25231a5daede9d726173d1c1749cf0fab5c5e3669759ff2dca1061369f62bd",
+    "cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "compact-workflow-layout.json": "b9c124259857c40a5b2e62c55f57de289d7d2842a64ceede1db2c888ee517278",
+    "conflicts-ui-summary.json": "cdd14dd3d11b804dd32d1fe656cf5c88227d9f22ec891b92e6c1db7aae8d75f0",
+    "history-graph-first-page.png": "b4488950fc9473bae110e110afcc6551acd306851e17287b436c15503ffd1208",
+    "history-narrow-chinese.png": "1e50d5c5ad4a04e3f3e64c9fa9ff3b22b66107985df01b76455d53b5a5e0c001",
+    "history-narrow-english.png": "e7feccc59e78e13e564911eb8721a3760002e6f4fdb8dfc06336bb094304bb80",
+    "history-readonly-parent-one.png": "17306fa40f8fc369bb66903a5f9cb7401b4dee3a19a08302b5856a5e0286c6c2",
+    "history-ui-summary.json": "de1464093f2a97f204f75b14d8bca665a4f2c9817ef49485cbbfafbfe52f36cf",
+    "last-run.json": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+    "layout-job-cancelled.png": "1e9a8952a4f5a9dfc71d8d6902d57a6f4fde06d916118761be96ffbe480023c0",
+    "layout-job-summary.json": "54a333685c7dc0dcbe6e7649889df592e9729c7ef20eff61fa24f312884ffcb1",
+    "long-job-summary.json": "b5adb280a91a9f86cec8ea5f6f77efd92db4fcb38aade112e70faa6140266f18",
+    "reconnection-recovered.png": "4891e092106da400c1b30b9f53bcf85ed34658d7c13b4dda518316900baa49b2",
+    "reconnection-ui-summary.json": "9f3d1d9eaf7e2136c642146f007ebbc65387552fe577a0d731aca33d2660f747",
+    "selected-line-diff.png": "6970f7a87ab2c189a6f819c53dcf9759355700861242d8ac373b5dcf82e7e21d",
+    "source-verification.json": "77521877dcf6257c4fd525b7adc10c4217f95036287cd4325840b43bd8c401ad",
+    "tree-default.png": "cbcc0d1e9781ebf334bff9d06474e87a48d51f8bd18a877f7b3df0b6f4bee5b3",
+    "workflows-completed.png": "78af9f2287239909450697647b623442d4825f1b908c3a97ac86442188440aa1",
+    "workflows-summary.json": "f711ad03019436e387af6682256a3c33e5ff6d2ab48efe7f9c8ca3d7dee47b50"
+  }
+}

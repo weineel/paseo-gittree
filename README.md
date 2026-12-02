@@ -1,0 +1,55 @@
+# Paseo GitTree
+
+[简体中文](README.zh-CN.md)
+
+Tree-first source control for multiple Git repositories inside a Paseo workspace. Minimum host and client version: **Paseo 0.18.2**.
+
+This repository is under active development. The release goal and exact acceptance status are tracked in [GOAL.md](GOAL.md) and [execution records](docs/execution.md). It has not been submitted to or listed in the official marketplace yet.
+
+GitTree uses the workspace's own directory, scans every descendant directory without implicit hidden/ignored-folder exclusions, and additionally shows the nearest containing repository. Separate worktrees remain separate repositories. Directory symlinks are not followed. Bare repositories produce notices. Configure literal exclusions explicitly.
+
+The implementation includes incremental discovery and local refresh, independent staged/unstaged trees, per-workspace preferences, and repository-specific file/hunk/line diffs and change operations. Each repository has its own commit draft, branches, stash, merge/rebase/cherry-pick, remotes and conflict editor. Git operations validate their reviewed content and scope, preserve hooks and configuration, and report partial failures. Interactive authentication stays with the initiating operation. History graphs use pinned snapshots and read-only commit/file details.
+
+The Source Control layout follows the pinned VS Code reference: compact repository headers, a commit input and primary action, change groups and inline file actions. Low-frequency operations open a categorized Paseo dialog; wide layouts show diffs and history beside the tree. See the [layout contract](docs/design/source-control-layout.md) and [actual host evidence](docs/verification/evidence/phase-6-ui/). The execution log distinguishes implemented features, verified environments and outstanding acceptance; this is not a completed-release claim.
+
+![Paseo GitTree source control with an inline diff](assets/source-control.png)
+
+Local verification on macOS with Paseo 0.18.2 includes [9 Web cases passed and 1 remote case skipped](docs/verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md), [6 native Desktop core scenarios plus a separate automatic daemon-recovery run](docs/verification/desktop-source-control-cde.md), and [223 automated checks, type checking and both builds](docs/verification/evidence/phase-6/final-check-cde18b52/summary.json). A first directory installation from a clean copy, without development dependencies or a prewarmed plugin, passed two UI cases. These records share the frozen runtime fingerprint; public fixed-Git retrieval and marketplace installation/update require their own delivery evidence.
+
+For an explicitly pinned Git installation, replace the quoted placeholders with verified public **40-hex Git commits**. No future commit is supplied here:
+
+```sh
+paseo plugin add git:https://github.com/weineel/paseo-gittree.git --ref '<PUBLIC_40_HEX_COMMIT>'
+paseo plugin ls
+paseo plugin update paseo-gittree --check --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
+paseo plugin update paseo-gittree --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
+```
+
+Review the check result before updating: `update --ref` applies the selected commit without another prompt. These commands use the Git source directly; they do not install from the official marketplace. The marketplace submission has not been made.
+
+For local development:
+
+```sh
+npm ci --ignore-scripts
+npm run check
+paseo plugin add /absolute/path/to/paseo-gittree
+```
+
+Plugin code is trusted and runs with the daemon user's permissions. Install it only from a source you trust. Open a workspace, select **New tab → GitTree**, or use Command Center **Open GitTree**. Explorer is also supported. The UI offers English and Simplified Chinese; use the language button in the panel.
+
+Paseo compiles the shipped TypeScript entries; `npm run build` verifies both bundles locally. Host modules are development dependencies because Paseo provides their runtime instances. Do not copy a development `dist` directory into the plugin or change the minimum host version without checking the actual released APIs.
+
+Reload a local installation after editing, or remove it:
+
+```sh
+paseo plugin reload paseo-gittree
+paseo plugin remove paseo-gittree
+```
+
+Removing a directory installation keeps its source directory. Paseo deletes installation settings on removal. Official marketplace installation and update instructions will be added after the reviewed listing is actually available.
+
+Automated Git tests use temporary repositories only. On macOS, restricted execution environments may suppress real filesystem events; native watcher verification must run with normal system permissions. Native host split-pane narrowing was verified; native window resizing and light/dark theme switching were not. Browser tests use the installed real host; narrow desktop viewports do not count as physical-phone acceptance. Physical-phone and remote uploads are currently deferred at the user's request. Native SSH authentication was not covered by the Desktop run. The Windows daemon authentication bridge is unavailable; Windows workflows are not accepted. See [verification](docs/verification/) for tested versions and coverage limits.
+
+[Requirements](docs/requirements.md) · [Glossary](GLOSSARY.md) · [Pinned host API](docs/research/paseo-0.18.2.md) · [Source references and licenses](THIRD_PARTY_NOTICES.md) · [Marketplace rules](docs/research/market-publication.md)
+
+MIT licensed. Reference projects retain their respective licenses; unlicensed reference code and assets have not been copied.

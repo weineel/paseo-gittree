@@ -1,0 +1,14 @@
+{
+  "command": "node scripts/ui-host.mjs",
+  "privateArtifacts": "/private/tmp/paseo-gittree-ui-s1BOJD/artifacts",
+  "outcome": "deliberately interrupted; not acceptance",
+  "reason": "New observer GIT_OPTIONAL_LOCKS=0 was temporarily reused by the reconnection test CLI environment. It could be inherited by a restarted daemon. This run was stopped, cleaned up, and replaced after separating the daemon CLI environment from observer settings.",
+  "runtimeChanged": false,
+  "testChange": "reconnection CLI now inherits original process environment and its private PASEO_HOME, not fixtureGitEnvironment observer options.",
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  }
+}

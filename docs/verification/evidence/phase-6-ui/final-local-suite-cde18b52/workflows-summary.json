@@ -1,0 +1,4389 @@
+{
+  "completed": [
+    "opens actual workflow controls and commits only the selected repository index",
+    "smart commit reviews exact paths and cancellation preserves the draft",
+    "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+    "creates, renames, switches and safely deletes the actual selected branch",
+    "stash save, restore and reviewed drop use the exact saved entry",
+    "external branch-ref changes refresh automatically without a HEAD or status change",
+    "initiates merge, rebase and cherry-pick from real references and commit IDs",
+    "shows conflict paths and supports reviewed abort and resolved continue",
+    "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync"
+  ],
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "browser": "158.0.8127.91",
+  "device": "Desktop Chromium against real installed Paseo 0.18.2; not native/mobile verification",
+  "remoteCoverage": "Local bare file remote only; HTTPS/SSH authentication belongs to separate controlled tests",
+  "conflictCoverage": "Actual merge conflicts and workflow Continue/Abort; file resolution was prepared through fixture Git, not the conflict editor UI",
+  "diagnostics": {
+    "alerts": [],
+    "reviewVisible": false,
+    "finalSteps": [
+      "Succeeded · pullSucceeded · push"
+    ],
+    "cancelVisible": false,
+    "refreshDisabled": false,
+    "moreDisabled": false,
+    "menuVisible": false
+  },
+  "safeWorkflowTrace": [
+    {
+      "elapsedMs": 1974,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 2507,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "catalog",
+      "head": "8843475c82565a845314b96a28818206e68849d8",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 2748,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 2927,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "preview",
+      "action": "commit",
+      "head": "8843475c82565a845314b96a28818206e68849d8",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 2927,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 2940,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 2946,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 3168,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 3191,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 3210,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 3213,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 3214,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 3353,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "catalog",
+      "head": "42969bb13765923b94538aa20c6d2ba18668223f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 4654,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 5213,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "catalog",
+      "head": "42969bb13765923b94538aa20c6d2ba18668223f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 5331,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 5597,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "preview",
+      "action": "commit",
+      "head": "42969bb13765923b94538aa20c6d2ba18668223f",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 5959,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 6302,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "preview",
+      "action": "commit",
+      "head": "42969bb13765923b94538aa20c6d2ba18668223f",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 6841,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 6860,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 6868,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 7171,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 7219,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 7220,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/partial.txt"
+    },
+    {
+      "elapsedMs": 7271,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/partial.txt"
+    },
+    {
+      "elapsedMs": 7272,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/sibling.txt"
+    },
+    {
+      "elapsedMs": 7317,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/sibling.txt"
+    },
+    {
+      "elapsedMs": 7318,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:delete-me.txt"
+    },
+    {
+      "elapsedMs": 7366,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:delete-me.txt"
+    },
+    {
+      "elapsedMs": 7407,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 7424,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 7445,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 7448,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 7449,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 7608,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 7886,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 8581,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "commit",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 8582,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 8736,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 8764,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 10417,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 10572,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 11889,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 11968,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 11970,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 12033,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 12304,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 12401,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 12473,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "failed"
+    },
+    {
+      "elapsedMs": 12480,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 12667,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 12887,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 12933,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 13743,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "commit",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 13743,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 13865,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 13944,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 15587,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 15721,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 15721,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 17543,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 17642,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 17657,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 17766,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 17815,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 17819,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 17833,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 17836,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "196ecc0f531318c34c0150ae910587cd54b9e362",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 17847,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 17979,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "menu-before-open",
+      "category": "Commit options",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 18466,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "9369c8f8160d10bf5e3d7602e0c9d7f036743e41",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 18470,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "9369c8f8160d10bf5e3d7602e0c9d7f036743e41",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 19226,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "menu-after-open",
+      "category": "Commit options",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 19248,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "amend"
+    },
+    {
+      "elapsedMs": 20793,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "amend",
+      "head": "9369c8f8160d10bf5e3d7602e0c9d7f036743e41",
+      "blockers": [],
+      "confirmations": [
+        "amend"
+      ],
+      "warnings": [
+        "Amend rewrites the current HEAD commit; an ordinary rejected Push will not be changed into a force push."
+      ]
+    },
+    {
+      "elapsedMs": 21167,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "amend"
+    },
+    {
+      "elapsedMs": 21706,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 21721,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "amend",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 21743,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 21841,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 23359,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "9369c8f8160d10bf5e3d7602e0c9d7f036743e41",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 23448,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "9369c8f8160d10bf5e3d7602e0c9d7f036743e41",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 23450,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 24069,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "amend"
+    },
+    {
+      "elapsedMs": 24116,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "amend"
+    },
+    {
+      "elapsedMs": 24210,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 24215,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "catalog",
+      "head": "9369c8f8160d10bf5e3d7602e0c9d7f036743e41",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 24224,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 24227,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 24298,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-before-open",
+      "category": "Branches",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 24532,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 25054,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-after-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 25115,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.create",
+      "targetOid": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492"
+    },
+    {
+      "elapsedMs": 26316,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.create",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 26316,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.create"
+    },
+    {
+      "elapsedMs": 26662,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.create",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 26757,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 27029,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 27169,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 27230,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 29291,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 29307,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 29326,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 29330,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 29775,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.create"
+    },
+    {
+      "elapsedMs": 29800,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.create"
+    },
+    {
+      "elapsedMs": 29880,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 29917,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 29919,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 30043,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 30112,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-before-open",
+      "category": "Branches",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 30373,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/feature",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 30630,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-after-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 30699,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.rename",
+      "targetOid": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492"
+    },
+    {
+      "elapsedMs": 31839,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.rename",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 31839,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.rename"
+    },
+    {
+      "elapsedMs": 32122,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.rename",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 32131,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 33108,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 33257,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 33343,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 35439,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/feature",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 35589,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 35595,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/feature",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 35595,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/feature",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 35740,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.rename"
+    },
+    {
+      "elapsedMs": 35784,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.rename"
+    },
+    {
+      "elapsedMs": 35835,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 35893,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 35897,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 36305,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/renamed",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 36420,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/renamed",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 36737,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-before-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 37196,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-after-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 37265,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.switch",
+      "targetOid": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492"
+    },
+    {
+      "elapsedMs": 38660,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.switch",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 38660,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.switch"
+    },
+    {
+      "elapsedMs": 39080,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.switch",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 39263,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 39702,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 39836,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 39930,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 41914,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/renamed",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 41914,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/renamed",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 42009,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "ui/renamed",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 42024,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 42297,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.switch"
+    },
+    {
+      "elapsedMs": 42385,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.switch"
+    },
+    {
+      "elapsedMs": 42476,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 42528,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 42531,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 42690,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 42924,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 43288,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-before-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 43764,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "menu-after-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 43815,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.delete",
+      "targetOid": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492"
+    },
+    {
+      "elapsedMs": 45974,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 46024,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.delete",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 46127,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 46128,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 48168,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 48243,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 48245,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 48320,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 48992,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 49149,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.delete"
+    },
+    {
+      "elapsedMs": 49193,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.delete",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 49199,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 49827,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.delete"
+    },
+    {
+      "elapsedMs": 49855,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.delete"
+    },
+    {
+      "elapsedMs": 49917,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 49972,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 49977,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 50082,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "menu-before-open",
+      "category": "Stash",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 51172,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 51821,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "menu-after-open",
+      "category": "Stash",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 51897,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "stash.save"
+    },
+    {
+      "elapsedMs": 52340,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 52515,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 52612,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 54539,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 54540,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 54638,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 54646,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 55212,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "preview",
+      "action": "stash.save",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 55213,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "stash.save"
+    },
+    {
+      "elapsedMs": 55241,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 55252,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "run-response",
+      "action": "stash.save",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 55255,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 56434,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stash.save"
+    },
+    {
+      "elapsedMs": 56533,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stash.save"
+    },
+    {
+      "elapsedMs": 56649,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 56755,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 56759,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 56922,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "menu-before-open",
+      "category": "Stash",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 58271,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 58319,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 58455,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 58455,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 60446,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 60467,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 60473,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 60473,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 61146,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 61693,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "menu-after-open",
+      "category": "Stash",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 61740,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "stash-restore-ui-before-click",
+      "disabled": false,
+      "opacity": 1,
+      "refreshDisabled": false,
+      "radioChecked": "true"
+    },
+    {
+      "elapsedMs": 61764,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "stash.restore",
+      "targetOid": "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+    },
+    {
+      "elapsedMs": 61766,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "stash-restore-ui-after-click",
+      "menuVisible": true
+    },
+    {
+      "elapsedMs": 62642,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "preview",
+      "action": "stash.restore",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 62643,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "stash.restore"
+    },
+    {
+      "elapsedMs": 62888,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "run-response",
+      "action": "stash.restore",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 62946,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 63949,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 64090,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 64091,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 66025,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 66068,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 66085,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stash.restore"
+    },
+    {
+      "elapsedMs": 66109,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 66110,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 66169,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stash.restore"
+    },
+    {
+      "elapsedMs": 66201,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 66230,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 66232,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 66664,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "menu-before-open",
+      "category": "Stash",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 66787,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 66879,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 67407,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "menu-after-open",
+      "category": "Stash",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 67433,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "stash.drop",
+      "targetOid": "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+    },
+    {
+      "elapsedMs": 68723,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "preview",
+      "action": "stash.drop",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 68833,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "stash.drop"
+    },
+    {
+      "elapsedMs": 69311,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "run-response",
+      "action": "stash.drop",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 69429,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 69555,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 69662,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 69694,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 71743,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 71746,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 71905,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 71936,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 72344,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stash.drop"
+    },
+    {
+      "elapsedMs": 72386,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stash.drop"
+    },
+    {
+      "elapsedMs": 72445,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 72450,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 72451,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 72475,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": [
+        "a4cad03fa5e3d509a42f34f8c9f638c2855e8a2d"
+      ]
+    },
+    {
+      "elapsedMs": 72698,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 72913,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 75094,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 75306,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 75307,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 75746,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "preview",
+      "action": "commit",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 77249,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 77373,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 77373,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 77385,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 78104,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 78238,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 78307,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 78312,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 80240,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 81132,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 81239,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 81287,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 81606,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 81607,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:ui-stash-extra.txt"
+    },
+    {
+      "elapsedMs": 82820,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:ui-stash-extra.txt"
+    },
+    {
+      "elapsedMs": 83200,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 83250,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 83251,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "ed5da5c771bdaee0ed6209cddabbf98ff0dc4492",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 83284,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 83285,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 83350,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 83385,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 83418,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 83422,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 83858,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 83974,
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 84305,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "menu-before-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 84750,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "menu-after-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 86752,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 86877,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 86917,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 88753,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 88779,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 88802,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 88821,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 89419,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 92357,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 92496,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 92533,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 94486,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 94509,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 94525,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 94543,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 95146,
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 95798,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 96557,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 96591,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "menu-before-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 97074,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "menu-after-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 97131,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "merge"
+    },
+    {
+      "elapsedMs": 98119,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 98239,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 99630,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 99630,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 99633,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "preview",
+      "action": "merge",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 99633,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "merge"
+    },
+    {
+      "elapsedMs": 99737,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 99744,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "run-response",
+      "action": "merge",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 99755,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 100280,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "268e6c9dda9c13d4363d4883a9b225e4ae305cbd",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 100545,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "merge"
+    },
+    {
+      "elapsedMs": 100576,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "merge"
+    },
+    {
+      "elapsedMs": 100663,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 100728,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 100731,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 101384,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "05e8148df7e23567850633ad33447950b8ace3b7",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 101478,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 102604,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 102775,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "menu-before-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 103204,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 103238,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "menu-after-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 103389,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 103500,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 103500,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 105979,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 106012,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 106067,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 106072,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 106120,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 106661,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 106730,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "rebase"
+    },
+    {
+      "elapsedMs": 107166,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "preview",
+      "action": "rebase",
+      "head": "2709d9b16442b58639954e6fcdb4cd95c6f84564",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 107167,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "rebase"
+    },
+    {
+      "elapsedMs": 107221,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "run-response",
+      "action": "rebase",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 107236,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 109249,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 109356,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "rebase"
+    },
+    {
+      "elapsedMs": 109398,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 109497,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "rebase"
+    },
+    {
+      "elapsedMs": 109506,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 109782,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 109999,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 110002,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 111476,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 111483,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 111502,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 111562,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 111686,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 112176,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 112561,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 113448,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 113856,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "menu-before-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 114319,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "menu-after-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 114365,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "cherry-pick"
+    },
+    {
+      "elapsedMs": 114903,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 115024,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 115141,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 115144,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 117764,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 117816,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 117817,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 117823,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 117840,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 117920,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "preview",
+      "action": "cherry-pick",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 117920,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "cherry-pick"
+    },
+    {
+      "elapsedMs": 117983,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "run-response",
+      "action": "cherry-pick",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 117989,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 118436,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "9ae4094f64a8f047a9213d146da365587bd5c94f",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 118565,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "cherry-pick"
+    },
+    {
+      "elapsedMs": 118579,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "cherry-pick"
+    },
+    {
+      "elapsedMs": 118598,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 118598,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 118600,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 118725,
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "type": "catalog",
+      "head": "57483322d95d6ad3ffc25274f9c8126c763e46f2",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 119611,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 120688,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 120905,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "menu-before-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 121374,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "menu-after-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 121447,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "merge"
+    },
+    {
+      "elapsedMs": 121589,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 121718,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 123115,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 123155,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 123251,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 123371,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "preview",
+      "action": "merge",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 123372,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "merge"
+    },
+    {
+      "elapsedMs": 123655,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "run-response",
+      "action": "merge",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 123670,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 123938,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 124457,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "merge"
+    },
+    {
+      "elapsedMs": 124489,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "merge"
+    },
+    {
+      "elapsedMs": 124593,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 124666,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "needs-resolution"
+    },
+    {
+      "elapsedMs": 124670,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 125401,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 125911,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "abort"
+    },
+    {
+      "elapsedMs": 126861,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 126994,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 127071,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 129049,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 129056,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 129073,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "preview",
+      "action": "abort",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": [
+        "Abort asks Git to restore the operation's previous state; uncommitted changes may prevent complete restoration."
+      ]
+    },
+    {
+      "elapsedMs": 129104,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 129105,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 129765,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 130195,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "abort"
+    },
+    {
+      "elapsedMs": 130348,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "run-response",
+      "action": "abort",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 130373,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 132375,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 132576,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 132601,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "abort"
+    },
+    {
+      "elapsedMs": 132707,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 132708,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 132795,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "abort"
+    },
+    {
+      "elapsedMs": 133092,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 133378,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 133383,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 135639,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 135734,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 135808,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 135812,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 135825,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 135991,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 136452,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 136693,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "menu-before-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 137137,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "menu-after-open",
+      "category": "Merge, rebase and cherry-pick",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 137163,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "merge"
+    },
+    {
+      "elapsedMs": 138539,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "preview",
+      "action": "merge",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 138540,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "merge"
+    },
+    {
+      "elapsedMs": 139001,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "run-response",
+      "action": "merge",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 139058,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 139126,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 139264,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 139418,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 139418,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 141893,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 141894,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 141955,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 141965,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 142054,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 142536,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "merge"
+    },
+    {
+      "elapsedMs": 142581,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "merge"
+    },
+    {
+      "elapsedMs": 142614,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 142615,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 142616,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "needs-resolution"
+    },
+    {
+      "elapsedMs": 142617,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 142929,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 143244,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 144019,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 144061,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "continue"
+    },
+    {
+      "elapsedMs": 145594,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 145752,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 147072,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "preview",
+      "action": "continue",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": [
+        "Continue uses Git's prepared commit message, hooks, identity and signing configuration."
+      ]
+    },
+    {
+      "elapsedMs": 147072,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "continue"
+    },
+    {
+      "elapsedMs": 147299,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "run-response",
+      "action": "continue",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 147317,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 147403,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 147416,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 147450,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 148107,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "a409a099a23ed97c8444d8ed4285323b7cde295c",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 148220,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "continue"
+    },
+    {
+      "elapsedMs": 148247,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "continue"
+    },
+    {
+      "elapsedMs": 148314,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 148344,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 148346,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 148813,
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 149244,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 150340,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 150535,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-before-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 150924,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 150996,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-after-open",
+      "category": "Remote operations",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 151028,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 151127,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 151180,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 153716,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 153737,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 153739,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 153739,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 153824,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 154295,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 154492,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "publish"
+    },
+    {
+      "elapsedMs": 155423,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "preview",
+      "action": "publish",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 155877,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "publish"
+    },
+    {
+      "elapsedMs": 156140,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "run-response",
+      "action": "publish",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 156162,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 157364,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 157483,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 157559,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 159660,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 159713,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 159792,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 159824,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 160016,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "publish"
+    },
+    {
+      "elapsedMs": 160134,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "publish"
+    },
+    {
+      "elapsedMs": 160210,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 160263,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 160266,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 160386,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 160678,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 161212,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-before-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 161680,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-after-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 161710,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "fetch"
+    },
+    {
+      "elapsedMs": 163128,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 163354,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 163430,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 163727,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "preview",
+      "action": "fetch",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 163727,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "fetch"
+    },
+    {
+      "elapsedMs": 164082,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "run-response",
+      "action": "fetch",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 164097,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 165396,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 165406,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 165407,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 165425,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 166129,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 166133,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "fetch"
+    },
+    {
+      "elapsedMs": 166183,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "fetch"
+    },
+    {
+      "elapsedMs": 166285,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 166309,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 166313,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 166722,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-before-open",
+      "category": "Remote operations",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 166882,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 167369,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-after-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 167410,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "pull"
+    },
+    {
+      "elapsedMs": 169025,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 169152,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 169153,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 169541,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "preview",
+      "action": "pull",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": [
+        "Pull uses the repository Git policy: merge, ff=only."
+      ]
+    },
+    {
+      "elapsedMs": 169541,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "pull"
+    },
+    {
+      "elapsedMs": 169802,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "run-response",
+      "action": "pull",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 169831,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 171170,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 171176,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 171184,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 171199,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 171851,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "pull"
+    },
+    {
+      "elapsedMs": 171868,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "adbe92e10a5389655d3fd8e577c94c644ef8a2be",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 171912,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "pull"
+    },
+    {
+      "elapsedMs": 171942,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 171943,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 171947,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 172428,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "47a80a3457909c857578d342da64d28c39a5eb84",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 172510,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 173327,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 173805,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-before-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 174253,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-after-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 174276,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "push"
+    },
+    {
+      "elapsedMs": 174544,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 174629,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 176083,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 176097,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 176168,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 176266,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "preview",
+      "action": "push",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 176267,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "push"
+    },
+    {
+      "elapsedMs": 176525,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "run-response",
+      "action": "push",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 176542,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 176783,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 177289,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "push"
+    },
+    {
+      "elapsedMs": 177354,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "push"
+    },
+    {
+      "elapsedMs": 177474,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 177531,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 177535,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 178420,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 178457,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-before-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 178927,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-after-open",
+      "category": "Remote operations",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 178942,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "sync"
+    },
+    {
+      "elapsedMs": 179692,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 179937,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 180031,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 182194,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 182217,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 182218,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "preview",
+      "action": "sync",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": [
+        "Pull uses the repository Git policy: merge, ff=only."
+      ]
+    },
+    {
+      "elapsedMs": 182218,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "sync"
+    },
+    {
+      "elapsedMs": 182218,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 182286,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 182316,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "run-response",
+      "action": "sync",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 182330,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 182828,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "bc70739f88e5284c84f827f9b2fc0c97194f817e",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 183135,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "pull"
+    },
+    {
+      "elapsedMs": 183222,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "pull"
+    },
+    {
+      "elapsedMs": 183674,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "push"
+    },
+    {
+      "elapsedMs": 183707,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "push"
+    },
+    {
+      "elapsedMs": 183818,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 183920,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 183925,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 183985,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-before-open",
+      "category": "Branches",
+      "refreshDisabled": true
+    },
+    {
+      "elapsedMs": 184890,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "66fdb67cb3dd61e16947d1b5abeb6ad1673d7d53",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 185721,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "menu-after-open",
+      "category": "Branches",
+      "refreshDisabled": false
+    },
+    {
+      "elapsedMs": 185806,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 185948,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 185998,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 187981,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "66fdb67cb3dd61e16947d1b5abeb6ad1673d7d53",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 188012,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "request",
+      "method": "workflows.catalog"
+    },
+    {
+      "elapsedMs": 188019,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "66fdb67cb3dd61e16947d1b5abeb6ad1673d7d53",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 188074,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "66fdb67cb3dd61e16947d1b5abeb6ad1673d7d53",
+      "branch": "main",
+      "stashes": []
+    },
+    {
+      "elapsedMs": 188734,
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "type": "catalog",
+      "head": "66fdb67cb3dd61e16947d1b5abeb6ad1673d7d53",
+      "branch": "main",
+      "stashes": []
+    }
+  ],
+  "stepDurations": [
+    {
+      "name": "opens actual workflow controls and commits only the selected repository index",
+      "elapsedMs": 5287,
+      "completed": true
+    },
+    {
+      "name": "smart commit reviews exact paths and cancellation preserves the draft",
+      "elapsedMs": 2513,
+      "completed": true
+    },
+    {
+      "name": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "elapsedMs": 16496,
+      "completed": true
+    },
+    {
+      "name": "creates, renames, switches and safely deletes the actual selected branch",
+      "elapsedMs": 25781,
+      "completed": true
+    },
+    {
+      "name": "stash save, restore and reviewed drop use the exact saved entry",
+      "elapsedMs": 34224,
+      "completed": true
+    },
+    {
+      "name": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "elapsedMs": 11123,
+      "completed": true
+    },
+    {
+      "name": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "elapsedMs": 23949,
+      "completed": true
+    },
+    {
+      "name": "shows conflict paths and supports reviewed abort and resolved continue",
+      "elapsedMs": 29723,
+      "completed": true
+    },
+    {
+      "name": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "elapsedMs": 40231,
+      "completed": true
+    }
+  ]
+}

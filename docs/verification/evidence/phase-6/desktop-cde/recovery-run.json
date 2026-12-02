@@ -1,0 +1,79 @@
+{
+  "completed": [
+    "opens the frozen candidate in the actual isolated native Desktop workspace",
+    "automatically discovers a unique file written during a real daemon outage without Refresh or reload"
+  ],
+  "failures": [],
+  "environment": {
+    "os": "15.7.9",
+    "arch": "arm64",
+    "shell": "/bin/zsh",
+    "electron": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/152.0.7977.76",
+      "revision": "@ab1183b2ddf2a0ff90eb066283cea1bfe46e6c85",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Paseo/0.18.2 Chrome/152.0.7977.76 Electron/44.2.0 Safari/537.36",
+      "jsVersion": "15.2.124.19"
+    },
+    "appProtocol": "paseo",
+    "daemonVersion": "0.18.2",
+    "daemonWorkerPid": 28130,
+    "cliVersion": "0.18.2"
+  },
+  "sourceVerification": {
+    "before": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "after": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "unchanged": true
+  },
+  "nativeNarrowPane": false,
+  "themeObservation": {
+    "background": "rgb(255, 255, 255)",
+    "explicitHostThemeSwitch": "Not exercised in this native core run; follow-up host appearance verification remains separate."
+  },
+  "detailForeground": {
+    "wide": false,
+    "narrow": false,
+    "wideAgain": false,
+    "nativeWindowResize": false
+  },
+  "nativeResizeAttempts": [
+    {
+      "width": 1600,
+      "height": 1000,
+      "method": "Browser.setWindowBounds",
+      "succeeded": false,
+      "reason": "cdpSession.send: Protocol error (Browser.getWindowForTarget): 'Browser.getWindowForTarget' wasn't found"
+    }
+  ],
+  "automaticReconnection": {
+    "startedAt": "2026-12-02T14:28:41.656Z",
+    "passed": true,
+    "refreshClicked": false,
+    "reloadAfterOutage": false,
+    "marker": {
+      "path": "automatic-reconnect-a2af13966227c445e1279c54.txt",
+      "content": "DESKTOP_OFFLINE_ONLY_a2af13966227c445e1279c54\n"
+    },
+    "sourceBefore": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "oldWorker": 28130,
+    "stoppedAt": "2026-12-02T14:28:42.550Z",
+    "offlineFileWrittenAt": "2026-12-02T14:28:42.551Z",
+    "writesBlockedWhileDown": true,
+    "restartRequestedAt": "2026-12-02T14:28:42.555Z",
+    "readyAt": "2026-12-02T14:28:45.528Z",
+    "newWorker": 31385,
+    "automaticallyDiscoveredAt": "2026-12-02T14:28:45.843Z",
+    "draftPreserved": true,
+    "sourceAfter": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "finishedAt": "2026-12-02T14:28:46.781Z"
+  },
+  "amendBranch": null,
+  "authCompleted": false,
+  "authentication": null,
+  "coverage": "Actual installed Paseo Electron Desktop 0.18.2 and isolated real daemon. No standalone plugin/Chrome substitute, physical phone or remote-daemon claim. Credentials stayed in memory; TLS private key removed.",
+  "workspace": {
+    "id": "wks_e67f3be76c886a6e",
+    "path": "/private/tmp/paseo-gittree-desktop-host-xxJu4q/run/workspace"
+  },
+  "cleanup": "Transport closed; resource cleanup is owned by scripts/desktop-host.mjs when invoked through that harness."
+}

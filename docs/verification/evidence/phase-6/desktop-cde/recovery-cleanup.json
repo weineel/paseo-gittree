@@ -1,0 +1,26 @@
+{
+  "startedAt": "2026-12-02T14:28:32.370Z",
+  "workspaceArchived": true,
+  "appStopped": true,
+  "daemonStopped": true,
+  "unrelatedProcessesSignalled": false,
+  "daemon": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "sourceVerification": {
+    "before": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "sourceAfter": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "candidateAfter": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "unchanged": true
+  },
+  "cleanInstallation": {
+    "status": "running",
+    "before": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+    "nodeModules": false,
+    "daemonVersion": "0.18.2"
+  },
+  "nodeModules": false,
+  "finishedAt": "2026-12-02T14:28:47.821Z"
+}

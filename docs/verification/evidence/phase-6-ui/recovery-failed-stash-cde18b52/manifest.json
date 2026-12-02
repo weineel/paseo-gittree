@@ -1,0 +1,35 @@
+{
+  "command": "node scripts/ui-host.mjs",
+  "privateArtifacts": "/private/tmp/paseo-gittree-ui-9YgBXd/artifacts",
+  "result": {
+    "passedLocalTests": 8,
+    "skippedRemoteTests": 1,
+    "failedTests": 1,
+    "duration": "3.9m"
+  },
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "failedAction": "stash.save",
+  "safeProtocol": {
+    "previewRequestMs": 54897,
+    "previewResponseMs": 58932,
+    "blockers": [],
+    "confirmations": [],
+    "warnings": [],
+    "runRequestMs": 58933,
+    "ticketMs": 59476,
+    "terminalMs": 61073,
+    "jobState": "succeeded",
+    "workflowState": "failed",
+    "message": "Git command failed."
+  },
+  "statePreserved": "No stash entry; outside.txt modified and ui-stash-extra.txt untracked.",
+  "interpretation": "The press, preview, run and terminal result all arrived. The real Git command failed. A controlled separate Git experiment reproduced concurrent default-status observers causing stash failures, including identical exit 1 with empty output; disabling optional locks on the test observer eliminated failures in that comparison. The exact process that held the lock in this original run was not captured.",
+  "testOnlyCorrection": "UI Git observers set GIT_OPTIONAL_LOCKS=0. No runtime change, removed test condition or extended operation timeout.",
+  "files": {
+    "cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "last-run.json": "06a55cac4ef9441c130a973ce2ae0c5882e3ed58ebdfb9afe4cba85b5270745a",
+    "observer-lock-experiment.json": "e906a7c8335e11170525e8b863a5778bb653980f661bb08d113e830d7eb772c0",
+    "source-verification.json": "77521877dcf6257c4fd525b7adc10c4217f95036287cd4325840b43bd8c401ad",
+    "workflows-summary.json": "83a3e0541a9d4a2e6d19bd6f1ae8ba681221770492c407f666f4a71643f9c9a4"
+  }
+}

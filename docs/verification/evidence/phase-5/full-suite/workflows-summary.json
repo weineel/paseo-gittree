@@ -1,0 +1,26 @@
+{
+  "completed": [
+    "opens actual workflow controls and commits only the selected repository index",
+    "smart commit reviews exact paths and cancellation preserves the draft",
+    "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+    "creates, renames, switches and safely deletes the actual selected branch",
+    "stash save, restore and reviewed drop use the exact saved entry",
+    "external branch-ref changes refresh automatically without a HEAD or status change",
+    "initiates merge, rebase and cherry-pick from real references and commit IDs",
+    "shows conflict paths and supports reviewed abort and resolved continue",
+    "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync"
+  ],
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "1d238cdc04e4e3e37bf98056d5d77fb690cf0b2f3026eb181259335bafee6aa2",
+  "browser": "158.0.8127.91",
+  "device": "Desktop Chromium against real installed Paseo 0.18.2; not native/mobile verification",
+  "remoteCoverage": "Local bare file remote only; HTTPS/SSH authentication belongs to separate controlled tests",
+  "conflictCoverage": "Actual merge conflicts and workflow Continue/Abort; file resolution was prepared through fixture Git, not the conflict editor UI",
+  "diagnostics": {
+    "alerts": [],
+    "reviewVisible": false,
+    "finalSteps": [
+      "Succeeded · pullSucceeded · push"
+    ]
+  }
+}

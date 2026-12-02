@@ -1,0 +1,28 @@
+{
+  "host": {
+    "cliVersion": "0.18.2",
+    "daemonVersion": "0.18.2",
+    "workspaceId": "wks_a1170db6d93a85aa",
+    "workspaceURL": "http://127.0.0.1:51704/h/srv_kX4vCaWPO6Sc/workspace/wks_a1170db6d93a85aa"
+  },
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "completed": [
+    "opens GitTree through the real non-Git workspace menu",
+    "defaults to a compact tree and keeps the MM file in both groups",
+    "switches flat and compact views and persists folder collapse after reload",
+    "searches visible files and selects repositories independently",
+    "stages and unstages one selected diff line without moving its sibling",
+    "directory staging stays within the selected repository, directory and group",
+    "rejects a stale diff after an external file edit",
+    "whole-file diff buttons reject the displayed stale fingerprint without opening review",
+    "discarding the entire untracked hunk explicitly warns of deletion and cancellation preserves it",
+    "directory unstage rejects a rename whose original path is outside its scope",
+    "discard cancellation preserves files and confirmation deletes only the reviewed untracked file",
+    "reload restores the real plugin and its saved tree preferences"
+  ],
+  "platform": "darwin",
+  "architecture": "arm64",
+  "browser": "158.0.8127.91",
+  "device": "Chromium desktop browser against real installed Paseo; no physical mobile coverage",
+  "sources": "Installed Paseo app-dist and current plugin source; no mocked RPC or plugin standalone app"
+}

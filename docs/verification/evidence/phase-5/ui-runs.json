@@ -1,0 +1,57 @@
+{
+  "purpose": "Phase 5 functional UI evidence; this layout is not visually accepted and is not market artwork.",
+  "sourceFingerprint": "1d238cdc04e4e3e37bf98056d5d77fb690cf0b2f3026eb181259335bafee6aa2",
+  "host": "Real installed Paseo 0.18.2 daemon and bundled Web client",
+  "browser": "Chrome 158.0.8127.91 desktop on macOS arm64",
+  "fullSuite": {
+    "privateArtifacts": "/private/tmp/paseo-gittree-ui-k5mmBB/artifacts",
+    "testsPassed": 5,
+    "elapsed": "2.5m",
+    "topLevelSteps": 33,
+    "counts": {
+      "sourceControl": 12,
+      "longJob": 1,
+      "workflows": 9,
+      "conflictEditor": 7,
+      "authentication": 4
+    },
+    "sourceUnchanged": true,
+    "daemonStopped": true,
+    "longJobElapsedMs": 33528.315834
+  },
+  "supplemental": {
+    "privateArtifacts": "/private/tmp/paseo-gittree-ui-ktYbIn/artifacts",
+    "testsPassed": 2,
+    "elapsed": "29.9s",
+    "purpose": "Wait for stable final conflict references before screenshot and isolate bare transport hooks",
+    "sourceUnchanged": true,
+    "daemonStopped": true
+  },
+  "supplementalWorkflowScreenshotAttempt": {
+    "privateArtifacts": "/private/tmp/paseo-gittree-ui-PDcRgd/artifacts",
+    "result": "Failed in the preexisting conflict workflow step before final screenshot; no screenshot copied",
+    "cause": "Likely test synchronization race: the previous visible conflict catalog after Abort could satisfy the next Merge wait; fixture edits could then happen while Merge was pending. Observed Git error: local changes would be overwritten; final staged resolution existed without MERGE_HEAD. This supplemental failure is not counted as a pass.",
+    "followup": "Test now requires the previous conflict list to disappear, then real unmerged entries and MERGE_HEAD before fixture resolution. Not rerun yet because UI redesign was prioritized."
+  },
+  "privacy": "Only plugin-container crops were visually inspected and copied. No live auth screenshot, raw DOM/ARIA, trace, recording, plaintext answer or private TLS key is included.",
+  "limits": [
+    "This is functional Web UI coverage, not visual acceptance.",
+    "No native desktop, physical phone, remote daemon or marketplace installation claim.",
+    "Physical phone acceptance was deferred by the user; Goal completion remains gated."
+  ],
+  "files": {
+    "auth-conflict-refresh/authentication-ui-summary.json": "4a83a2d41dc398a2d7056cd20658195ebc84dd7c386ec388356fa6fe49696eff",
+    "auth-conflict-refresh/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "auth-conflict-refresh/conflicts-ui-summary.json": "725a040d7c60c2802b6724babb1b6c62840b80839a9efbcfc8ee4cd452374317",
+    "auth-conflict-refresh/source-verification.json": "448b8d13ac00602dd9f70ead9d1da86b1924d97cc84de8bbce830fdfa3f92560",
+    "conflict-editor-saved-unresolved.png": "47d6cd53647407726c91c21ae4cd0aff6f8add426938d7b3a2b6fe305b1d9370",
+    "conflict-ui-completed.png": "f65ca1467481a9836e1d4c9e3989a952ae5746295d9a4044ef6a34d0f0c00f04",
+    "full-suite/acceptance-summary.json": "36a04d5c41d0423d7e2245bc7ae6de3ebe041503211a988e2394575cfed92337",
+    "full-suite/authentication-ui-summary.json": "69211001b346df7b927a7fec873ec64b2b745db67233255204491bc463eb1df7",
+    "full-suite/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "full-suite/conflicts-ui-summary.json": "a49ea3ad4ad068d69dec778b6c5b2ab5fdd3c5e539ceab74583a7cd1d934f93f",
+    "full-suite/long-job-summary.json": "60d29791f03430fe17b2c8f75632281abb8d10e79e46afb8b5242eefcd7b26d4",
+    "full-suite/source-verification.json": "448b8d13ac00602dd9f70ead9d1da86b1924d97cc84de8bbce830fdfa3f92560",
+    "full-suite/workflows-summary.json": "41e420de7203d7234b3096349018c3cbc0984e3f3b5630868cd7aaadf43e0eed"
+  }
+}

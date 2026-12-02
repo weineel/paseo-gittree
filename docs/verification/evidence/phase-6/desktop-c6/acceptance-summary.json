@@ -1,0 +1,99 @@
+{
+  "candidate": {
+    "before": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+    "after": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+    "unchanged": true
+  },
+  "cleanInstall": {
+    "runtimeFiles": 47,
+    "nodeModules": false,
+    "ancestorDevelopmentDependencies": false,
+    "hostVersion": "0.18.2",
+    "status": "running"
+  },
+  "environment": {
+    "os": "15.7.9",
+    "arch": "arm64",
+    "shell": "/bin/zsh",
+    "electron": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/152.0.7977.76",
+      "revision": "@ab1183b2ddf2a0ff90eb066283cea1bfe46e6c85",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Paseo/0.18.2 Chrome/152.0.7977.76 Electron/44.2.0 Safari/537.36",
+      "jsVersion": "15.2.124.19"
+    },
+    "appProtocol": "paseo",
+    "daemonVersion": "0.18.2",
+    "daemonWorkerPid": 62286,
+    "cliVersion": "0.18.2"
+  },
+  "completed": [
+    "opens the frozen candidate in the actual isolated native Desktop workspace",
+    "stages one diff line and commits only the native Desktop repository index",
+    "amends then immediately creates from the refreshed HEAD and completes the native Desktop stash workflow",
+    "paginates an actual 125-commit Desktop graph and reads the selected merge parent's historical blob",
+    "shows Chinese history and preserves its loaded graph in a real narrower Desktop pane"
+  ],
+  "amendBranch": {
+    "before": "dee37ffa472e05357955f458f5359842a52741d6",
+    "amended": "68a0fa1642ed3b89099628386864691df6cd6dc1",
+    "created": "68a0fa1642ed3b89099628386864691df6cd6dc1"
+  },
+  "authCompleted": false,
+  "authentication": {
+    "state": "Not executed: operation menu readiness did not settle within the standalone harness default 5-second assertion timeout",
+    "transportCounts": {
+      "challenges": 0,
+      "authenticated": 0,
+      "backendErrors": 0
+    },
+    "limitation": "The threshold was a harness default, not a product SLA; later harness uses the project UI 15-second expectation"
+  },
+  "automaticReconnection": {
+    "passed": false,
+    "automatic": false,
+    "refreshClicked": false,
+    "reloadAfterOutage": false,
+    "stopRequestedAt": "2026-12-02T13:20:54.300Z",
+    "stoppedAt": "2026-12-02T13:20:54.846Z",
+    "offlineFileWrittenAt": "2026-12-02T13:20:54.847Z",
+    "restartRequestedAt": "2026-12-02T13:20:55.035Z",
+    "readyAt": "2026-12-02T13:21:00.320Z",
+    "finishedAt": "2026-12-02T13:21:45.322Z",
+    "marker": {
+      "name": "automatic-reconnect-b75b537fa1ce97cd133a5dff.txt",
+      "content": "DESKTOP_OFFLINE_ONLY_b75b537fa1ce97cd133a5dff\n"
+    },
+    "websocketOpened": 3,
+    "websocketClosed": 2,
+    "serverPlugin": "running",
+    "clientAlerts": [
+      "Plugin stopped: paseo-gittree"
+    ],
+    "markerRows": 0,
+    "sourceBefore": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+    "sourceAfter": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+    "error": "Unique file written while target was stopped was not shown within 45 seconds of restart; terminal Plugin stopped remained"
+  },
+  "cleanup": {
+    "archivedWorkspaceCount": 2,
+    "appStopped": true,
+    "daemonStopped": true,
+    "daemon": {
+      "localDaemon": "stopped",
+      "pid": null,
+      "listen": null
+    },
+    "userOriginalAppStillRunning": true,
+    "finishedAt": "2026-12-02T13:24:17.133Z"
+  },
+  "screenshotsSha256": {
+    "desktop-compact-scm-after-amend.png": "83df80f496ed99755ff4653dae831be4a0f2d7bcb65ce8e02c12828977b2d7d0",
+    "desktop-automatic-reconnect-terminal-error.png": "08fe0f5f4a7143387836ed3163fa86e2f9ea2b9b5b07f672d0b95416aa130d85"
+  },
+  "limits": [
+    "Actual native Desktop only; not mobile or remote daemon",
+    "This c6 candidate did not pass automatic reconnection",
+    "This record does not cover later GraphModal or reconnection fixes"
+  ]
+}

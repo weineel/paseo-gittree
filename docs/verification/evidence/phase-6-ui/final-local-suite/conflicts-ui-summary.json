@@ -1,0 +1,20 @@
+{
+  "completed": [
+    "starts a real merge and opens the conflicted file in the plugin editor",
+    "dirty close offers Keep editing and explicit draft discard without touching disk",
+    "a stale save keeps the new disk content and the unsaved editor draft",
+    "real pending Git reads disable editing and queued typing survives the completed reload",
+    "saving editor content still requires an explicit Mark resolved action",
+    "stale Mark resolved and stale confirmed review refuse the changed file",
+    "fresh Save and explicit resolution stage the edited file before Continue"
+  ],
+  "repository": "/private/tmp/paseo-gittree-ui-CsYie1/non-git-workspace/conflict-ui",
+  "reloadDisabledObserved": true,
+  "sourceFingerprint": "794e77279b041b813cf428f3f8297e76eecbbabaf725818c2c7730ed07cf360f",
+  "hostVersion": "0.18.2",
+  "browser": "158.0.8127.91",
+  "readLatencyCoverage": "A controlled repository-local real Git fsmonitor hook held actual reads; no mocked RPC or physical-device claim",
+  "diagnostics": {
+    "alerts": []
+  }
+}

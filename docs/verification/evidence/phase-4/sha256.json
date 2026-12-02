@@ -1,0 +1,10 @@
+{
+  "acceptance-summary.json": "0e8f576952391372d905067f72779f6797d02f944dea0f5344498cc913ed02f1",
+  "long-job-summary.json": "75dcb157d2492ec44cfa5f60d0608a1957e9a44d9efdf81b0ff01f50235d5873",
+  "source-verification.json": "848ffc5786f2329cc0bc07d30e70a4fed7aa7479475bee7fe4db2e716bd37580",
+  "cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+  "tree-default.png": "35d9b60b84775b81127a6e3d77453623fdfe1d5bd3f2e12ab8b235d336b99ae9",
+  "selected-line-diff.png": "438b642f25d3e3a8ca24ef4a8502db56fb82b08e04ce93d5537b7a91f81385f3",
+  "untracked-discard-warning.png": "5369f9e1b6f26ee6f23ea8ebd2a771196b3a73f4a8c1e4fe84235894c3119e47",
+  "long-job-success.png": "eb39b045bf8ba1f15182ddecd913c9560e004074bc748be22313795223514c8b"
+}

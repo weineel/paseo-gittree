@@ -1,0 +1,8 @@
+{
+  "defaultHeight": 84,
+  "sidebarWidth": 380,
+  "toolbarInsideSidebar": true,
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "coverage": "Desktop browser layout against real Paseo host; no physical phone or visual approval claim"
+}

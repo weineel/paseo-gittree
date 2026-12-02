@@ -1,0 +1,90 @@
+{
+  "completed": [
+    "restarts the isolated daemon and automatically re-reads an offline marker while preserving the draft",
+    "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+    "publishes only after a new explicit user action and keeps credentials out of persistent state"
+  ],
+  "sourceFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00",
+  "hostVersion": "0.18.2",
+  "repository": "/private/tmp/paseo-gittree-ui-JjrGTl/non-git-workspace/reconnection-ui",
+  "daemonPids": [
+    98863,
+    9848,
+    19666
+  ],
+  "verifiedRestarts": 2,
+  "sameHomeAndPersistentConfig": true,
+  "configHash": "f4b42f45c686380184a92c8ec4212cf06afbe49a8d7dfdff2251d9f7e2f6df0d",
+  "startHelpVerified": true,
+  "firstCycleAutomaticRuns": 0,
+  "secondCycleAutomaticRuns": 0,
+  "workflowRunCount": 2,
+  "expiredJobObserved": true,
+  "oldJobWatchCount": 2,
+  "networkOfflineClosedSocket": false,
+  "recoveryBranch": "expired-old-ticket-observed-after-restart",
+  "unknownBusyPreserved": true,
+  "socketCloseEvents": 2,
+  "scanSubscriptionRequests": [
+    {
+      "phase": "restarts the isolated daemon and automatically re-reads an offline marker while preserving the draft",
+      "elapsedMs": 1213
+    },
+    {
+      "phase": "restarts the isolated daemon and automatically re-reads an offline marker while preserving the draft",
+      "elapsedMs": 6228
+    },
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "elapsedMs": 18753
+    }
+  ],
+  "writeRequestPhases": [
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "elapsedMs": 9393
+    },
+    {
+      "phase": "publishes only after a new explicit user action and keeps credentials out of persistent state",
+      "elapsedMs": 22063
+    }
+  ],
+  "oldJobStates": [
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "status": "running",
+      "authKind": null
+    },
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "status": "running",
+      "authKind": null
+    },
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "status": "running",
+      "authKind": "username"
+    },
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "status": "running",
+      "authKind": null
+    },
+    {
+      "phase": "drops the old password prompt on daemon loss and observes the old job without replaying Publish",
+      "status": "running",
+      "authKind": "password"
+    }
+  ],
+  "receivedCredential": false,
+  "homeInspection": {
+    "files": 37,
+    "leaked": false
+  },
+  "transportCounts": {
+    "challenges": 2,
+    "authenticated": 2,
+    "backendErrors": 0
+  },
+  "coverage": "Real installed local daemon stop/start against the same private home/config, real TLS Git backend, no manual Refresh/reload, no automatic write retry, no physical-phone or remote-daemon claim. No answers or raw network frames are saved."
+}

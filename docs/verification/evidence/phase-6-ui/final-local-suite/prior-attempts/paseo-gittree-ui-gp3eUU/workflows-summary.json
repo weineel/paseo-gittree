@@ -1,0 +1,693 @@
+{
+  "completed": [
+    "opens actual workflow controls and commits only the selected repository index",
+    "smart commit reviews exact paths and cancellation preserves the draft",
+    "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting"
+  ],
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+  "browser": "158.0.8127.91",
+  "device": "Desktop Chromium against real installed Paseo 0.18.2; not native/mobile verification",
+  "remoteCoverage": "Local bare file remote only; HTTPS/SSH authentication belongs to separate controlled tests",
+  "conflictCoverage": "Actual merge conflicts and workflow Continue/Abort; file resolution was prepared through fixture Git, not the conflict editor UI",
+  "diagnostics": {
+    "alerts": [
+      "Git command failed.\nerror: The branch 'ui/renamed' is not fully merged.\nIf you are sure you want to delete it, run 'git branch -D ui/renamed'.\n"
+    ],
+    "reviewVisible": false,
+    "finalSteps": [
+      "Failed · branch.delete: Git command failed.\nerror: The branch 'ui/renamed' is not fully merged.\nIf you are sure you want to delete it, run 'git branch -D ui/renamed'.\n"
+    ],
+    "cancelVisible": false,
+    "refreshDisabled": false,
+    "moreDisabled": false,
+    "menuVisible": false
+  },
+  "safeWorkflowTrace": [
+    {
+      "elapsedMs": 2888,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 3058,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 3059,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 3076,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 3082,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 3299,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 3316,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 3333,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 3335,
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 5338,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 5596,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 5943,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 6249,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [
+        "stage-all"
+      ],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 6306,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 6327,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 6337,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 6648,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 6699,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:outside.txt"
+    },
+    {
+      "elapsedMs": 6700,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/partial.txt"
+    },
+    {
+      "elapsedMs": 6748,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/partial.txt"
+    },
+    {
+      "elapsedMs": 6749,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/sibling.txt"
+    },
+    {
+      "elapsedMs": 6797,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:src/deep/sibling.txt"
+    },
+    {
+      "elapsedMs": 6798,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:delete-me.txt"
+    },
+    {
+      "elapsedMs": 6845,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "stage:delete-me.txt"
+    },
+    {
+      "elapsedMs": 6873,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 6889,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 6906,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 6907,
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 7340,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 7986,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 7986,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 8103,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 8182,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 10285,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 10637,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 10707,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 10739,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "failed"
+    },
+    {
+      "elapsedMs": 10839,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 11220,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "commit",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 11220,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "commit"
+    },
+    {
+      "elapsedMs": 11343,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "commit",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 11355,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 13407,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 13566,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "commit"
+    },
+    {
+      "elapsedMs": 13746,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 13905,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 14091,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "amend"
+    },
+    {
+      "elapsedMs": 15534,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "preview",
+      "action": "amend",
+      "blockers": [],
+      "confirmations": [
+        "amend"
+      ],
+      "warnings": [
+        "Amend rewrites the current HEAD commit; an ordinary rejected Push will not be changed into a force push."
+      ]
+    },
+    {
+      "elapsedMs": 16008,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "amend"
+    },
+    {
+      "elapsedMs": 16087,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "run-response",
+      "action": "amend",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 16094,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 17613,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "amend"
+    },
+    {
+      "elapsedMs": 17766,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "amend"
+    },
+    {
+      "elapsedMs": 17949,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 18165,
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 18357,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.create"
+    },
+    {
+      "elapsedMs": 20347,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.create",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 20348,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.create"
+    },
+    {
+      "elapsedMs": 20428,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.create",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 20442,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 21036,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.create"
+    },
+    {
+      "elapsedMs": 21060,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.create"
+    },
+    {
+      "elapsedMs": 21120,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 21216,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 22256,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.rename"
+    },
+    {
+      "elapsedMs": 23905,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.rename",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 23906,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.rename"
+    },
+    {
+      "elapsedMs": 23962,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.rename",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 24005,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 24845,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.rename"
+    },
+    {
+      "elapsedMs": 24866,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.rename"
+    },
+    {
+      "elapsedMs": 24902,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 24930,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 25373,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.switch"
+    },
+    {
+      "elapsedMs": 27214,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.switch",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 27215,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.switch"
+    },
+    {
+      "elapsedMs": 27489,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.switch",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 27623,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 29185,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.switch"
+    },
+    {
+      "elapsedMs": 29207,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.switch"
+    },
+    {
+      "elapsedMs": 29260,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 29268,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "succeeded"
+    },
+    {
+      "elapsedMs": 29845,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.preview",
+      "action": "branch.delete"
+    },
+    {
+      "elapsedMs": 30687,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "preview",
+      "action": "branch.delete",
+      "blockers": [],
+      "confirmations": [],
+      "warnings": []
+    },
+    {
+      "elapsedMs": 30740,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "request",
+      "method": "workflows.run",
+      "action": "branch.delete"
+    },
+    {
+      "elapsedMs": 30869,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "run-response",
+      "action": "branch.delete",
+      "gotJob": true
+    },
+    {
+      "elapsedMs": 30900,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running"
+    },
+    {
+      "elapsedMs": 32767,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.delete"
+    },
+    {
+      "elapsedMs": 32793,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "branch.delete"
+    },
+    {
+      "elapsedMs": 32889,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "running",
+      "phase": "refresh"
+    },
+    {
+      "elapsedMs": 32988,
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "type": "job",
+      "status": "succeeded",
+      "phase": "refresh",
+      "result": "failed"
+    }
+  ]
+}

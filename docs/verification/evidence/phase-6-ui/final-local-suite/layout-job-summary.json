@@ -1,0 +1,12 @@
+{
+  "hostVersion": "0.18.2",
+  "sourceFingerprint": "794e77279b041b813cf428f3f8297e76eecbbabaf725818c2c7730ed07cf360f",
+  "repository": "/private/tmp/paseo-gittree-ui-CsYie1/non-git-workspace/layout-job-ui",
+  "filterStarted": true,
+  "cancelled": true,
+  "uniqueJobIds": 1,
+  "finalStatus": "cancelled",
+  "indexUnchanged": true,
+  "workingFileUnchanged": true,
+  "coverage": "Real Git clean filter, UI selection and cancellation across desktop viewport resize. No mocked delay or physical phone acceptance."
+}

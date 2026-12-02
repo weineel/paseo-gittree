@@ -1,0 +1,12 @@
+{
+  "id": "paseo-gittree",
+  "name": "Paseo GitTree",
+  "description": "Discover and manage multiple Git repositories in a workspace, with tree-first source control.",
+  "requirements": { "paseo": ">=0.18.2" },
+  "translations": {
+    "zh-CN": {
+      "name": "Paseo GitTree",
+      "description": "在工作区中发现和管理多个 Git 仓库，默认以文件树展示变更。"
+    }
+  }
+}

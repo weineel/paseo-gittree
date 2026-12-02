@@ -1,0 +1,216 @@
+{
+  "command": "node scripts/ui-host.mjs",
+  "privateArtifacts": "/private/tmp/paseo-gittree-ui-CsYie1/artifacts",
+  "result": {
+    "passedLocalTests": 8,
+    "skippedRemoteTests": 1,
+    "failedTests": 0,
+    "duration": "6.2m"
+  },
+  "sourceFingerprint": "794e77279b041b813cf428f3f8297e76eecbbabaf725818c2c7730ed07cf360f",
+  "sourceUnchanged": true,
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "host": {
+    "cli": "0.18.2",
+    "daemon": "0.18.2",
+    "sdk": "0.18.2",
+    "browser": "Chrome 158.0.8127.91",
+    "platform": "macOS arm64"
+  },
+  "caseScope": [
+    "TLS authentication and owner isolation",
+    "Conflict editing and explicit resolution",
+    "125-commit history, merge parents, file pagination, retained snapshots and reference freshness including a fully loaded one-page graph",
+    "Real slow-filter selection cancellation across wide/narrow layout",
+    "12 source-control interactions",
+    "A real Git operation longer than 30 seconds",
+    "Compact controls and 380px sidebar",
+    "Nine complete commit, branch, stash, integration and remote workflows"
+  ],
+  "workflowAggregateBudgetMs": 300000,
+  "singleOperationExpectationMs": 15000,
+  "workflowTimingNote": "The following spans are first-to-last safe RPC observations for each workflow step, not complete UI wall-clock durations. Exact step timers are now also instrumented for future runs.",
+  "workflowObservedRpcWindows": [
+    {
+      "step": "opens actual workflow controls and commits only the selected repository index",
+      "firstObservedMs": 1891,
+      "lastObservedMs": 5417,
+      "observedRpcSpanMs": 3526
+    },
+    {
+      "step": "smart commit reviews exact paths and cancellation preserves the draft",
+      "firstObservedMs": 5637,
+      "lastObservedMs": 7901,
+      "observedRpcSpanMs": 2264
+    },
+    {
+      "step": "hook failure keeps message and index, then amend explicitly reviews HEAD rewriting",
+      "firstObservedMs": 8193,
+      "lastObservedMs": 22765,
+      "observedRpcSpanMs": 14572
+    },
+    {
+      "step": "creates, renames, switches and safely deletes the actual selected branch",
+      "firstObservedMs": 23320,
+      "lastObservedMs": 52289,
+      "observedRpcSpanMs": 28969
+    },
+    {
+      "step": "stash save, restore and reviewed drop use the exact saved entry",
+      "firstObservedMs": 52305,
+      "lastObservedMs": 84256,
+      "observedRpcSpanMs": 31951
+    },
+    {
+      "step": "external branch-ref changes refresh automatically without a HEAD or status change",
+      "firstObservedMs": 84577,
+      "lastObservedMs": 95829,
+      "observedRpcSpanMs": 11252
+    },
+    {
+      "step": "initiates merge, rebase and cherry-pick from real references and commit IDs",
+      "firstObservedMs": 96618,
+      "lastObservedMs": 118908,
+      "observedRpcSpanMs": 22290
+    },
+    {
+      "step": "shows conflict paths and supports reviewed abort and resolved continue",
+      "firstObservedMs": 119047,
+      "lastObservedMs": 146558,
+      "observedRpcSpanMs": 27511
+    },
+    {
+      "step": "explicitly publishes upstream and performs real Fetch, Pull, Push and Sync",
+      "firstObservedMs": 146899,
+      "lastObservedMs": 177750,
+      "observedRpcSpanMs": 30851
+    }
+  ],
+  "longJobElapsedMs": 34753.72770800002,
+  "privacy": "Only the eight visually inspected plugin-container images and structured summaries were copied. No raw host DOM/ARIA, raw network frames, authentication screenshot, plaintext answer, capability key, user credential store or private TLS key is included.",
+  "limits": [
+    "The skipped remote test is not remote acceptance.",
+    "Narrow Chromium layouts are not physical-phone acceptance. The user deferred physical-phone work.",
+    "These are local functional and responsive-layout QA records, not marketplace publication or installation acceptance."
+  ],
+  "earlierFailures": [
+    {
+      "privateArtifacts": "/private/tmp/paseo-gittree-ui-k2seWM/artifacts",
+      "result": {
+        "passed": 7,
+        "skipped": 1,
+        "failed": 1,
+        "duration": "3.6m"
+      },
+      "interpretation": "The first stash.restore assertion expired with the saved stash intact and the worktree unchanged. This run predates request tracing, so its exact cause is unknown; it is not labelled flaky or treated as a pass.",
+      "sourceVerification": {
+        "before": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+        "after": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+        "unchanged": true
+      },
+      "copiedSummary": "prior-attempts/paseo-gittree-ui-k2seWM/workflows-summary.json"
+    },
+    {
+      "privateArtifacts": "/private/tmp/paseo-gittree-ui-gp3eUU/artifacts",
+      "result": {
+        "passed": 4,
+        "skipped": 0,
+        "failed": 1,
+        "duration": "1.7m"
+      },
+      "interpretation": "The narrower context confirmed branch.create used the pre-amend catalog HEAD. All RPCs and jobs ran; Git correctly rejected deleting the resulting unmerged branch. Fixed by catalog readiness, epoch/closure guards and expectedHead.",
+      "sourceVerification": {
+        "before": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+        "after": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+        "unchanged": true
+      },
+      "copiedSummary": "prior-attempts/paseo-gittree-ui-gp3eUU/workflows-summary.json"
+    },
+    {
+      "privateArtifacts": "/private/tmp/paseo-gittree-ui-RhV8vd/artifacts",
+      "result": {
+        "passed": 7,
+        "skipped": 1,
+        "failed": 1,
+        "duration": "3.6m"
+      },
+      "interpretation": "The hook-error assertion expired while the real commit job remained running. Safe trace shows preview at 15796ms, run at 20806ms, ticket at 22727ms and running snapshot at 22762ms; this is not evidence of a swallowed press.",
+      "sourceVerification": {
+        "before": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+        "after": "60c9d407f102af4a2e220ea42b3c4690298b1612c0b26f3d44c7f3e8f78aa104",
+        "unchanged": true
+      },
+      "copiedSummary": "prior-attempts/paseo-gittree-ui-RhV8vd/workflows-summary.json"
+    },
+    {
+      "privateArtifacts": "/private/tmp/paseo-gittree-ui-6q39R9/artifacts",
+      "result": {
+        "passed": 6,
+        "skipped": 1,
+        "failed": 2,
+        "duration": "5.6m"
+      },
+      "interpretation": "History failed after a resize; later foreground probing confirmed a Graph modal covered commit details. Workflow reached its final Sync preview at 177633ms and was cut off by the original 180000ms aggregate test budget. Only the aggregate workflow budget became 300000ms; each operation expectation remains 15000ms.",
+      "sourceVerification": {
+        "before": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+        "after": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+        "unchanged": true
+      },
+      "copiedSummary": "prior-attempts/paseo-gittree-ui-6q39R9/workflows-summary.json"
+    },
+    {
+      "privateArtifacts": "/private/tmp/paseo-gittree-ui-36BpsC/artifacts",
+      "result": {
+        "passed": 0,
+        "skipped": 0,
+        "failed": 1
+      },
+      "interpretation": "DOM elementFromPoint showed the narrow Graph commit row, not the retained parent-two historical file, owned the foreground for the entire wait. Fixed by showing one SDK modal at a time while retaining data hooks.",
+      "sourceVerification": {
+        "before": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+        "after": "c6ec8a4afb1ccb4858898c48e0df5a31a40790fc28b32d01a303fc62b27b06d0",
+        "unchanged": true
+      },
+      "copiedSummary": "prior-attempts/paseo-gittree-ui-36BpsC/history-ui-summary.json"
+    }
+  ],
+  "files": {
+    "acceptance-summary.json": "a82c46904faa864ca865c6ca8e2b15ac469be97757c0c525004a2adc6a57f2fc",
+    "authentication-ui-summary.json": "cb52f10a01390acda0b081419a0fff4628b5f2bacf9aa89faca15a1deb08b458",
+    "cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "compact-workflow-layout.json": "294e4adef927eb7129e3212bb3e2cc3cb6beb183f19433d317939e55f4c6dbf2",
+    "conflicts-ui-summary.json": "eefae2bfcceaa1f488ce790a2483be19c25d31af8129e10ade34e3356f26ffb2",
+    "history-graph-first-page.png": "8e08f10ff2a4f72158c50a30d5d68cd65232d295b9ec222d39ebfd375d02cebb",
+    "history-narrow-chinese.png": "664f892163889f2bf9c0d19e7975a0946832813d68c93a48ea9a56561454967a",
+    "history-narrow-english.png": "899657fac136da641c5ce703e594dc3e2a6a2620f13717c083492d49ce5238de",
+    "history-readonly-parent-one.png": "17306fa40f8fc369bb66903a5f9cb7401b4dee3a19a08302b5856a5e0286c6c2",
+    "history-ui-summary.json": "ed3accd3d3b0e072e3083407f3c8eba73cea428695bd6e4be1ad0479032337b7",
+    "layout-job-cancelled.png": "1e9a8952a4f5a9dfc71d8d6902d57a6f4fde06d916118761be96ffbe480023c0",
+    "layout-job-summary.json": "18b89ab2ab2b2468d9e3a17f4aa2fd5846bd1225eb79b2a615575604400c33fb",
+    "long-job-summary.json": "0d775c3b02079e5258f13312afb3eca55038c47c8b834848fd34fa13ac7c9d60",
+    "prior-attempts/paseo-gittree-ui-36BpsC/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "prior-attempts/paseo-gittree-ui-36BpsC/history-ui-summary.json": "e8d5e682e87945adda8f12d65cd12f596a3183df12c0229f755fc1ae0232f3b3",
+    "prior-attempts/paseo-gittree-ui-36BpsC/source-verification.json": "c709325d9decf98a8f28a45ed162e3177c722d01b122da73295b3748b4d38b6d",
+    "prior-attempts/paseo-gittree-ui-6q39R9/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "prior-attempts/paseo-gittree-ui-6q39R9/source-verification.json": "c709325d9decf98a8f28a45ed162e3177c722d01b122da73295b3748b4d38b6d",
+    "prior-attempts/paseo-gittree-ui-6q39R9/workflows-summary.json": "21aa0c8c96b679302c717a2fac22353ccfe42b3a5259973f54247cf7ec4c8405",
+    "prior-attempts/paseo-gittree-ui-RhV8vd/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "prior-attempts/paseo-gittree-ui-RhV8vd/source-verification.json": "dd2666d2f70919c6af7bb7c405624a819dd53687beaea54eb80915c8d013a8b1",
+    "prior-attempts/paseo-gittree-ui-RhV8vd/workflows-summary.json": "45d0b2c4f1b20da2a06d14b8aa2b2d8d78a6b8ca9ea7171666415a28e2dbaf49",
+    "prior-attempts/paseo-gittree-ui-gp3eUU/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "prior-attempts/paseo-gittree-ui-gp3eUU/source-verification.json": "dd2666d2f70919c6af7bb7c405624a819dd53687beaea54eb80915c8d013a8b1",
+    "prior-attempts/paseo-gittree-ui-gp3eUU/workflows-summary.json": "1e90b9ef759e1669dfe4b39dae3cadb32b9de41aa7d2e9767c5273acde8c68b5",
+    "prior-attempts/paseo-gittree-ui-k2seWM/cleanup.json": "b8fa4e0b26544e624df53dfa48d7a7ece3124e3ae36517b59d809cc8c722b5f1",
+    "prior-attempts/paseo-gittree-ui-k2seWM/source-verification.json": "dd2666d2f70919c6af7bb7c405624a819dd53687beaea54eb80915c8d013a8b1",
+    "prior-attempts/paseo-gittree-ui-k2seWM/workflows-summary.json": "145f2e835dd668d70f7fe301a66633316c7400a56c6879a0de7d4f8cb153f907",
+    "selected-line-diff.png": "6970f7a87ab2c189a6f819c53dcf9759355700861242d8ac373b5dcf82e7e21d",
+    "source-verification.json": "7f54fe185212f8103ac5634b4a009748eb9dcea2ede034ae646ae5ecfc7b19eb",
+    "tree-default.png": "0b5667f58542b944cc1f6f3612b0b267c647002431cc0482c50ecda9f0e69d7c",
+    "workflows-completed.png": "625366b513aa3bf58aa317d00b9a6895895f998876c8869887c1e2fd4f0af29c",
+    "workflows-summary.json": "ba92961dd0ec9c840cdc2f857c46a40641d386ec4842eac70a9cb41297b9aed6"
+  }
+}
