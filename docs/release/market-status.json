@@ -1,0 +1,54 @@
+{
+  "observedAt": "2026-12-02T14:42:57.329Z",
+  "publisher": {
+    "login": "weineel",
+    "id": 13328625
+  },
+  "source": {
+    "commit": "b477d36d590c3df2abe12cdf1cf4a427c979d652",
+    "runtimeFingerprint": "cde18b522a6299487828bc453d65ef02f8827165b91dd4b594f516e04bd2bb00"
+  },
+  "issue": {
+    "number": 4121,
+    "url": "https://github.com/getpaseo/plugins/issues/4121",
+    "state": "OPEN",
+    "submissionLabel": true
+  },
+  "reviewPr": {
+    "number": 4122,
+    "url": "https://github.com/getpaseo/plugins/pull/4122",
+    "head": "3489eb43e123856135aae3464a6864ce9e102099",
+    "state": "OPEN",
+    "mergedAt": null,
+    "reviewDecision": "",
+    "reviews": 0,
+    "statusChecks": []
+  },
+  "officialSubmission": {
+    "issue": 4121,
+    "title": "Paseo GitTree",
+    "submittedBy": "weineel",
+    "source": {
+      "kind": "git",
+      "source": "https://github.com/weineel/paseo-gittree",
+      "ref": "b477d36d590c3df2abe12cdf1cf4a427c979d652"
+    },
+    "categories": [
+      "git",
+      "workspaces"
+    ]
+  },
+  "market": {
+    "approved": false,
+    "listed": false,
+    "freshInstall": "not performed",
+    "update": "not performed",
+    "registryObservation": {
+      "checkedAt": "2026-12-02T14:43:25.203Z",
+      "url": "https://plugins.paseo.sh/plugins/weineel/paseo-gittree.json",
+      "status": 404,
+      "contentType": "application/json"
+    }
+  },
+  "limits": "A submission issue and an open review PR are not approval, actual listing, or marketplace installation evidence."
+}

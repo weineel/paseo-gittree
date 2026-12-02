@@ -1,6 +1,6 @@
 # 公开交付与市场状态
 
-2026-12-02。公开源码已交付，官方市场尚未提交、未审核、未上架。Goal 未完成，GOAL.md 保留。手机验收和远程源码上传继续按用户指示暂缓。
+2026-12-02。公开源码已交付，官方市场已[提交申请#4121](https://github.com/getpaseo/plugins/issues/4121)，尚未审核通过或上架。Goal 未完成，GOAL.md 保留。手机验收和远程源码上传继续按用户指示暂缓。
 
 ## 精确公开制品
 
@@ -31,6 +31,8 @@
 
 正式提交前再次核对官方规则HEAD为 `4076a0904a756436adf6675594ecea56f144995f`；与先前固定规则的相关文件差异为空。提交正文使用官方 `### Source` 与勾选分类格式，由机器人补 `submission` 标签并创建审核PR，见[提交记录](submission.md)。
 
-当前尚无issue、review PR、approved artifact、实际市场条目、市场全新安装或更新证据。后续文档提交可以记录结果，但审核Source始终明确填写上述C1，不以可移动main代替。按反馈改变运行制品时，另固定新pin并验证受影响行为。
+已提交官方issue [#4121](https://github.com/getpaseo/plugins/issues/4121)；精确发送正文保存在[market-submission-body.md](market-submission-body.md)，已由官方parseSubmissionIssue确认Source为C1、分类为git/workspaces。机器人已生成审核PR [#4122](https://github.com/getpaseo/plugins/pull/4122)；已读取[其固定head的submissions/4121.json](https://github.com/getpaseo/plugins/blob/3489eb43e123856135aae3464a6864ce9e102099/submissions/4121.json)，作者weineel、C1 ref和git/workspaces分类均正确。PR为OPEN、无reviews、无批准或合并；当前查询没有check结果。精确状态见[market-status.json](market-status.json)。尚无approved artifact、实际上架、市场全新安装或更新证据。后续文档提交可以记录结果，但审核Source始终明确填写上述C1，不以可移动main代替。按反馈改变运行制品时，另固定新pin并验证受影响行为。
 
 直接Git安装已验证，不能记为市场安装。审核通过后仍需核对官方registry的精确artifact，在新的隔离home从市场安装并跑核心操作；市场更新需要另一个通过审核的pin。用户暂缓的真实手机与远程daemon/认证仍须恢复验收，不能由本地、模拟视口或提交审核替代。
+
+2026-12-02T14:43:25Z实际请求官方 `https://plugins.paseo.sh/plugins/weineel/paseo-gittree.json` 返回404/application/json；当前尚无市场条目，不进行假设性的市场安装或更新。恢复执行时先读取现有issue/PR的反馈与审批/合并状态，再重新核对该registry endpoint及精确pin；如需要修改制品，另固定和验证新commit，按当时官方流程更新申请。不要重复创建同一申请或把direct Git来源记为市场来源。

@@ -1,6 +1,6 @@
-# Paseo GitTree 市场提交草稿
+# Paseo GitTree 市场提交记录
 
-状态：**尚未提交**。cde 候选已通过最终223项检查、真实Web全套、原生Desktop六项核心及独立自动恢复、无开发预热的干净安装。公开仓库和固定Source已交付，匿名获取与首次直接Git安装2/2通过。此文件不代表官方审核或上架。提交者使用已核实的 **weineel** GitHub 身份。
+状态：**已提交，等待审核**。官方issue [#4121](https://github.com/getpaseo/plugins/issues/4121)，精确发送正文见[market-submission-body.md](market-submission-body.md)。cde 候选已通过最终223项检查、真实Web全套、原生Desktop六项核心及独立自动恢复、无开发预热的干净安装。公开仓库和固定Source已交付，匿名获取与首次直接Git安装2/2通过。此文件不代表官方审核或上架。提交者使用已核实的 **weineel** GitHub 身份。
 
 规则基准：[官方 REVIEW](https://github.com/getpaseo/plugins/blob/ebf5d53c0fa9dac47a1c0f506b66441757336eb6/REVIEW.md)、[官方表单](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml)、[本项目复核](../research/market-publication.md)。实际提交前再核对当时规则。
 
@@ -27,7 +27,7 @@ https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c9
 见publication.md的C1安装、实际宿主验收与两张固定图片记录；最终issue正文另以英文填写。
 ```
 
-这是待填模板，尚未发出。提交前使用可信 registry 的 `parseSubmissionIssue` 检查最终正文，确认只包含预期的公开 Source 与两个分类。
+这是表单结构说明；实际发送正文另存market-submission-body.md。提交前官方parseSubmissionIssue实际返回C1精确ref与git/workspaces两分类，且isSubmissionIssue=true。
 
 ## 可附的英文说明
 
@@ -60,9 +60,13 @@ https://github.com/weineel/paseo-gittree/tree/b477d36d590c3df2abe12cdf1cf4a427c9
 | 隔离 fixed-source 安装 | C1匿名获取及全新home首次直接Git安装2/2通过，15.7s；无node_modules/祖先开发依赖/开发插件预热，源码一致且daemon已停止 |
 | 自动化/真实宿主结果 | cde[冻结检查](../verification/evidence/phase-6/final-check-cde18b52/README.md)223/223/typecheck/build通过；[Web全套](../verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md)9本地通过/1远程跳过/0失败；[Native](../verification/desktop-source-control-cde.md)6核心及独立自动恢复通过；干净目录首次直接安装2/2通过，前后指纹一致、测试daemon均已停止。公开C1来源2/2通过；真机/远程及Native窗口尺寸/双主题切换未验 |
 | Privacy / license | 静态复核已准备；最终公开树与干净历史再次核查，NOTICE 随候选提交 |
-| Issue / review PR / approved artifact | 未提交 / 无 / 未通过 |
+| Issue / review PR / approved artifact | [#4121](https://github.com/getpaseo/plugins/issues/4121)已提交 / [#4122](https://github.com/getpaseo/plugins/pull/4122)审核中 / 未通过 |
 | 实际市场页 / fresh install / update | 尚无证据 |
 
-公开 commit 产生后，再从隔离目录读取该精确树，核对 manifest、全部本地及外部 import（包括 type-only）、锁、媒体、许可及双语资料；确认无个人路径、真实目标默认值、私有 home、凭据或旧 archive ref。实际安装使用无 node_modules 的干净副本，不能仅依赖 AST 或开发目录构建。只读核对身份和权限后，由主流程按原 Goal 授权执行公开仓库与官方表单提交；本草稿没有发出任何外部消息。
+公开 commit 产生后，再从隔离目录读取该精确树，核对 manifest、全部本地及外部 import（包括 type-only）、锁、媒体、许可及双语资料；确认无个人路径、真实目标默认值、私有 home、凭据或旧 archive ref。实际安装使用无 node_modules 的干净副本，不能仅依赖 AST 或开发目录构建。只读核对身份和权限后，由主流程按原 Goal 授权执行公开仓库与官方表单提交；本记录对应已授权发出的官方审核申请，不表示审核通过。
 
 审核后仍须记录 issue/PR 链接、精确 approved artifact 和市场实际可见链接，在新的隔离 daemon home 从**官方市场**安装并验证。直接 Git 安装只验证源码交付，不算市场安装。Git 来源更新须另有通过审核的新 pin，验证更新前后结果；仅提交、合并或本地 reload 都不能代替这些条件。
+
+## 机器人回执
+
+官方机器人于2026-12-02T14:40:49Z回复已建立[审核PR #4122](https://github.com/getpaseo/plugins/pull/4122)。已核对其固定head `3489eb43e123856135aae3464a6864ce9e102099` 的申请JSON：作者weineel、ref为C1、分类git/workspaces。当前OPEN、无审核批准或合并，不等于实际上架；后续从[market-status.json](market-status.json)恢复检查。

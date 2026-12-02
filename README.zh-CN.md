@@ -4,7 +4,7 @@
 
 在 Paseo 工作区中发现并管理多个 Git 仓库，默认用文件树展示变更。客户端和 daemon 的最低版本均为 **Paseo 0.18.2**。
 
-当前处于开发阶段，尚未提交或上架官方市场。完整交付目标和验收状态见 [GOAL.md](GOAL.md) 与[执行记录](docs/execution.md)。
+当前处于开发阶段，已[提交官方市场审核](https://github.com/getpaseo/plugins/issues/4121)，尚未上架。完整交付目标和验收状态见 [GOAL.md](GOAL.md) 与[执行记录](docs/execution.md)。
 
 扫描以工作区自身目录为起点，递归所有后代目录，不因隐藏、ignored 或常见目录名默认排除；额外展示包含工作区的最近父仓库。不同 worktree 分别展示，不跟随目录符号链接，裸仓库仅提示。可以显式配置实际路径排除项。
 

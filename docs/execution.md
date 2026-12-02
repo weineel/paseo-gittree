@@ -12,7 +12,7 @@
 | 4 变更树、diff 和暂存 | 通过 | 121项检查/类型/构建通过；真实Paseo0.18.2两项UI测试、12步全流程及33秒慢Git job通过；4项P2已修复，证据已入库 |
 | 5 Git 工作流和认证 | 通过 | 完整190项检查/typecheck/build通过；冻结真实Paseo0.18.2 Web 5/5测试、33步骤通过，源码指纹一致，fixture daemon已停止；详见工作流认证记录 |
 | 6 历史图及多端验收 | 本地Web、Native核心及干净制品通过；多端仍有未验项 | cde最终223/223、typecheck及双端构建通过，47文件前后指纹一致；Web原全套9本地通过/1远程跳过/0失败，6.0分钟；Native六项核心及独立自动恢复通过；干净制品2/2通过，16.6秒。原生窗口尺寸/主题切换未验，手机及远程上传暂缓；旧候选失败记录保留 |
-| 7 公开交付及市场 | 公开源码及固定Git安装已交付，待市场流程 | C1 b477d36已推送PUBLIC仓库；匿名获取及全新home直接Git安装2/2通过，15.7秒。双语资料和两张固定HTTPS真实图齐备；官方提交/审核、实际上架及市场安装更新仍待，见[交付记录](release/publication.md) |
+| 7 公开交付及市场 | 公开源码及固定Git安装已交付，待市场流程 | C1 b477d36已推送PUBLIC仓库；匿名获取及全新home直接Git安装2/2通过，15.7秒。双语资料和两张固定HTTPS真实图齐备；已提交官方[#4121](https://github.com/getpaseo/plugins/issues/4121)，审核、实际上架及市场安装更新仍待，见[交付记录](release/publication.md) |
 
 ## 阶段 1 原始观察
 
@@ -27,7 +27,7 @@
 
 - 真实手机：用户表示有 Android／鸿蒙手机，随后明确“先不验收了”；本次暂停该项设备安排，继续其他工作。尚无实体设备证据，模拟视口不计通过，GOAL全部完成条件未改变。
 - 本地受控 HTTPS、SSH、credential helper 与真实Web交互认证已通过专项；远程 Linux daemon 已在私有临时环境准备，远程插件核心流程及认证仍待验收，见[工作流认证](verification/git-workflows-and-auth.md)与[远程环境](verification/remote-environment.md)。
-- 官方市场：尚未提交。必须区分材料完成、审核中、审核通过、市场可见、全新安装及更新验证。
+- 官方市场：已[提交#4121](https://github.com/getpaseo/plugins/issues/4121)，等待审核。必须区分材料完成、审核中、审核通过、市场可见、全新安装及更新验证。
 - 当前未出现重复三轮的不可恢复阻塞，不将 Goal 标记 blocked 或 complete。
 
 ## 继续执行入口
@@ -53,9 +53,11 @@ cde 首次失败为 stash.save 真正收到 Git failed，工作文件保留、st
 - 主agent-browser session `gittree-7cb7444a171c`；独立Desktop session `gittree-desktop-7cb7444a171c` / CDP9394 / userData `/tmp/gittree-desktop-data`。如实例已退出，按host-probe文档恢复，不能接管原app。
 - 自动化host harness每次自建并清理独立daemon，执行 `npm run test:ui`，不会操作上述手工probe或原用户daemon。
 - `npm run check` 含原生文件事件与真实process probe，macOS需正常系统权限；不能用沙盒事件不达代替实现失败或跳过验收。
-- 公开仓库 [weineel/paseo-gittree](https://github.com/weineel/paseo-gittree) 已交付C1并验证固定Git安装；市场尚未提交/上架。GitHub API已核验weineel（公开ID13328625）。公开根提交使用noreply身份，旧开发历史仅保留本地archive。精确Source及交付证据见[发布记录](release/publication.md)。
+- 公开仓库 [weineel/paseo-gittree](https://github.com/weineel/paseo-gittree) 已交付C1并验证固定Git安装；市场已[提交审核](https://github.com/getpaseo/plugins/issues/4121)，尚未上架。GitHub API已核验weineel（公开ID13328625）。公开根提交使用noreply身份，旧开发历史仅保留本地archive。精确Source及交付证据见[发布记录](release/publication.md)。
 - GOAL保持active；不得在设备/认证/审核未验收时移除GOAL.md或标记complete。
 
 ## 公开固定提交交付
 
-[公开交付记录](release/publication.md)：C1 `b477d36d590c3df2abe12cdf1cf4a427c979d652` 已推送PUBLIC仓库，独立根提交不含旧开发父历史。匿名checkout与实际Paseo直接Git安装均为精确C1，47文件前后均为cde，2/2核心UI通过（15.7秒）、daemon stopped。两张固定截图HEAD均200/image/png。官方市场尚未提交、审核及市场安装更新未完成；本段更新此前的发布准备状态，历史检查记录保留。
+[公开交付记录](release/publication.md)：C1 `b477d36d590c3df2abe12cdf1cf4a427c979d652` 已推送PUBLIC仓库，独立根提交不含旧开发父历史。匿名checkout与实际Paseo直接Git安装均为精确C1，47文件前后均为cde，2/2核心UI通过（15.7秒）、daemon stopped。两张固定截图HEAD均200/image/png。官方市场已[提交#4121](https://github.com/getpaseo/plugins/issues/4121)，审核及市场安装更新未完成；本段更新此前的发布准备状态，历史检查记录保留。
+
+官方机器人已建立[审核PR #4122](https://github.com/getpaseo/plugins/pull/4122)，其申请JSON正确固定C1；当前OPEN、无reviews/批准/合并，尚无市场安装或更新。详见[发布状态](release/publication.md)和[结构化状态](release/market-status.json)。

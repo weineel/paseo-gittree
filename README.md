@@ -4,7 +4,7 @@
 
 Tree-first source control for multiple Git repositories inside a Paseo workspace. Minimum host and client version: **Paseo 0.18.2**.
 
-This repository is under active development. The release goal and exact acceptance status are tracked in [GOAL.md](GOAL.md) and [execution records](docs/execution.md). It has not been submitted to or listed in the official marketplace yet.
+This repository is under active development. The release goal and exact acceptance status are tracked in [GOAL.md](GOAL.md) and [execution records](docs/execution.md). The [official marketplace submission](https://github.com/getpaseo/plugins/issues/4121) is awaiting review; it is not listed yet.
 
 GitTree uses the workspace's own directory, scans every descendant directory without implicit hidden/ignored-folder exclusions, and additionally shows the nearest containing repository. Separate worktrees remain separate repositories. Directory symlinks are not followed. Bare repositories produce notices. Configure literal exclusions explicitly.
 
@@ -25,7 +25,7 @@ paseo plugin update paseo-gittree --check --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
 paseo plugin update paseo-gittree --ref '<NEXT_PUBLIC_40_HEX_COMMIT>'
 ```
 
-Review the check result before updating: `update --ref` applies the selected commit without another prompt. These commands use the Git source directly; they do not install from the official marketplace. The marketplace submission has not been made.
+Review the check result before updating: `update --ref` applies the selected commit without another prompt. These commands use the Git source directly; they do not install from the official marketplace. The [marketplace submission](https://github.com/getpaseo/plugins/issues/4121) is pending review.
 
 For local development:
 
