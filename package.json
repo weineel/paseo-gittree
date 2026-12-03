@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --experimental-transform-types --test tests/*.test.ts",
     "test:ui": "node scripts/ui-host.mjs",
-    "build": "node scripts/build.mjs",
+    "build:highlighter": "node scripts/build-highlighter.mjs",
+    "build": "npm run build:highlighter && node scripts/build.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
@@ -33,6 +34,7 @@
     "@types/node": "24.10.1",
     "@types/react": "19.2.0",
     "esbuild": "0.28.1",
+    "highlight.js": "11.12.0",
     "react": "19.2.3",
     "react-native": "0.86.3",
     "typescript": "5.9.3",

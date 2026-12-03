@@ -9,6 +9,7 @@ export const diffSchema = z.object({
   path: z.string(), originalPath: z.string().optional(), group: changeGroupSchema,
   fingerprint: z.string(), kind: z.enum(["text", "binary", "large", "conflict", "unsupported"]), reason: z.string().nullable(),
   oldMode: z.string().nullable(), newMode: z.string().nullable(), oldExists: z.boolean(), newExists: z.boolean(), oldBytes: z.number(), newBytes: z.number(),
+  baseText: z.string().nullable().default(null),
   hunks: z.array(z.object({
     id: z.string(), oldStart: z.number(), oldLines: z.number(), newStart: z.number(), newLines: z.number(),
     lines: z.array(z.object({ id: z.string(), type: z.enum(["context", "add", "delete"]), text: z.string(), ending: z.enum(["lf", "crlf", "none"]), oldLine: z.number().nullable(), newLine: z.number().nullable() })),

@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-03",
+  "baseCommit": "3d3b5dd",
+  "sourceFingerprint": "4e4020c93a3ff348d922fc3491c2132fcda17e51e593fb42c9416905dbb18389",
+  "hostVersion": "0.18.2",
+  "functionalUi": {
+    "passed": 17,
+    "failed": 0,
+    "skipped": 2,
+    "elapsed": "4.9 minutes (runner display)"
+  },
+  "detailUi": {
+    "passed": 1,
+    "failed": 0,
+    "completeContext": true,
+    "syntaxAndChangeHighlighting": true,
+    "monospaceTokens": true,
+    "lineCheckboxes": 0,
+    "largeFileLines": 2000,
+    "renderedRowsBelow": 500,
+    "firstAndLastRowsAccessible": true
+  },
+  "highlighter": {
+    "version": "11.12.0",
+    "generatedBundleSha256": "d0a5ca1499c31b5933727bc3436901155d62667bf87c47946d9001f2ba9d6c1f",
+    "reproducible": true
+  },
+  "boundaries": [
+    "Real local Web host; mobile viewport simulated, no physical phone or remote Linux acceptance",
+    "Diff implementation and verification are committed separately from the preceding refactor"
+  ]
+}

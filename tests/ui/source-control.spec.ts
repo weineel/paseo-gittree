@@ -116,28 +116,31 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       await expect(betaCard).toBeVisible();
     });
 
-    await step("stages and unstages one selected diff line without moving its sibling", async () => {
+    await step("stages and unstages the displayed hunk without modifying other files", async () => {
       await openFile(alphaWorktree, "worktree", alpha.partial);
       const diff = page.getByTestId("gittree-diff");
       await expect(diff.getByRole("button", { name: "Stage file", exact: true })).toBeEnabled();
       await diff.screenshot({ path: join(fixture.output, "source-control-diff-view.png") });
-      await diff.getByRole("checkbox", { name: /^Select line \d+: ALPHA_WORKTREE_ONE$/ }).click();
-      await diff.getByRole("button", { name: "Stage selected lines (1)", exact: true }).click();
+      await expect(diff.getByRole("checkbox")).toHaveCount(0);
+      await expect(diff.getByRole("tab", { name: "Full file", exact: true })).toHaveAttribute("aria-selected", "true");
+      const siblingBefore = await git(fixture, alpha, "show", `:${alpha.sibling}`);
+      await diff.getByRole("button", { name: "Stage hunk", exact: true }).click();
       await expect.poll(() => git(fixture, alpha, "show", `:${alpha.partial}`)).toContain("ALPHA_WORKTREE_ONE\n");
       const indexAfterStage = await git(fixture, alpha, "show", `:${alpha.partial}`);
       expect(indexAfterStage).toContain("ALPHA_STAGED\n");
-      expect(indexAfterStage).not.toContain("ALPHA_WORKTREE_TWO\n");
+      expect(indexAfterStage).toContain("ALPHA_WORKTREE_TWO\n");
+      expect(await git(fixture, alpha, "show", `:${alpha.sibling}`)).toBe(siblingBefore);
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
       await openFile(alphaIndex, "index", alpha.partial);
-      await diff.getByRole("checkbox", { name: /^Select line \d+: ALPHA_WORKTREE_ONE$/ }).click();
-      await diff.getByRole("button", { name: "Unstage selected lines (1)", exact: true }).click();
+      await diff.getByRole("button", { name: "Unstage hunk", exact: true }).click();
       await expect.poll(() => git(fixture, alpha, "show", `:${alpha.partial}`)).not.toContain("ALPHA_WORKTREE_ONE\n");
-      expect(await git(fixture, alpha, "show", `:${alpha.partial}`)).toContain("ALPHA_STAGED\n");
+      expect(await git(fixture, alpha, "show", `:${alpha.partial}`)).not.toContain("ALPHA_STAGED\n");
       expect(await readWorkingFile(fixture, alpha, alpha.partial)).toContain("ALPHA_WORKTREE_TWO\n");
-      await expect(diff.getByRole("button", { name: "Unstage selected lines (0)", exact: true })).toBeVisible();
+      await expect(diff.getByRole("button", { name: "Unstage hunk", exact: true })).toHaveCount(0);
       await expect(diff.getByRole("button", { name: "Refresh diff", exact: true })).toBeEnabled();
-      await expect(diff.getByRole("checkbox", { name: /^Select line \d+: ALPHA_STAGED$/ })).toBeVisible();
-      await diff.screenshot({ path: join(fixture.output, "selected-line-diff.png") });
+      await expect(diff.getByRole("checkbox")).toHaveCount(0);
+      await expect(diff.getByText("No text changes.", { exact: true })).toBeVisible();
+      await diff.screenshot({ path: join(fixture.output, "full-file-diff-after-unstage.png") });
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
     });
 
@@ -155,10 +158,9 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
     await step("rejects a stale diff after an external file edit", async () => {
       await openFile(alphaWorktree, "worktree", alpha.outside);
       const diff = page.getByTestId("gittree-diff");
-      await diff.getByRole("checkbox", { name: /^Select line \d+: ALPHA_OUTSIDE_EDIT$/ }).click();
       const indexBefore = await git(fixture, alpha, "show", `:${alpha.outside}`);
       await editWorkingFile(fixture, alpha, alpha.outside, "ALPHA_EXTERNAL_AFTER_DIFF\n");
-      await diff.getByRole("button", { name: "Stage selected lines (1)", exact: true }).click();
+      await diff.getByRole("button", { name: "Stage hunk", exact: true }).click();
       await expectLog(page, /changed.*[Rr]efresh the diff/);
       await focusPluginPanel(page, "file-diff");
       expect(await git(fixture, alpha, "show", `:${alpha.outside}`)).toBe(indexBefore);

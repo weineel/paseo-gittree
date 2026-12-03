@@ -6,7 +6,7 @@ import { jobSnapshotSchema, type JobSnapshot } from "../../shared/jobs.ts";
 import { loadFixture } from "./fixture.ts";
 import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
 
-test("a real slow line-stage job keeps its owner and Cancel across the wide/narrow breakpoint", async ({ page }) => {
+test("a real slow hunk-stage job keeps its owner and Cancel across the wide/narrow breakpoint", async ({ page }) => {
   const fixture = loadFixture();
   const repository = await createUiRepository(fixture, "layout-job-ui");
   const git = (...args: string[]) => gitInFixture(fixture, repository.path, ...args);
@@ -44,9 +44,9 @@ test("a real slow line-stage job keeps its owner and Cancel across the wide/narr
     const card = await selectUiRepository(page, repository);
     await card.getByTestId(`gittree-file-${JSON.stringify([repository.id, "worktree", "file", file])}`).getByRole("button", { name: /^Open diff:/ }).click();
     const diff = page.getByTestId("gittree-diff");
-    await diff.getByRole("checkbox", { name: /^Select line \d+: LAYOUT_RESIZE_FIRST$/ }).click();
+    await expect(diff.getByRole("button", { name: "Stage hunk", exact: true })).toBeEnabled();
     await writeFile(hold, "hold");
-    await diff.getByRole("button", { name: "Stage selected lines (1)", exact: true }).click();
+    await diff.getByRole("button", { name: "Stage hunk", exact: true }).click();
     await expect.poll(() => access(marker).then(() => true, () => false)).toBe(true);
     filterStarted = true;
     await expect(diff.getByRole("button", { name: "Cancel Git operation", exact: true })).toBeVisible();
@@ -56,7 +56,8 @@ test("a real slow line-stage job keeps its owner and Cancel across the wide/narr
     await expect(diff).toBeVisible();
     await expect(diff.getByRole("button", { name: "Cancel Git operation", exact: true })).toBeVisible();
     await expect(diff.getByRole("button", { name: "Close diff", exact: true })).toBeDisabled();
-    await expect(diff.getByRole("checkbox", { name: /^Select line \d+: LAYOUT_RESIZE_FIRST$/ })).toBeChecked();
+    await expect(diff.getByText("LAYOUT_RESIZE_FIRST", { exact: true })).toBeVisible();
+    await expect(diff.getByRole("checkbox")).toHaveCount(0);
     expect(new Set(snapshots.map(value => value.id)).size).toBe(1);
     await diff.getByRole("button", { name: "Cancel Git operation", exact: true }).click();
     await expectLog(page, /Cancelled|cancelled/i);

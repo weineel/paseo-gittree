@@ -85,6 +85,10 @@ Q1–Q9 已确认。文件 diff 独立视图为用户随后追加的明确要求
 
 决定见[日志与布局访谈](design/log-group-and-commit-spacing.md)。按用户要求先完成[架构重构](adr/0002-workspace-session-and-layout.md)，再接入以上呈现。
 
+## 完整文件 Diff
+
+2026-12-03追加的 Diff 修订：文本 Diff 默认连续显示完整文件，包含未修改区域及文件首尾，提供“仅看变更”切换；增加代码语法高亮和新增／删除行底色。界面移除逐行复选框及按选中行操作的入口，保留文件级和变更块级操作，继续执行范围、过期指纹与丢弃确认校验。此修订覆盖此前界面按行勾选的要求；服务端行选择校验保留兼容既有任务。
+
 ## 参考资料
 
 - [VS Code 内置 Git 扩展](https://github.com/microsoft/vscode/tree/main/extensions/git)：参考 Source Control 的仓库发现、状态刷新及 Git 操作；具体参考版本在执行文档中固定。

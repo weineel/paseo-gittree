@@ -1,11 +1,12 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { diffRpc, selectionRpc, type FileDiff } from "../shared/changes.ts";
 import { useTrackedJob } from "./use-job.ts";
 import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { DiffCode } from "./diff-code.tsx";
 
 export interface DiffRequest { workspaceId: string; repositoryId: string; path: string; group: "index" | "worktree"; repositoryPath?: string }
 export function DiffPanel({ request, colors, language, onClose, onFileAction, touch = false, available = true, onBusyChange, externalBusy = false, refreshRevision = 0 }: {
@@ -24,15 +25,15 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
   const [readError, setReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [confirm, setConfirm] = useState<{ hunkIds?: string[]; lineIds?: string[] } | null>(null);
+  const [full, setFull] = useState(true);
+  const [confirm, setConfirm] = useState<{ hunkIds: string[] } | null>(null);
   useDiagnostic(readError, "File diff", request.repositoryPath ?? request.repositoryId);
   useDiagnostic(busy && !job.busy ? "Reading diff" : null, "File diff", request.repositoryPath ?? request.repositoryId, "info");
   const blocked = busy || job.busy || externalBusy || !available;
   useEffect(() => { onBusyChange?.(job.busy); return () => onBusyChange?.(false); }, [job.busy, onBusyChange]);
   useEffect(() => {
     let live = true;
-    setBusy(true); setError(null); setReadError(null); setSelected([]); setConfirm(null);
+    setBusy(true); setError(null); setReadError(null); setConfirm(null);
     if (!available) { setBusy(false); return; }
     void read(request).then(value => { if (live) setDiff(value); }, reason => { if (live) { const message = String(reason?.message ?? reason); setError(message); setReadError(message); } }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
@@ -42,7 +43,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
   const action = request.group === "index" ? "unstage" : "stage";
   const actionLabel = action === "stage" ? zh ? "暂存" : "Stage" : zh ? "取消暂存" : "Unstage";
   const discardLabel = zh ? "丢弃" : "Discard";
-  const execute = async (selection: { hunkIds?: string[]; lineIds?: string[] }, operation: "stage" | "unstage" | "discard") => {
+  const execute = async (selection: { hunkIds: string[] }, operation: "stage" | "unstage" | "discard") => {
     if (!diff || blocked) return;
     setBusy(true); setError(null);
     try {
@@ -67,37 +68,18 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })}><Text style={text}>{actionLabel} {zh ? "文件" : "file"}</Text></Pressable>
           {request.group === "worktree" ? <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onFileAction("discard", [request.path], { path: request.path, fingerprint: diff.fingerprint })}><Text style={text}>{discardLabel} {zh ? "文件…" : "file…"}</Text></Pressable> : null}
-          {diff.kind === "text" ? <>
-            <Pressable accessibilityRole="button" disabled={blocked || !selected.length} style={button} onPress={() => void execute({ lineIds: selected }, action)}><Text style={text}>{actionLabel} {zh ? "选中行" : "selected lines"} ({selected.length})</Text></Pressable>
-            {request.group === "worktree" ? <Pressable accessibilityRole="button" disabled={blocked || !selected.length} style={button} onPress={() => setConfirm({ lineIds: [...selected] })}><Text style={text}>{discardLabel} {zh ? "选中行…" : "selected lines…"}</Text></Pressable> : null}
-          </> : null}
+          {diff.kind === "text" ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
+            {([true, false] as const).map(value => <Pressable key={String(value)} accessibilityRole="tab" aria-selected={full === value} onPress={() => setFull(value)} style={{ ...button, backgroundColor: full === value ? colors.surface2 : colors.surface0, borderColor: full === value ? colors.accent : colors.border }}><Text style={text}>{value ? zh ? "完整文件" : "Full file" : zh ? "仅看变更" : "Changes only"}</Text></Pressable>)}
+          </View> : null}
         </View>
         {confirm ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃选定内容" : "Confirm discard selection"} confirmLabel={zh ? "确认丢弃选定内容" : "Confirm discard selection"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void execute(confirm, "discard")} onCancel={() => setConfirm(null)} busy={busy || job.busy} disabled={!available} testID="gittree-selection-review">
           <Text selectable style={text}>{zh ? "确认丢弃以下文件的选定未暂存内容；已暂存内容会保留。" : "Discard the selected unstaged content in this file? Staged content is preserved."}</Text>
-          <Text selectable style={text}>{request.path} · {confirm.hunkIds ? `${confirm.hunkIds.length} ${zh ? "块" : "hunk(s)"}` : `${confirm.lineIds?.length ?? 0} ${zh ? "行" : "line(s)"}`}</Text>
-          {request.group === "worktree" && !diff.oldExists && diff.newExists && diff.hunks.every(hunk => hunk.lines.filter(line => line.type !== "context").every(line => confirm.hunkIds?.includes(hunk.id) || confirm.lineIds?.includes(line.id))) ? <Text selectable style={{ color: colors.statusDanger }}>{zh ? "此未跟踪文件将被删除" : "This untracked file will be deleted"}: {request.path}</Text> : null}
+          <Text selectable style={text}>{request.path} · {confirm.hunkIds.length} {zh ? "块" : "hunk(s)"}</Text>
+          {request.group === "worktree" && !diff.oldExists && diff.newExists && diff.hunks.every(hunk => confirm.hunkIds.includes(hunk.id)) ? <Text selectable style={{ color: colors.statusDanger }}>{zh ? "此未跟踪文件将被删除" : "This untracked file will be deleted"}: {request.path}</Text> : null}
         </ConfirmDialog> : null}
         {diff.reason ? <Text selectable style={text}>{diff.reason} ({diff.oldBytes} → {diff.newBytes} bytes)</Text> : null}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }}>
-          {diff.hunks.map(hunk => <View key={hunk.id} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 6, overflow: "hidden" }}>
-            <View style={{ padding: 8, gap: 8, backgroundColor: colors.surface1, flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
-              <Text style={{ ...text, flexGrow: 1 }}>@@ -{hunk.oldStart},{hunk.oldLines} +{hunk.newStart},{hunk.newLines} @@</Text>
-              <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => void execute({ hunkIds: [hunk.id] }, action)}><Text style={text}>{actionLabel} {zh ? "此块" : "hunk"}</Text></Pressable>
-              {request.group === "worktree" ? <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => setConfirm({ hunkIds: [hunk.id] })}><Text style={text}>{discardLabel} {zh ? "此块…" : "hunk…"}</Text></Pressable> : null}
-            </View>
-            <ScrollView horizontal><View>{hunk.lines.map(line => {
-              const checked = selected.includes(line.id);
-              const content = <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-                <Text selectable style={{ color: colors.foregroundMuted, fontFamily: "monospace", fontSize: 13, width: 44, textAlign: "right", paddingRight: 8 }}>{line.oldLine ?? ""}</Text>
-                <Text selectable style={{ color: colors.foregroundMuted, fontFamily: "monospace", fontSize: 13, width: 44, textAlign: "right", paddingRight: 8 }}>{line.newLine ?? ""}</Text>
-                <Text style={{ ...text, fontFamily: "monospace", fontSize: 13, width: 18 }}>{line.type === "add" ? "+" : line.type === "delete" ? "−" : " "}</Text>
-                <Text selectable style={{ ...text, fontFamily: "monospace", fontSize: 13, flexShrink: 0 }}>{line.text}{line.ending === "none" ? `  (${zh ? "无结尾换行" : "no final newline"})` : ""}</Text>
-              </View>;
-              return line.type === "context" ? <View key={line.id} style={{ minHeight: touch ? 44 : 22, paddingHorizontal: 8, paddingLeft: 36, justifyContent: "center" }}>{content}</View> : <Pressable key={line.id} accessibilityRole="checkbox" aria-checked={checked} accessibilityState={{ checked }} accessibilityLabel={`${zh ? "选择行" : "Select line"} ${line.oldLine ?? line.newLine}: ${line.text}`} disabled={blocked} onPress={() => setSelected(values => checked ? values.filter(id => id !== line.id) : [...values, line.id])} style={{ minHeight: touch ? 44 : 22, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", backgroundColor: checked ? colors.surface1 : colors.surface0 }}><Text style={{ ...text, width: 28 }}>{checked ? "☑" : "☐"}</Text>{content}</Pressable>;
-            })}</View></ScrollView>
-          </View>)}
-          {diff.kind === "text" && !diff.hunks.length ? <Text style={text}>{zh ? "没有可显示的文本变更。" : "No text changes to display."}</Text> : null}
-        </ScrollView>
+        {diff.kind === "text" && !diff.hunks.length ? <Text style={text}>{zh ? "没有文本变更。" : "No text changes."}</Text> : null}
+        {diff.kind === "text" ? <DiffCode diff={diff} full={full} colors={colors} language={language} touch={touch} blocked={blocked} onApply={hunkId => void execute({ hunkIds: [hunkId] }, action)} onDiscard={hunkId => setConfirm({ hunkIds: [hunkId] })} /> : null}
       </> : null}
     </View>;
   return content;

@@ -5,6 +5,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { applyDiffSelection, DiffError, readDiff, type DiffSnapshot } from "../server/diff.ts";
 import { runGit } from "../server/git-process.ts";
+import { changedRows, diffDocuments, fullDiffRows } from "../client/diff-model.ts";
+import { diffSchema } from "../shared/changes.ts";
 
 async function temporary(work: (repository: string) => Promise<void>) {
   const path = await realpath(await mkdtemp(join(tmpdir(), "paseo-gittree-diff-")));
@@ -38,6 +40,44 @@ function failure(code: string) {
 }
 
 const lines = (amount = 24) => Array.from({ length: amount }, (_, number) => `line ${number + 1}\n`).join("");
+
+test("complete display includes unchanged gaps and both file ends without expanding actionable hunks", async () => temporary(async repository => {
+  const base = lines(80);
+  const working = base.replace("line 10\n", "new 10\n").replace("line 65\n", "new 65\n");
+  await commit(repository, { "complete.txt": base });
+  await writeFile(join(repository, "complete.txt"), working);
+  const view = diffSchema.parse(await readDiff(repository, "complete.txt", "worktree"));
+  assert.equal(view.baseText, base);
+  assert.equal(view.hunks.length, 2);
+  assert.ok(!view.hunks.flatMap(hunk => hunk.lines).some(line => line.text === "line 40"));
+  const rows = fullDiffRows(view), documents = diffDocuments(rows);
+  assert.equal(documents.old + "\n", base);
+  assert.equal(documents.next + "\n", working);
+  const displayed = rows.flatMap(row => row.kind === "line" ? [row.line.text] : []);
+  for (const text of ["line 1", "line 40", "line 80"]) assert.ok(displayed.includes(text));
+  assert.ok(!changedRows(rows).some(row => row.kind === "line" && row.line.text === "line 40"));
+  assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
+  await applyDiffSelection(repository, "complete.txt", "worktree", view.fingerprint, { hunkIds: [view.hunks[0].id] }, "stage");
+  assert.equal((await index(repository, "complete.txt")).toString(), base.replace("line 10\n", "new 10\n"));
+  assert.equal(await readFile(join(repository, "complete.txt"), "utf8"), working);
+}));
+
+test("complete display preserves reviewed BOM, CRLF and absent final newline for additions and deletions", async () => temporary(async repository => {
+  const base = "\ufefffirst\r\nunchanged\r\nlast";
+  await commit(repository, { "endings.txt": base });
+  await writeFile(join(repository, "endings.txt"), base.replace("unchanged", "changed"));
+  const view = diffSchema.parse(await readDiff(repository, "endings.txt", "worktree"));
+  const rows = fullDiffRows(view);
+  const reconstruct = (side: "old" | "next") => rows.flatMap(row => row.kind === "line" && row.line.type !== (side === "old" ? "add" : "delete") ? [row.line.text + (row.line.ending === "crlf" ? "\r\n" : row.line.ending === "lf" ? "\n" : "")] : []).join("");
+  assert.equal(reconstruct("old"), base);
+  assert.equal(reconstruct("next"), base.replace("unchanged", "changed"));
+  await rm(join(repository, "endings.txt"));
+  const deleted = fullDiffRows(diffSchema.parse(await readDiff(repository, "endings.txt", "worktree")));
+  assert.ok(deleted.every(row => row.kind === "hunk" || row.line.type === "delete"));
+  await writeFile(join(repository, "new.txt"), "new\nfile");
+  const added = fullDiffRows(diffSchema.parse(await readDiff(repository, "new.txt", "worktree")));
+  assert.ok(added.every(row => row.kind === "hunk" || row.line.type === "add"));
+}));
 
 test("separates HEAD-to-index and index-to-worktree for MM, selectively unstages and discards while preserving staged content", async () => temporary(async (repository) => {
   const base = lines();

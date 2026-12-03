@@ -37,6 +37,8 @@ export interface DiffSnapshot {
   newExists: boolean;
   oldBytes: number;
   newBytes: number;
+  /** Exact reviewed old-side text; display context never changes actionable hunk IDs. */
+  baseText: string | null;
   hunks: DiffHunk[];
 }
 export interface DiffOptions { signal?: AbortSignal; maxBytes?: number }
@@ -200,7 +202,7 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
     oldMode: oldEntry?.mode ?? null,
     newMode: group === "index" ? newEntry?.mode ?? null : working?.kind === "missing" ? null : working?.kind === "file" ? working.mode & 0o111 ? "100755" : "100644" : index?.mode ?? null,
     oldExists: Boolean(oldEntry), newExists: group === "index" ? Boolean(newEntry) : Boolean(working && working.kind !== "missing"),
-    oldBytes: 0, newBytes: 0, hunks: [],
+    oldBytes: 0, newBytes: 0, baseText: null, hunks: [],
   };
   const result: LoadedDiff = { view, file, base: "", canonicalWorktree: Boolean(index) };
   const sizes = new Map<string, number>();
@@ -282,6 +284,7 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
     if (error && typeof error === "object" && "code" in error && error.code === "OUTPUT_LIMIT") return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`);
     throw error;
   }
+  view.baseText = result.base;
   await assertSnapshot(file, { signal: options.signal });
   bindDiff();
   return result;
