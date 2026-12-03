@@ -24,9 +24,9 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
   const review = page.getByTestId(`gittree-workflow-review-${repositoryId(beta)}`);
   const menu = page.getByTestId(`gittree-workflow-menu-${repositoryId(beta)}`);
   const open = async (category: "Branches" | "Stash" | "Merge, rebase and cherry-pick" | "Remote operations" | "Commit options") => {
-    record({ type: "menu-before-open", category, refreshDisabled: await workflow.getByRole("button", { name: "Refresh Git controls", exact: true, includeHidden: true }).isDisabled() });
+    record({ type: "menu-before-open", category, refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true }).isDisabled() });
     const opened = await openWorkflowMenu(page, repositoryId(beta), category);
-    record({ type: "menu-after-open", category, refreshDisabled: await workflow.getByRole("button", { name: "Refresh Git controls", exact: true, includeHidden: true }).isDisabled() });
+    record({ type: "menu-after-open", category, refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true }).isDisabled() });
     return opened;
   };
   const completed: string[] = [];
@@ -106,8 +106,9 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
   };
   const refresh = async () => {
     await closeWorkflowMenu(page, repositoryId(beta));
-    await workflow.getByRole("button", { name: "Refresh Git controls", exact: true }).click();
-    await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+    await workflow.getByRole("button", { name: "More Git actions", exact: true }).click();
+    await menu.getByRole("button", { name: "Refresh Git controls", exact: true }).click();
+    await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   };
   const confirm = async () => {
     await expect(review).toBeVisible();
@@ -138,7 +139,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       await page.getByTestId("workspace-new-tab-button").first().click();
       await page.getByRole("menuitem", { name: "GitTree", exact: true }).click();
       await expect(workflow).toBeVisible();
-      await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await alphaMessage.fill("ALPHA_DRAFT_MUST_STAY");
       const alphaHead = await git(fixture, alpha, "rev-parse", "HEAD");
       await betaMessage.fill("UI staged-only commit");
@@ -271,7 +272,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
         let value = 1;
         for (let node: Element | null = element; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity);
         return value;
-      }), refreshDisabled: await workflow.getByRole("button", { name: "Refresh Git controls", exact: true, includeHidden: true }).isDisabled(), radioChecked: await menu.getByRole("radio", { name: /stash@\{0\}:.*UI stash entry/ }).getAttribute("aria-checked") });
+      }), refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true }).isDisabled(), radioChecked: await menu.getByRole("radio", { name: /stash@\{0\}:.*UI stash entry/ }).getAttribute("aria-checked") });
       await menu.getByRole("button", { name: "Restore stash", exact: true }).click();
       record({ type: "stash-restore-ui-after-click", menuVisible: await menu.isVisible() });
       await expect.poll(() => readWorkingFile(fixture, beta, beta.outside)).toBe("STASHED_UI_EDIT\n");
@@ -456,7 +457,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       await open("Branches");
       await expect(menu.getByRole("radio", { name: "main", exact: true })).toContainText(syncHead.trim());
       await closeWorkflowMenu(page, repositoryId(beta));
-      await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await panel.screenshot({ path: join(fixture.output, "workflows-completed.png") });
     });
   } finally {
@@ -470,7 +471,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
         reviewVisible: await review.isVisible().catch(() => false),
         finalSteps: await workflow.getByTestId(`gittree-workflow-steps-${repositoryId(beta)}`).allTextContents().catch(() => []),
         cancelVisible: await workflow.getByRole("button", { name: "Cancel Git operation", exact: true }).isVisible().catch(() => false),
-        refreshDisabled: await workflow.getByRole("button", { name: "Refresh Git controls", exact: true }).isDisabled().catch(() => false),
+        refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true }).isDisabled().catch(() => false),
         moreDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true }).isDisabled().catch(() => false),
         menuVisible: await menu.isVisible().catch(() => false),
       },

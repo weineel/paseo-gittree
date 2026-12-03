@@ -61,6 +61,8 @@ test("real per-repository history paginates retained snapshots and reads merge-p
 
   const openHistory = async (repository: { id: string; path: string }, zh = false) => {
     await page.getByTestId("gittree-panel").getByRole("button", { name: `${zh ? "打开历史" : "Open history"}: ${repository.path}`, exact: true }).click();
+    const toggle = page.getByTestId("gittree-graph-toggle");
+    if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
     const area = page.getByTestId(`gittree-history-${repository.id}`);
     await expect(area).toBeVisible();
     await expect(area.getByRole("button", { name: zh ? "刷新历史" : "Refresh history", exact: true })).toBeEnabled();
@@ -186,6 +188,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       expect(oldPages.flatMap(value => value.rows.map(item => item.oid)).sort()).toEqual([...data.originalOids].sort());
       expect(oldPages.flatMap(value => value.rows).some(value => value.oid === moved)).toBe(false);
       await page.setViewportSize({ width: 600, height: 900 });
+      if (await page.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await page.getByTestId("gittree-graph-toggle").click();
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await expect(history.getByText("All branches and tags", { exact: true })).toBeVisible();
       await settledScreenshot(history, "history-narrow-english.png");
@@ -219,7 +222,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(row(data.unmerged)).toBeVisible();
       await expect(row(data.root)).toBeVisible();
       await expect(row(data.merge)).toHaveCount(0);
-      // Reparenting into the host's narrow modal must retain the actual graph,
+      // Moving into the bottom graph group must retain the actual graph,
       // not silently open a fresh first page or reset its reference selection.
       await expect(history.getByText("1 references", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 600, height: 900 });
@@ -285,7 +288,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(history.getByText("50", { exact: true })).toBeVisible();
     });
 
-    await step("Chinese labels and a narrow host modal preserve graph and read-only details without claiming a physical phone", async () => {
+    await step("Chinese labels and a narrow bottom group preserve graph and read-only details without claiming a physical phone", async () => {
       await history.getByRole("button", { name: "Close history", exact: true }).click();
       const panel = page.getByTestId("gittree-panel");
       await panel.getByRole("button", { name: "Source Control options", exact: true }).click();

@@ -45,6 +45,23 @@ test("reads unborn and clean repositories without requiring an existing index", 
   assert.deepEqual(clean.changes, []);
 }));
 
+test("non-HEAD refs and Git configuration update a separate reference hint without changing the file hint", async () => temporary(async directory => {
+  await repository(directory);
+  await commitFile(directory, "file", "base\n", "base");
+  const before = await readStatus(directory);
+  assert.match(before.referencesFingerprint!, /^[a-f\d]{64}$/);
+  await runGit(directory, ["branch", "another-reference"]);
+  const branch = await readStatus(directory);
+  assert.equal(branch.head, before.head);
+  assert.equal(branch.fingerprint, before.fingerprint);
+  assert.notEqual(branch.referencesFingerprint, before.referencesFingerprint);
+  await runGit(directory, ["config", "remote.test.url", "https://example.invalid/repository.git"]);
+  const remote = await readStatus(directory);
+  assert.equal(remote.fingerprint, branch.fingerprint);
+  assert.notEqual(remote.referencesFingerprint, branch.referencesFingerprint);
+  assert.equal(remote.referencesFingerprint, (await readStatus(directory)).referencesFingerprint);
+}));
+
 test("keeps index and working-tree changes for the same file independent", async () => temporary(async (directory) => {
   await repository(directory);
   await commitFile(directory, "file", "one\ntwo\nthree\n", "Initial");

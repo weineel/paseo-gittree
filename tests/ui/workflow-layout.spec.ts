@@ -16,8 +16,8 @@ test("compact workflow keeps the tree visible and reveals one action category at
   expect(sidebarBounds?.width ?? 1000).toBeLessThanOrEqual(382);
   const toolbarBounds = await sidebar.getByRole("button", { name: "Refresh", exact: true }).boundingBox();
   expect(toolbarBounds!.x + toolbarBounds!.width).toBeLessThanOrEqual(sidebarBounds!.x + sidebarBounds!.width);
-  await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
-  const bounds = await workflow.boundingBox();
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
+  const bounds = await workflow.getByTestId(`gittree-commit-controls-${id}`).boundingBox();
   expect(bounds?.height ?? 1000).toBeLessThanOrEqual(120);
   await expect(workflow.getByRole("textbox", { name: "Commit message", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "New branch name", exact: true })).toHaveCount(0);

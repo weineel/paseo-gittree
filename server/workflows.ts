@@ -299,6 +299,22 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
       if (trackedDirty && (mergeOption ?? configured)) throw new WorkflowError("AUTOSTASH_DISABLED", "This repository configures automatic stash on a dirty worktree. Commit or manually stash first; the plugin will not stash automatically.");
     }
   });
+  if (action.kind === "commit" && action.publish && !action.after) blockers.push("Publishing after commit requires an explicit Push or Sync action.");
+  if (action.kind === "commit" && action.after) {
+    if (!catalog.branch) blockers.push("Select a local branch before committing and publishing changes.");
+    if (action.publish) await block(async () => {
+      if (catalog.upstream) throw new WorkflowError("UPSTREAM_CHANGED", "An upstream is already configured. Review the current destination before committing.");
+      if (!catalog.remotes.some(remote => remote.name === action.publish!.remote)) throw new WorkflowError("INVALID_REMOTE", "Select an available named remote before committing.");
+      await branchName(ctx.git, action.publish!.remoteBranch);
+      if (boolean(await config(ctx.git, `remote.${action.publish!.remote}.mirror`))) throw new WorkflowError("UNSUPPORTED_PUSH", "Mirror publication is outside the non-force Push scope.");
+      confirmations.push("publish");
+    });
+    else {
+      if (!catalog.upstream) blockers.push("Choose the intended remote publication settings before committing.");
+      await block(() => pushSafety(ctx.git, catalog));
+      if (action.after === "sync" && catalog.pull.mode === "interactive") blockers.push("Interactive Pull rebase is outside this plugin's scope.");
+    }
+  }
   if (action.kind === "pull" || action.kind === "sync") {
     if (!catalog.branch || !catalog.upstream) blockers.push("Pull needs an upstream branch. Publish or configure the intended upstream first.");
     if (catalog.pull.mode === "interactive") blockers.push("The repository configures interactive Pull rebase, which is outside this plugin's scope. Use a non-interactive repository policy or the daemon terminal.");
@@ -334,7 +350,9 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
 function stepsFor(preview: PreparedWorkflow): WorkflowStep[] {
   const steps: WorkflowStep[] = [];
   if (preview.stageAll) for (const target of preview.stagePlan?.targets ?? []) steps.push({ name: `stage:${target.path}`, state: "pending" });
-  for (const name of preview.action.kind === "sync" ? ["pull", "push"] : [preview.action.kind]) steps.push({ name, state: "pending" });
+  const action = preview.action;
+  const names = action.kind === "commit" && action.after ? ["commit", ...(action.publish ? ["publish"] : action.after === "sync" ? ["pull", "push"] : ["push"])] : action.kind === "sync" ? ["pull", "push"] : [action.kind];
+  for (const name of names) steps.push({ name, state: "pending" });
   return steps;
 }
 
@@ -396,7 +414,29 @@ export async function runWorkflow(repositoryPath: string, prepared: PreparedWork
         await git(args, { ...settings, ...(preparedMessage ? { editor: "accept-git-message" as const, blockSequenceEditor: true } : {}), ...(input !== undefined ? { input } : {}) });
       });
       switch (action.kind) {
-        case "commit": await assertCommitScope(root, current, git, options.signal); await run("commit", ["commit", "--file=-"], action.message); break;
+        case "commit": {
+          await assertCommitScope(root, current, git, options.signal);
+          await run("commit", ["commit", "--file=-"], action.message);
+          result.committedOid = line((await git(["rev-parse", "--verify", "HEAD"])).stdout);
+          if (action.after) {
+            const after = await catalogIn(root, git, options.signal);
+            const configuration = await git(["config", "--null", "--list", "--show-origin", "--show-scope"]);
+            if (after.branch !== current.branch || after.operation || after.conflicts.length || sha(configuration.stdout) !== current.configHash) throw new WorkflowError("COMMIT_COMPLETED", "The commit succeeded, but the branch or Git configuration changed. Remote steps were skipped; review the repository before retrying them.");
+            if (action.publish) await run("publish", ["push", "--no-force", "--set-upstream", "--", action.publish.remote, `refs/heads/${after.branch}:refs/heads/${action.publish.remoteBranch}`]);
+            else {
+              if (action.after === "sync") {
+                if (after.pull.autostash && after.status.changes.some(change => change.kind !== "untracked")) throw new WorkflowError("AUTOSTASH_DISABLED", "The commit succeeded, but Pull would automatically stash remaining changes. Remote steps were skipped.");
+                await run("pull", ["pull", "--no-edit"]);
+              }
+              const ready = await catalogIn(root, git, options.signal);
+              const configAfter = await git(["config", "--null", "--list", "--show-origin", "--show-scope"]);
+              if (ready.branch !== current.branch || ready.operation || ready.conflicts.length || sha(configAfter.stdout) !== current.configHash) throw new WorkflowError("SYNC_INTERRUPTED", "The remote step changed the branch or Git configuration. Push was skipped; review the current destination.");
+              await pushSafety(git, ready);
+              await run("push", ["push", "--no-force"]);
+            }
+          }
+          break;
+        }
         case "amend": await assertCommitScope(root, current, git, options.signal); await run("amend", ["commit", "--amend", "--file=-"], action.message); break;
         case "branch.switch": await run(action.kind, ["switch", "--", action.branch]); break;
         case "branch.create": await run(action.kind, action.checkout ? ["switch", "--create", action.name, action.startOid] : ["branch", "--", action.name, action.startOid]); break;

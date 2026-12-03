@@ -66,7 +66,7 @@ test("a real slow line-stage job keeps its owner and Cancel across the wide/narr
     expect(await git("show", `:${file}`)).toBe(indexBefore);
     expect(await readFile(path, "utf8")).toBe(workingBefore);
     await page.setViewportSize({ width: 1440, height: 1100 });
-    await expect(page.getByTestId("gittree-editor").getByTestId("gittree-diff")).toBeVisible();
+    await expect(page.getByTestId("gittree-diff")).toBeVisible();
     await expect(diff.getByRole("alert")).toContainText(/Cancelled|cancelled/i);
     await expect(diff.getByRole("button", { name: "Close diff", exact: true })).toBeEnabled();
     expect(new Set(snapshots.map(value => value.id)).size).toBe(1);

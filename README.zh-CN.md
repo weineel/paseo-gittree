@@ -10,9 +10,9 @@
 
 实现包含渐进发现、本地文件事件刷新与校准、独立暂存/未暂存状态、工作区偏好，以及按仓库隔离的文件/块/行 diff 与变更操作。各仓库拥有独立提交草稿、分支、stash、merge/rebase/cherry-pick、远端操作和冲突编辑器。执行前核对内容与范围，沿用 hooks 和配置，逐项报告失败；交互认证只交给发起操作的客户端。历史图使用固定快照，提交与历史文件详情只读。
 
-源代码管理布局按固定版本的 VS Code 参照纠正为紧凑仓库标题、提交框与主操作、变更分组和文件行内操作。低频功能进入分类的 Paseo 弹窗；宽屏在树旁展示 diff 或历史。见[布局合同](docs/design/source-control-layout.md)和[真实宿主证据](docs/verification/evidence/phase-6-ui/)。已实现、已验收及待验收范围以执行记录区分，不将开发中的能力描述为完整首版。
+源代码管理按固定版本的 VS Code 参照组织仓库工具栏、全宽 Commit 分体按钮、逐级缩进的变更分组和文件行内操作。文件 diff 打开独立 GitTree Diff 工作区标签，窄屏历史图位于可折叠的底部分组；二次确认使用紧凑小弹窗。见[布局合同](docs/design/source-control-layout.md)和[导航兼容说明](docs/research/paseo-diff-navigation.md)。本轮结果见[交互修订验收](docs/verification/ui-interaction-refinement.md)。已实现、已验收及待验收范围以执行记录区分，不将开发中的能力描述为完整首版。
 
-![Paseo GitTree 源代码管理与行内 diff](assets/source-control.png)
+![此前提交审核版本的 Paseo GitTree 源代码管理截图](assets/source-control.png)
 
 macOS、Paseo 0.18.2 的本地验收包括：[Web 9 项通过、1 项远程跳过](docs/verification/evidence/phase-6-ui/final-local-suite-cde18b52/README.md)、[原生 Desktop 6 项核心场景及独立的 daemon 自动恢复专项](docs/verification/desktop-source-control-cde.md)，以及[223 项自动化检查、类型检查和双端构建](docs/verification/evidence/phase-6/final-check-cde18b52/summary.json)。无开发依赖、无插件预热的干净副本首次目录安装另有两项 UI 用例通过。这些记录使用同一冻结运行指纹。[公开 C1 提交的匿名获取和实际固定 Git 安装](docs/verification/evidence/phase-7/public-source-b477d36/README.md)另有两项 UI 用例通过，耗时15.7秒；市场安装与更新仍未验收。
 

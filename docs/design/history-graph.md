@@ -2,6 +2,8 @@
 
 状态：**阶段 6 设计与接口合同，服务端已实施，真实宿主与设备验收仍待完成**。2026-12-02 核对 [GOAL 阶段 6](../../GOAL.md)、[已确认需求](../requirements.md)和[术语表](../../GLOSSARY.md)。运行代码在阶段 5 通过且制品快照固定后开始；本文件不代替端到端验收记录。
 
+2026-12-03 交互修订：用户已确认[访谈 Q1–Q9 及文件新视图](ui-interaction-refinement.md)。窄屏 Graph 改为底部可折叠分组；仅仓库标题与提交输入框切换 Graph 目标，宽屏同时显示对应 Graph，移除专用 Graph 按钮。第二轮范围覆盖第一轮“仓库任意位置”的表述。首次默认折叠，此后恢复用户开合与目标；文件 diff 使用独立工作区标签，不清空 Graph 目标，返回后保留开合，各仓库分页／过滤／滚动不串用。下文原有窄屏列表 Modal 描述以本次新决定为准；提交详情／过滤器等弹窗与数据合同不由此自动改变。运行代码已实施，验收结果另行记录。
+
 ## 固定依据与宿主边界
 
 - VS Code `8a14f0cc1b08d531eb83255ea3764ae22aa932b5`，1.147.0，MIT：`historyProvider.ts` 分开提供 refs、提交和指定父提交的文件变化；`git.ts` 的 log 传 refs、limit/skip、topo-order；SCM 图将上一行输出轨道接到下一行输入轨道。[provider 227–354](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/extensions/git/src/historyProvider.ts#L227-L354)、[log 1498–1567](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/extensions/git/src/git.ts#L1498-L1567)、[轨道 293–380](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/src/vs/workbench/contrib/scm/browser/scmHistory.ts#L293-L380)。借鉴行为，独立实现；不沿用其异常返回空历史、固定 40 字符正则或正文分隔协议。

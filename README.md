@@ -10,9 +10,9 @@ GitTree uses the workspace's own directory, scans every descendant directory wit
 
 The implementation includes incremental discovery and local refresh, independent staged/unstaged trees, per-workspace preferences, and repository-specific file/hunk/line diffs and change operations. Each repository has its own commit draft, branches, stash, merge/rebase/cherry-pick, remotes and conflict editor. Git operations validate their reviewed content and scope, preserve hooks and configuration, and report partial failures. Interactive authentication stays with the initiating operation. History graphs use pinned snapshots and read-only commit/file details.
 
-The Source Control layout follows the pinned VS Code reference: compact repository headers, a commit input and primary action, change groups and inline file actions. Low-frequency operations open a categorized Paseo dialog; wide layouts show diffs and history beside the tree. See the [layout contract](docs/design/source-control-layout.md) and [actual host evidence](docs/verification/evidence/phase-6-ui/). The execution log distinguishes implemented features, verified environments and outstanding acceptance; this is not a completed-release claim.
+The Source Control layout follows the pinned VS Code reference: repository toolbars, a full-width Commit split button, nested change groups and inline file actions. File diffs open in a dedicated GitTree Diff workspace tab; narrow layouts put history in a collapsible bottom group. Confirmations use compact dialogs. See the [layout contract](docs/design/source-control-layout.md) and [navigation compatibility](docs/research/paseo-diff-navigation.md). The execution log distinguishes implementation, verification and outstanding acceptance; this is not a completed-release claim. See the separate [interaction refinement verification](docs/verification/ui-interaction-refinement.md) for this revision.
 
-![Paseo GitTree source control with an inline diff](assets/source-control.png)
+![Paseo GitTree source control from the previously submitted release](assets/source-control.png)
 
 [Real Web Light/Dark appearance checks](docs/verification/evidence/phase-7/web-theme-cde/README.md) verified Source Control, five diff rows and a basic history graph through the host Appearance settings; these are separate from native Desktop theme acceptance.
 

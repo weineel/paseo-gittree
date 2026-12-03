@@ -180,20 +180,22 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       const before = writes.length;
       await stop();
       await expect(panel.getByText(/Watching local changes/)).toHaveCount(0);
-      await expect(panel.getByText(/Connecting or reconnecting/)).toBeVisible();
+      // The SCM tab is retained in the background while the independent Diff
+      // tab shows the user-facing reconnection state.
+      await expect(panel.getByText(/Connecting or reconnecting/)).toHaveCount(1);
       await expect(diff.getByRole("alert")).toContainText("The actual diff will be read again after reconnection.");
       await expect(diff.getByRole("button", { name: "Stage file", exact: true })).toHaveCount(0);
       await writeFile(path, `${marker}\n`);
       await start();
       // No Refresh or page reload: only CLI process control and direct fixture IO.
       await expect(diff).toContainText(marker, { timeout: 45_000 });
-      await expect(panel.getByText(/Watching local changes/)).toBeVisible({ timeout: 45_000 });
-      await expect(message).toHaveValue(draft);
       firstCycleAutomaticRuns = writes.length - before;
       expect(firstCycleAutomaticRuns).toBe(0);
       expect(await git("show", ":marker.txt")).toBe(index);
       expect((await git("rev-parse", "HEAD")).trim()).toBe(head);
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
+      await expect(panel.getByText(/Watching local changes/)).toBeVisible({ timeout: 45_000 });
+      await expect(message).toHaveValue(draft);
     });
 
     await step("drops the old password prompt on daemon loss and observes the old job without replaying Publish", async () => {
@@ -258,7 +260,7 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       await expect(auth).toHaveCount(0);
       await expect.poll(async () => (await gitInFixture(fixture, transport.remote, "for-each-ref", "--format=%(objectname)", "refs/heads/main")).trim(), { timeout: 30_000 }).toBe(head);
       await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
-      await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await expect(message).toHaveValue(draft);
       expect(writes).toHaveLength(2);
       expect(await git("show", ":marker.txt")).toBe(index);
@@ -269,6 +271,9 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       await workflow.screenshot({ path: join(fixture.output, "reconnection-recovered.png"), animations: "disabled" });
     });
   } finally {
+    // A failed assertion after stop must not take down later tests that share
+    // this owned fixture; the harness still performs the final daemon cleanup.
+    if ((await status()).localDaemon !== "running") await start();
     await page.context().setOffline(false).catch(() => {});
     await closeWorkflowMenu(page, repository.id).catch(() => {});
     await transport.close();

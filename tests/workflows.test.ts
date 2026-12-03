@@ -39,6 +39,84 @@ async function perform(repository: string, action: WorkflowAction, options: RunW
   return { preview, result };
 }
 
+test("commit and push preserves staged scope and reports the created commit", async () => temporary(async (repository, directory) => {
+  await commit(repository, { "file.txt": "base\n" });
+  const remote = join(directory, "remote.git");
+  await runGit(directory, ["init", "--bare", "--quiet", remote]);
+  await runGit(repository, ["remote", "add", "origin", remote]);
+  await runGit(repository, ["push", "--set-upstream", "origin", "main"]);
+  await writeFile(join(repository, "file.txt"), "staged\n");
+  await runGit(repository, ["add", "file.txt"]);
+  await writeFile(join(repository, "file.txt"), "working\n");
+  const { result } = await perform(repository, { kind: "commit", message: "commit and push", after: "push" });
+  assert.equal(result.state, "succeeded");
+  assert.equal(result.committedOid, await head(repository));
+  assert.deepEqual(result.steps.map(step => [step.name, step.state]), [["commit", "succeeded"], ["push", "succeeded"]]);
+  assert.equal((await runGit(remote, ["show", "main:file.txt"])).stdout.toString(), "staged\n");
+  assert.equal(await readFile(join(repository, "file.txt"), "utf8"), "working\n");
+}));
+
+test("failed push retains the successful commit and a remote-only retry creates no extra commit", async () => temporary(async (repository, directory) => {
+  await commit(repository, { "file.txt": "base\n" });
+  const remote = join(directory, "remote.git");
+  await runGit(directory, ["init", "--bare", "--quiet", remote]);
+  await runGit(repository, ["remote", "add", "origin", remote]);
+  await runGit(repository, ["push", "--set-upstream", "origin", "main"]);
+  const before = await head(repository);
+  const hook = join(remote, "hooks", "pre-receive");
+  await writeFile(hook, "#!/bin/sh\necho controlled-push-rejection >&2\nexit 1\n", { mode: 0o755 });
+  await writeFile(join(repository, "file.txt"), "next\n");
+  const { result } = await perform(repository, { kind: "commit", message: "keep this commit", after: "push" }, { confirmed: true });
+  assert.equal(result.state, "failed");
+  assert.notEqual(result.committedOid, before);
+  assert.equal(result.committedOid, await head(repository));
+  assert.deepEqual(result.steps.filter(step => !step.name.startsWith("stage:")).map(step => [step.name, step.state]), [["commit", "succeeded"], ["push", "failed"]]);
+  assert.equal((await runGit(remote, ["rev-parse", "main"])).stdout.toString().trim(), before);
+  await rm(hook);
+  const retry = await perform(repository, { kind: "push" });
+  assert.equal(retry.result.state, "succeeded");
+  assert.equal(await head(repository), result.committedOid);
+  assert.equal((await runGit(repository, ["rev-list", "--count", "HEAD"])).stdout.toString().trim(), "2");
+}));
+
+test("first commit and publication require exact confirmations before any write", async () => temporary(async (repository, directory) => {
+  const remote = join(directory, "remote.git");
+  await runGit(directory, ["init", "--bare", "--quiet", remote]);
+  await runGit(repository, ["remote", "add", "origin", remote]);
+  await writeFile(join(repository, "first.txt"), "first\n");
+  const action: WorkflowAction = { kind: "commit", message: "first publication", after: "push", publish: { remote: "origin", remoteBranch: "main" } };
+  const preview = await previewWorkflow(repository, action);
+  assert.deepEqual(preview.blockers, []);
+  assert.deepEqual(preview.confirmations, ["stage-all", "publish"]);
+  const denied = await runWorkflow(repository, preview);
+  assert.equal(denied.code, "CONFIRMATION_REQUIRED");
+  assert.equal((await runGit(repository, ["ls-files", "--stage"])).stdout.length, 0);
+  const result = await runWorkflow(repository, preview, { confirmed: true });
+  assert.equal(result.state, "succeeded");
+  assert.equal((await readWorkflowCatalog(repository)).upstream, "origin/main");
+  assert.equal((await runGit(remote, ["rev-parse", "main"])).stdout.toString().trim(), result.committedOid);
+}));
+
+test("commit and sync keeps the local commit and skips push when pull conflicts", async () => temporary(async (repository, directory) => {
+  await commit(repository, { "file.txt": "base\n" });
+  const remote = join(directory, "remote.git");
+  await runGit(directory, ["init", "--bare", "--quiet", remote]);
+  await runGit(repository, ["remote", "add", "origin", remote]);
+  await runGit(repository, ["push", "--set-upstream", "origin", "main"]);
+  await runGit(repository, ["config", "pull.rebase", "false"]);
+  const peer = join(directory, "peer");
+  await runGit(directory, ["clone", "--quiet", "--branch", "main", remote, peer]);
+  await configure(peer);
+  await commit(peer, { "file.txt": "remote\n" }, "remote change");
+  await runGit(peer, ["push"]);
+  await writeFile(join(repository, "file.txt"), "local\n");
+  const { result } = await perform(repository, { kind: "commit", message: "local change", after: "sync" }, { confirmed: true });
+  assert.equal(result.state, "needs-resolution");
+  assert.equal(result.committedOid, await head(repository));
+  assert.deepEqual(result.steps.filter(step => !step.name.startsWith("stage:")).map(step => [step.name, step.state]), [["commit", "succeeded"], ["pull", "failed"], ["push", "skipped"]]);
+  assert.equal((await runGit(remote, ["rev-parse", "main"])).stdout.toString().trim(), await head(peer));
+}));
+
 test("commits only the staged index and exposes schema-valid catalog and preview data", async () => temporary(async (repository) => {
   await commit(repository, { "file.txt": "base\n" });
   await writeFile(join(repository, "file.txt"), "staged\n");

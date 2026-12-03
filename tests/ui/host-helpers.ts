@@ -81,12 +81,12 @@ export async function closeWorkflowMenu(page: Page, repositoryId: string) {
 export async function openWorkflowMenu(page: Page, repositoryId: string, category: "Branches" | "Stash" | "Merge, rebase and cherry-pick" | "Remote operations" | "Commit options") {
   await closeWorkflowMenu(page, repositoryId);
   const workflow = page.getByTestId(`gittree-workflow-${repositoryId}`);
-  await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   await workflow.getByRole("button", { name: "More Git actions", exact: true }).click();
   const menu = page.getByTestId(`gittree-workflow-menu-${repositoryId}`);
   await menu.getByRole("button", { name: category, exact: true }).click();
   await expect(menu).toBeVisible();
-  await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true, includeHidden: true })).toBeEnabled();
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true })).toBeEnabled();
   await expect.poll(() => menu.evaluate(element => {
     let opacity = 1;
     for (let node: Element | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);

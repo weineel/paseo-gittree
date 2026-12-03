@@ -11,6 +11,7 @@ export const statusSchema = z.object({
   branch: z.string().nullable(), head: z.string().nullable(), upstream: z.string().nullable(),
   ahead: z.number(), behind: z.number(), changes: z.array(changeSchema),
   operation: z.enum(["merge", "rebase", "cherry-pick", "revert"]).nullable(), fingerprint: z.string(),
+  referencesFingerprint: z.string().optional(),
 });
 export const repositorySchema = z.object({
   id: z.string(), path: z.string(), gitDirectory: z.string(), commonDirectory: z.string(),

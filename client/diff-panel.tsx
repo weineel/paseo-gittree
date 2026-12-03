@@ -2,16 +2,17 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { Modal } from "@getpaseo/plugin/client/ui";
 import { diffRpc, selectionRpc, type FileDiff } from "../shared/changes.ts";
 import { useTrackedJob } from "./use-job.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 export interface DiffRequest { workspaceId: string; repositoryId: string; path: string; group: "index" | "worktree" }
-export function DiffPanel({ request, colors, language, onClose, onFileAction, inline = false, touch = false, available = true, onBusyChange }: {
+export function DiffPanel({ request, colors, language, onClose, onFileAction, touch = false, available = true, onBusyChange, externalBusy = false, refreshRevision = 0 }: {
   request: DiffRequest; colors: PluginTheme["colors"]; language: "en" | "zh-CN";
   onClose(): void; onFileAction(action: "stage" | "unstage" | "discard", paths: string[], expectedDiff: { path: string; fingerprint: string }): void;
-  inline?: boolean; touch?: boolean; available?: boolean;
+  touch?: boolean; available?: boolean;
   onBusyChange?(busy: boolean): void;
+  externalBusy?: boolean; refreshRevision?: number;
 }) {
   const zh = language === "zh-CN";
   const read = useRpc(diffRpc);
@@ -23,7 +24,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, in
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<{ hunkIds?: string[]; lineIds?: string[] } | null>(null);
-  const blocked = busy || job.busy || !available;
+  const blocked = busy || job.busy || externalBusy || !available;
   useEffect(() => { onBusyChange?.(job.busy); return () => onBusyChange?.(false); }, [job.busy, onBusyChange]);
   useEffect(() => {
     let live = true;
@@ -31,7 +32,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, in
     if (!available) { setBusy(false); setError(zh ? "连接恢复后将重新读取实际差异。" : "The actual diff will be read again after reconnection."); return; }
     void read(request).then(value => { if (live) setDiff(value); }, reason => { if (live) setError(String(reason?.message ?? reason)); }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [read, request.workspaceId, request.repositoryId, request.path, request.group, revision, available]);
+  }, [read, request.workspaceId, request.repositoryId, request.path, request.group, revision, refreshRevision, available]);
   const button = { minHeight: touch ? 44 : 28, paddingHorizontal: 8, paddingVertical: touch ? 10 : 4, borderWidth: 1, borderColor: colors.border, borderRadius: 4 };
   const text = { color: colors.foreground };
   const action = request.group === "index" ? "unstage" : "stage";
@@ -68,12 +69,11 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, in
             {request.group === "worktree" ? <Pressable accessibilityRole="button" disabled={blocked || !selected.length} style={button} onPress={() => setConfirm({ lineIds: [...selected] })}><Text style={text}>{discardLabel} {zh ? "选中行…" : "selected lines…"}</Text></Pressable> : null}
           </> : null}
         </View>
-        {confirm ? <View accessibilityRole="alert" style={{ borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 }}>
+        {confirm ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃选定内容" : "Confirm discard selection"} confirmLabel={zh ? "确认丢弃选定内容" : "Confirm discard selection"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void execute(confirm, "discard")} onCancel={() => setConfirm(null)} busy={busy || job.busy} disabled={!available} testID="gittree-selection-review">
           <Text selectable style={text}>{zh ? "确认丢弃以下文件的选定未暂存内容；已暂存内容会保留。" : "Discard the selected unstaged content in this file? Staged content is preserved."}</Text>
           <Text selectable style={text}>{request.path} · {confirm.hunkIds ? `${confirm.hunkIds.length} ${zh ? "块" : "hunk(s)"}` : `${confirm.lineIds?.length ?? 0} ${zh ? "行" : "line(s)"}`}</Text>
           {request.group === "worktree" && !diff.oldExists && diff.newExists && diff.hunks.every(hunk => hunk.lines.filter(line => line.type !== "context").every(line => confirm.hunkIds?.includes(hunk.id) || confirm.lineIds?.includes(line.id))) ? <Text selectable style={{ color: colors.statusDanger }}>{zh ? "此未跟踪文件将被删除" : "This untracked file will be deleted"}: {request.path}</Text> : null}
-          <View style={{ flexDirection: "row", gap: 8 }}><Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => void execute(confirm, "discard")}><Text style={text}>{zh ? "确认丢弃选定内容" : "Confirm discard selection"}</Text></Pressable><Pressable accessibilityRole="button" style={button} onPress={() => setConfirm(null)}><Text style={text}>{zh ? "取消" : "Cancel"}</Text></Pressable></View>
-        </View> : null}
+        </ConfirmDialog> : null}
         {diff.reason ? <Text selectable style={text}>{diff.reason} ({diff.oldBytes} → {diff.newBytes} bytes)</Text> : null}
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }}>
           {diff.hunks.map(hunk => <View key={hunk.id} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 6, overflow: "hidden" }}>
@@ -97,5 +97,5 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, in
         </ScrollView>
       </> : null}
     </View>;
-  return inline ? content : <Modal open title={request.path} onOpenChange={open => { if (!open && !job.busy) onClose(); }}><Modal.Content scrollable={false} contentContainerStyle={{ padding: 0, gap: 0 }} style={{ flex: 1, minHeight: 0 }}>{content}</Modal.Content></Modal>;
+  return content;
 }

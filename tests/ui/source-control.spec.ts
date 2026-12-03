@@ -19,6 +19,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
     console.log(`UI passed: ${name}`);
   };
   const openFile = async (group: Locator, groupName: "index" | "worktree", path: string) => {
+    const picker = panel.getByRole("button", { name: "Repositories", exact: true });
+    if (await picker.getAttribute("aria-expanded") === "true") await picker.click();
     await group.getByTestId(fileId(alpha, groupName, path)).getByRole("button", { name: /^Open diff:/ }).click();
     await expect(page.getByTestId("gittree-diff")).toBeVisible();
     await expect(page.getByTestId("gittree-diff").getByRole("button", { name: "Refresh diff", exact: true })).toBeEnabled();
@@ -54,7 +56,9 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       await expect(alphaCard).toBeVisible();
       await expect(betaCard).toBeVisible();
       await showRepositories();
-      await expect(panel.getByText(fixture.workspace, { exact: true })).toBeVisible();
+      await panel.getByRole("button", { name: "Repositories", exact: true }).hover();
+      await expect(page.getByTestId("gittree-tooltip")).toContainText(fixture.workspace);
+      await page.mouse.move(1, 1);
       await panel.getByRole("button", { name: "Repositories", exact: true }).click();
       const sidebarToggle = page.getByTestId("menu-button");
       if (await sidebarToggle.getAttribute("aria-expanded") === "true") await sidebarToggle.click();
@@ -113,10 +117,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
     await step("stages and unstages one selected diff line without moving its sibling", async () => {
       await openFile(alphaWorktree, "worktree", alpha.partial);
       const diff = page.getByTestId("gittree-diff");
-      const repositories = panel.getByRole("button", { name: "Repositories", exact: true });
-      if (await repositories.getAttribute("aria-expanded") === "true") await repositories.click();
       await expect(diff.getByRole("button", { name: "Stage file", exact: true })).toBeEnabled();
-      await panel.screenshot({ path: join(fixture.output, "source-control-inline-diff.png") });
+      await diff.screenshot({ path: join(fixture.output, "source-control-diff-view.png") });
       await diff.getByRole("checkbox", { name: /^Select line \d+: ALPHA_WORKTREE_ONE$/ }).click();
       await diff.getByRole("button", { name: "Stage selected lines (1)", exact: true }).click();
       await expect.poll(() => git(fixture, alpha, "show", `:${alpha.partial}`)).toContain("ALPHA_WORKTREE_ONE\n");
@@ -167,14 +169,16 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
         await openFile(alphaWorktree, "worktree", alpha.outside);
         const diff = page.getByTestId("gittree-diff");
         await expect(diff.getByRole("button", { name: button, exact: true })).toBeEnabled();
+        await expect(diff.getByText((await readWorkingFile(fixture, alpha, alpha.outside)).trimEnd(), { exact: true })).toBeVisible();
         const external = `ALPHA_EXTERNAL_AFTER_FILE_BUTTON_${index}\n`;
         await editWorkingFile(fixture, alpha, alpha.outside, external);
         await diff.getByRole("button", { name: button, exact: true }).click();
-        await expect(diff).toHaveCount(0);
-        await expect(panel.getByText(/The file, index or displayed diff changed\. Refresh the diff/)).toBeVisible();
+        await expect(diff).toBeVisible();
+        await expect(page.getByText(/The file, index or displayed diff changed\. Refresh the diff/)).toBeVisible();
         await expect(page.getByTestId("gittree-discard-review")).toHaveCount(0);
         expect(await git(fixture, alpha, "show", `:${alpha.outside}`)).toBe(indexBefore);
         expect(await readWorkingFile(fixture, alpha, alpha.outside)).toBe(external);
+        await diff.getByRole("button", { name: "Close diff", exact: true }).click();
       }
     });
 
@@ -184,10 +188,11 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       await openFile(alphaWorktree, "worktree", alpha.untracked);
       const diff = page.getByTestId("gittree-diff");
       await diff.getByRole("button", { name: "Discard hunk…", exact: true }).click();
-      await expect(diff.getByRole("alert")).toContainText(`This untracked file will be deleted: ${alpha.untracked}`);
-      await diff.screenshot({ path: join(fixture.output, "untracked-discard-warning.png") });
-      await diff.getByRole("button", { name: "Cancel", exact: true }).click();
-      await expect(diff.getByRole("alert")).toHaveCount(0);
+      const selectionReview = page.getByTestId("gittree-selection-review");
+      await expect(selectionReview).toContainText(`This untracked file will be deleted: ${alpha.untracked}`);
+      await selectionReview.screenshot({ path: join(fixture.output, "untracked-discard-warning.png") });
+      await selectionReview.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(selectionReview).toHaveCount(0);
       expect(await readWorkingFile(fixture, alpha, alpha.untracked)).toBe(original);
       expect(await git(fixture, alpha, "diff", "--cached", "--binary")).toBe(indexBefore);
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();

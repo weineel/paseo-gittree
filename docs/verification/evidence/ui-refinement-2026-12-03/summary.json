@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-03",
+  "runtimeSourceFingerprint": "68a63308c4465befd62e156b2957493656d70874bf739ee42740f32ad457578b",
+  "paseoVersion": "0.18.2",
+  "browser": "Desktop Chromium 158.0.8127.91",
+  "fixture": "/private/tmp/paseo-gittree-ui-5VjEpE",
+  "commands": {
+    "npm run check": {
+      "exitCode": 0,
+      "typecheck": "passed",
+      "tests": 231,
+      "passed": 231,
+      "failed": 0,
+      "builds": [
+        "client",
+        "server"
+      ]
+    },
+    "node scripts/ui-host.mjs": {
+      "exitCode": 0,
+      "total": 15,
+      "passed": 14,
+      "skipped": 1,
+      "failed": 0,
+      "duration": "3.4m",
+      "skipReason": "Remote Linux case requires an authorized GITTREE_REMOTE_FIXTURE; paused scope was not resumed."
+    }
+  },
+  "sourceUnchangedDuringUiRun": true,
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "screenshots": [
+    "scm-refined-tooltip.png",
+    "scm-compact-confirmation.png",
+    "scm-narrow-graph-group.png",
+    "source-control-diff-view.png"
+  ],
+  "limits": [
+    "Local real Paseo Web host only; not physical mobile or native Desktop acceptance for this revision.",
+    "No main daemon update, remote source upload or publication performed."
+  ]
+}

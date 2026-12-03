@@ -6,7 +6,7 @@ const name = z.string().min(1).max(1024).refine((value) => !value.includes("\0")
 const message = z.string().max(1024 * 1024).refine((value) => !value.includes("\0"));
 export const operationKindSchema = z.enum(["merge", "rebase", "cherry-pick", "revert"]);
 export const actionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("commit"), message }),
+  z.object({ kind: z.literal("commit"), message, after: z.enum(["push", "sync"]).optional(), publish: z.object({ remote: name, remoteBranch: name }).optional() }),
   z.object({ kind: z.literal("amend"), message }),
   z.object({ kind: z.literal("branch.switch"), branch: name, expectedOid: oid }),
   z.object({ kind: z.literal("branch.create"), name, startOid: oid, expectedHead: oid.optional(), checkout: z.boolean() }),
@@ -39,7 +39,7 @@ export const catalogSchema = z.object({
 export const previewSchema = z.object({
   action: actionSchema, head: oid.nullable(), branch: z.string().nullable(),
   stageAll: z.boolean(), paths: z.array(z.string()),
-  confirmations: z.array(z.enum(["stage-all", "amend"])), warnings: z.array(z.string()), blockers: z.array(z.string()),
+  confirmations: z.array(z.enum(["stage-all", "amend", "publish"])), warnings: z.array(z.string()), blockers: z.array(z.string()),
   fingerprint: z.string(),
 });
 export const workflowStepSchema = z.object({ name: z.string(), state: z.enum(["pending", "running", "succeeded", "failed", "skipped"]), message: z.string().optional() });
@@ -49,6 +49,7 @@ export const workflowResultSchema = z.object({
   steps: z.array(workflowStepSchema),
   status: statusSchema.nullable(), statusError: z.string().optional(),
   error: z.string().optional(), code: z.string().optional(),
+  committedOid: oid.optional(),
 });
 export type WorkflowAction = z.infer<typeof actionSchema>;
 export type WorkflowCatalog = z.infer<typeof catalogSchema>;

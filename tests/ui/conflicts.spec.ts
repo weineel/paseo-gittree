@@ -57,12 +57,12 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       const disk = await readFile(path, "utf8");
       await content.fill("UI_DRAFT_TO_KEEP\n");
       await editor.getByRole("button", { name: "Close conflict editor", exact: true }).click();
-      await expect(editor.getByText(/The editor draft is unsaved/)).toBeVisible();
-      await editor.getByRole("button", { name: "Keep editing", exact: true }).click();
+      await expect(page.getByText(/The editor draft is unsaved/)).toBeVisible();
+      await page.getByRole("button", { name: "Keep editing", exact: true }).click();
       await expect(content).toHaveValue("UI_DRAFT_TO_KEEP\n");
       expect(await readFile(path, "utf8")).toBe(disk);
       await editor.getByRole("button", { name: "Close conflict editor", exact: true }).click();
-      await editor.getByRole("button", { name: "Discard editor draft", exact: true }).click();
+      await page.getByRole("button", { name: "Discard editor draft", exact: true }).click();
       await expect(editor).toHaveCount(0);
       expect(await readFile(path, "utf8")).toBe(disk);
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
@@ -90,7 +90,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       gateConfigured = true;
       await writeFile(hold, "hold");
       await editor.getByRole("button", { name: "Reload conflict file", exact: true }).click();
-      await editor.getByRole("button", { name: "Discard editor draft", exact: true }).click();
+      await page.getByRole("button", { name: "Discard editor draft", exact: true }).click();
       await expect(content).not.toBeEditable();
       await expect(editor.getByText("Reading conflict state…", { exact: true })).toBeVisible();
       await expect.poll(() => access(marker).then(() => true, () => false)).toBe(true);
@@ -118,14 +118,14 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await writeFile(path, "UI_EXTERNAL_BEFORE_MARK\n");
       await editor.getByRole("button", { name: "Mark resolved…", exact: true }).click();
       await expect(editor.getByRole("alert")).toContainText(/changed.*Reload the file/);
-      await expect(editor.getByRole("button", { name: "Confirm mark resolved", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Confirm mark resolved", exact: true })).toHaveCount(0);
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
       await editor.getByRole("button", { name: "Reload conflict file", exact: true }).click();
       await expect(content).toHaveValue("UI_EXTERNAL_BEFORE_MARK\n");
       await editor.getByRole("button", { name: "Mark resolved…", exact: true }).click();
-      await expect(editor.getByRole("button", { name: "Confirm mark resolved", exact: true })).toBeEnabled();
+      await expect(page.getByRole("button", { name: "Confirm mark resolved", exact: true })).toBeEnabled();
       await writeFile(path, "UI_EXTERNAL_AFTER_REVIEW\n");
-      await editor.getByRole("button", { name: "Confirm mark resolved", exact: true }).click();
+      await page.getByRole("button", { name: "Confirm mark resolved", exact: true }).click();
       await expect(editor.getByRole("alert")).toContainText(/changed|stale|Refresh|Reload/i);
       expect(await readFile(path, "utf8")).toBe("UI_EXTERNAL_AFTER_REVIEW\n");
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
@@ -139,7 +139,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await expect(editor.getByRole("button", { name: "Mark resolved…", exact: true })).toBeEnabled();
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
       await editor.getByRole("button", { name: "Mark resolved…", exact: true }).click();
-      await editor.getByRole("button", { name: "Confirm mark resolved", exact: true }).click();
+      await page.getByRole("button", { name: "Confirm mark resolved", exact: true }).click();
       await expect(editor).toHaveCount(0);
       expect(await git("ls-files", "--unmerged", "--", file)).toBe("");
       expect(await git("show", `:${file}`)).toBe("UI_FINAL_EDITOR_RESOLUTION\n");
@@ -153,7 +153,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       const menu = await openWorkflowMenu(page, repository.id, "Branches");
       await expect(menu.getByRole("radio", { name: "main", exact: true })).toContainText(finalHead);
       await closeWorkflowMenu(page, repository.id);
-      await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await workflow.screenshot({ path: join(fixture.output, "conflict-ui-completed.png") });
     });
   } finally {

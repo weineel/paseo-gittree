@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc, type ConflictView, type ResolutionReview } from "../shared/conflicts.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 export interface ConflictRequest { workspaceId: string; repositoryId: string; path: string }
 type Props = { request: ConflictRequest; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; available?: boolean; onClose(): void };
@@ -88,10 +89,9 @@ export function ConflictEditor({ request, colors, language, available = true, on
       {!available ? <Text accessibilityLiveRegion="polite" style={text}>{zh ? "正在恢复连接，Git 操作暂不可用；编辑草稿会保留。" : "Reconnecting. Git actions are unavailable; your editor draft is preserved."}</Text> : null}
       {loading ? <Text style={text}>{zh ? "正在读取冲突状态…" : "Reading conflict state…"}</Text> : null}
       <JobInteraction job={job} colors={colors} language={language} />
-      {confirmClose || confirmReload ? <View style={{ padding: 12, borderWidth: 1, borderColor: colors.border, gap: 8 }}>
+      {confirmClose || confirmReload ? <ConfirmDialog colors={colors} title={zh ? "丢弃未保存草稿？" : "Discard unsaved draft?"} confirmLabel={zh ? "丢弃编辑草稿" : "Discard editor draft"} cancelLabel={zh ? "继续编辑" : "Keep editing"} onConfirm={() => { const reload = confirmReload; setConfirmClose(false); setConfirmReload(false); if (reload) setRevision(value => value + 1); else onClose(); }} onCancel={() => { setConfirmClose(false); setConfirmReload(false); }}>
         <Text style={text}>{zh ? "编辑草稿尚未保存。丢弃草稿不会修改磁盘上的文件或暂存区。" : "The editor draft is unsaved. Discarding this draft does not change the file on disk or the index."}</Text>
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Pressable accessibilityRole="button" style={button} onPress={() => { const reload = confirmReload; setConfirmClose(false); setConfirmReload(false); if (reload) setRevision(value => value + 1); else onClose(); }}><Text style={text}>{zh ? "丢弃编辑草稿" : "Discard editor draft"}</Text></Pressable><Pressable accessibilityRole="button" style={button} onPress={() => { setConfirmClose(false); setConfirmReload(false); }}><Text style={text}>{zh ? "继续编辑" : "Keep editing"}</Text></Pressable></View>
-      </View> : null}
+      </ConfirmDialog> : null}
       {view ? <>
         {view.reason ? <Text selectable style={text}>{view.reason}</Text> : null}
         {view.markers ? <Text style={{ color: colors.statusWarning }}>{zh ? "文件仍有冲突标记，请手动检查。" : "Conflict markers remain; inspect and edit them manually."}</Text> : null}
@@ -102,16 +102,14 @@ export function ConflictEditor({ request, colors, language, available = true, on
           {view.kind !== "submodule" ? <Pressable accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => setConfirmDelete(true)}><Text style={{ color: colors.statusDanger }}>{zh ? "采用删除并标记解决…" : "Use deletion and mark resolved…"}</Text></Pressable> : null}
         </View>
         {dirty ? <Text style={text}>{zh ? "请先保存草稿，再标记解决。" : "Save the draft before marking it resolved."}</Text> : null}
-        {review ? <View style={{ borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 }}>
+        {review ? <ConfirmDialog colors={colors} title={zh ? "标记冲突已解决" : "Mark conflict resolved"} confirmLabel={zh ? "确认标记解决" : "Confirm mark resolved"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void applyResolution()} onCancel={() => setReview(null)} busy={job.busy} disabled={busy || !review.targets.length}>
           <Text style={text}>{zh ? "将把当前磁盘内容暂存为解决结果，不会自动修改冲突内容。" : "Stage the current file on disk as the resolution. No conflict content is changed automatically."}</Text>
           {review.targets.map(target => <Text selectable key={target.path} style={text}>{target.path}{target.missing ? zh ? " — 文件已删除，将标记删除解决" : " — file deleted; stage its deletion" : ""}{target.markers ? zh ? " — 仍包含冲突标记" : " — conflict markers remain" : ""}</Text>)}
           {review.issues.map(issue => <Text key={issue.path} style={text}>{issue.path}: {issue.error}</Text>)}
-          <View style={{ flexDirection: "row", gap: 8 }}><Pressable accessibilityRole="button" disabled={busy || !review.targets.length} style={button} onPress={() => void applyResolution()}><Text style={text}>{zh ? "确认标记解决" : "Confirm mark resolved"}</Text></Pressable><Pressable accessibilityRole="button" style={button} onPress={() => setReview(null)}><Text style={text}>{zh ? "取消" : "Cancel"}</Text></Pressable></View>
-        </View> : null}
-        {confirmDelete ? <View style={{ borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 }}>
+        </ConfirmDialog> : null}
+        {confirmDelete ? <ConfirmDialog colors={colors} title={zh ? "删除冲突文件" : "Delete conflicted file"} confirmLabel={zh ? "确认删除冲突文件" : "Confirm delete conflict file"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void deleteFile()} onCancel={() => setConfirmDelete(false)} busy={job.busy} disabled={busy}>
           <Text style={text}>{zh ? "此操作删除以下冲突文件并把删除暂存为解决结果，现有内容会丢失。" : "Delete this conflicted file and stage its deletion as the resolution. Its current contents will be lost."}</Text><Text selectable style={text}>{request.path}</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}><Pressable accessibilityRole="button" disabled={busy} style={button} onPress={() => void deleteFile()}><Text style={text}>{zh ? "确认删除冲突文件" : "Confirm delete conflict file"}</Text></Pressable><Pressable accessibilityRole="button" style={button} onPress={() => setConfirmDelete(false)}><Text style={text}>{zh ? "取消" : "Cancel"}</Text></Pressable></View>
-        </View> : null}
+        </ConfirmDialog> : null}
       </> : null}
     </ScrollView>
   </Modal>;

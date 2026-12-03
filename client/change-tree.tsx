@@ -50,7 +50,8 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   const statusLabels: Record<string, string> = t.statuses;
   const text = { color: colors.foreground };
   const muted = { color: colors.foregroundMuted };
-  const actions: ChangeAction[] = group === "index" ? ["unstage"] : group === "conflict" ? ["stage"] : ["stage", "discard"];
+  const actions: ChangeAction[] = group === "index" ? ["unstage"] : group === "conflict" ? ["stage"] : ["discard", "stage"];
+  const statusWidth = Math.max(26, (search ? `${count}/${total}`.length : String(repository.status?.changes.length ?? 0).length) * 7 + 12);
   const actionLabel = (action: ChangeAction) => group === "conflict" && action === "stage" ? t.resolve : t[action];
   const height = touch ? 44 : 26;
   const groupId = JSON.stringify([repository.id, group, "group"]);
@@ -65,7 +66,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   });
 
   const renderNode = (node: ChangeTreeNode, depth: number): ReactNode => {
-    const indentation = Math.min(depth * 12, 48);
+    const indentation = 12 + depth * 12;
     if (node.kind === "directory") {
       const expanded = !collapsedIds.has(node.id);
       return <View key={node.id} testID={`gittree-directory-${node.id}`}>
@@ -78,7 +79,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
             <Icon name={expanded ? "FolderOpen" : "Folder"} size={15} color={colors.foregroundMuted} />
             <Text numberOfLines={1} style={{ ...text, fontSize: 13, flexShrink: 1 }}>{node.name}</Text>
           </Pressable>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>{buttons(node)}<ScmCount count={node.count} colors={colors} /></View>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>{buttons(node)}<View style={{ width: statusWidth, alignItems: "center" }}><ScmCount count={node.count} colors={colors} /></View></View>
         </View>
         {expanded ? node.children.map((child) => renderNode(child, depth + 1)) : null}
       </View>;
@@ -87,23 +88,23 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     const statusColor = node.change.kind === "conflict" ? colors.statusWarning : node.status === "D" ? colors.statusDanger : node.status === "A" || node.status === "?" ? colors.statusSuccess : colors.foregroundMuted;
     return <View key={node.id} testID={`gittree-file-${node.id}`} style={{ paddingLeft: indentation + 18, flexDirection: "row", alignItems: "center", minHeight: height }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${t.open}: ${repository.path} · ${groupLabel} · ${changeLabel(node.change)} · ${statusName}`}
-        style={{ minHeight: height, flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 6 }}
+        style={{ minHeight: height, flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 5 }}
         onPress={() => onOpenFile(node.change)}>
         <Icon name="FileText" size={15} color={statusColor} />
         <Text numberOfLines={1} style={{ ...text, fontSize: 13, flexShrink: 1 }}>{changeLabel(node.change, node.name)}</Text>
       </Pressable>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>{buttons(node)}<Text accessibilityLabel={statusName} style={{ color: statusColor, width: 22, textAlign: "center", fontSize: 12, fontWeight: "600" }}>{node.status}</Text></View>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>{buttons(node)}<Text accessibilityLabel={statusName} style={{ color: statusColor, width: statusWidth, textAlign: "center", fontSize: 12, fontWeight: "600" }}>{node.status}</Text></View>
     </View>;
   };
 
   return <View testID={`gittree-change-tree-${group}`}>
-    <View style={{ flexDirection: "row", alignItems: "center", minHeight: height, backgroundColor: colors.surface1, paddingHorizontal: 4 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`} aria-expanded={expandedGroup} accessibilityState={{ expanded: expandedGroup }} onPress={() => onToggleCollapse(groupId)} style={{ flex: 1, minHeight: height, flexDirection: "row", alignItems: "center", gap: 4 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", minHeight: height, backgroundColor: colors.surface1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`} aria-expanded={expandedGroup} accessibilityState={{ expanded: expandedGroup }} onPress={() => onToggleCollapse(groupId)} style={{ flex: 1, minHeight: height, flexDirection: "row", alignItems: "center", gap: 5 }}>
         <Icon name={expandedGroup ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
         <Text style={{ ...text, fontSize: 12, fontWeight: "600" }}>{groupLabel}</Text>
       </Pressable>
       {count ? actions.map(action => <ScmIconButton key={action} colors={colors} touch={touch} disabled={disabled} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"} label={`${actionLabel(action)}: ${repository.path} · ${groupLabel} (${count} ${t.files})`} danger={action === "discard"} onPress={() => onAction(action, nodes.flatMap(pathsForNode), { directory: "." })} />) : null}
-      <ScmCount count={search ? `${count}/${total}` : count} colors={colors} />
+      <View style={{ width: statusWidth, alignItems: "center" }}><ScmCount count={search ? `${count}/${total}` : count} colors={colors} /></View>
     </View>
     {expandedGroup ? nodes.length ? nodes.map((node) => renderNode(node, 0)) : <Text style={{ ...muted, fontSize: 12, padding: 8 }}>{search ? t.noMatches : t.empty}</Text> : null}
   </View>;

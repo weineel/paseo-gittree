@@ -1,6 +1,7 @@
 export const workflowEnglish = {
   reconnecting: "Reconnecting; Git actions are unavailable until the repository state is checked again.",
   title: "Git workflows", message: "Commit message", commit: "Commit", amend: "Amend…",
+  commitAmend: "Commit (Amend)", commitPush: "Commit & Push", commitSync: "Commit & Sync", committedRemoteFailed: "Commit succeeded; remote steps did not complete.", retryRemote: "Retry remote steps only",
   more: "More Git actions", openBranches: "Switch or manage branches", back: "All Git actions", close: "Close Git actions",
   commitOptions: "Commit options", remoteOperations: "Remote operations", integrationMenu: "Merge, rebase and cherry-pick",
   showDetails: "Show operation details", hideDetails: "Hide operation details", publishShort: "Publish", syncShort: "Sync",
@@ -32,6 +33,7 @@ export const workflowEnglish = {
 export const workflowChinese: typeof workflowEnglish = {
   reconnecting: "正在恢复连接，重新核对仓库状态后才能执行 Git 操作。",
   title: "Git 工作流", message: "提交说明", commit: "提交", amend: "修改上次提交…",
+  commitAmend: "提交（修改上次提交）", commitPush: "提交并推送", commitSync: "提交并同步", committedRemoteFailed: "提交已成功，远程步骤未完成。", retryRemote: "仅重试远程步骤",
   more: "更多 Git 操作", openBranches: "切换或管理分支", back: "全部 Git 操作", close: "关闭 Git 操作",
   commitOptions: "提交选项", remoteOperations: "远程操作", integrationMenu: "合并、变基与挑选提交",
   showDetails: "展开操作详情", hideDetails: "收起操作详情", publishShort: "发布", syncShort: "同步",

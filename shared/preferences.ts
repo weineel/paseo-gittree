@@ -8,6 +8,8 @@ export const workspacePreferencesSchema = z.object({
   view: z.enum(["tree", "list"]).default("tree"),
   collapsed: z.array(z.string()).default([]),
   compactFolders: z.boolean().default(true),
+  graphExpanded: z.boolean().default(false),
+  graphRepositoryId: z.string().nullable().default(null),
 });
 export type WorkspacePreferences = z.infer<typeof workspacePreferencesSchema>;
 export const preferences = defineSettings({

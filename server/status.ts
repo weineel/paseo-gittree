@@ -27,9 +27,11 @@ export type RepositoryStatus = {
    * are not atomic. Diff/write operations must validate their own byte content.
    */
   fingerprint: string;
+  /** Refreshes reference/config controls without changing file-content hints. */
+  referencesFingerprint?: string;
 };
 
-export type ParsedStatus = Omit<RepositoryStatus, "operation" | "fingerprint">;
+export type ParsedStatus = Omit<RepositoryStatus, "operation" | "fingerprint" | "referencesFingerprint">;
 
 export class StatusParseError extends Error {
   readonly code = "INVALID_STATUS";
@@ -187,11 +189,13 @@ function gitPath(value: Buffer): string {
 export async function readStatus(repositoryPath: string, options: { signal?: AbortSignal } = {}): Promise<RepositoryStatus> {
   const { signal } = options;
   checkAbort(signal);
-  const [raw, rootResult, indexResult, directoryResult] = await Promise.all([
+  const [raw, rootResult, indexResult, directoryResult, refs, configuration] = await Promise.all([
     runGit(repositoryPath, ["--no-optional-locks", "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignore-submodules=none"], { signal }),
     runGit(repositoryPath, ["rev-parse", "--path-format=absolute", "--show-toplevel"], { signal }),
     runGit(repositoryPath, ["rev-parse", "--path-format=absolute", "--git-path", "index"], { signal }),
     runGit(repositoryPath, ["rev-parse", "--path-format=absolute", "--git-dir"], { signal }),
+    runGit(repositoryPath, ["for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)"], { signal }),
+    runGit(repositoryPath, ["config", "--null", "--list", "--show-origin", "--show-scope"], { signal }),
   ]);
   const parsed = parseStatus(raw.stdout);
   const root = gitPath(rootResult.stdout);
@@ -211,5 +215,5 @@ export async function readStatus(repositoryPath: string, options: { signal?: Abo
     for (const record of records) fingerprint.update(JSON.stringify(record));
   }
   checkAbort(signal);
-  return { ...parsed, operation, fingerprint: fingerprint.digest("hex") };
+  return { ...parsed, operation, fingerprint: fingerprint.digest("hex"), referencesFingerprint: createHash("sha256").update(refs.stdout).update("\0").update(configuration.stdout).digest("hex") };
 }

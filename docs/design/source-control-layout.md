@@ -2,16 +2,24 @@
 
 2026-12-02。用户指出早期 UI 与 VS Code 差距过大，后续执行优先纠正这一点。阶段 5 的功能测试通过，不代表旧布局通过视觉验收；旧布局截图不能用作最终市场素材。
 
+2026-12-03 更新：用户已确认[交互修订访谈](ui-interaction-refinement.md) Q1–Q9，并追加文件 diff 使用新视图。运行代码已按下述合同实施，完整验收结果另行记录，不将实现与测试通过混为同一状态。
+
 ## 固定参照与实施决定
 
 VS Code `8a14f0cc1b08d531eb83255ea3764ae22aa932b5` 的 SCM 主体按提交输入、主操作、变更分组组织，普通文件行高度 22 px，分组为名称、数量及行内工具，分支/stash/remotes 在操作菜单中。见 [scmViewPane](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/src/vs/workbench/contrib/scm/browser/scmViewPane.ts#L2163-L2187)、[普通行](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/src/vs/workbench/contrib/scm/browser/scmViewPane.ts#L637-L647)、[Git 菜单](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/extensions/git/package.json#L1923-L2003)。研究结构与交互，独立实现，不复制 VS Code 宿主代码。
 
 早期实现将 88 px 提交框、多行说明、Remotes 配置和高级操作表单堆在文件树之前，文件、目录操作又使用带文字的大按钮。该信息层级偏离了已确认的 Source Control 目标；宿主限制不能解释这些布局决策。
 
-- 宽桌面使用约 380 px 的 Source Control 列，右侧是当前文件 diff 或独立仓库历史；工具栏属于 Source Control 列。窄面板保留树，详情使用 Paseo SDK Modal。
-- 仓库为紧凑标题行，显示名称、分支、数量；真实路径保留于可选择的说明和仓库选择器。仓库选择器可折叠，不为每个仓库重复大卡片。
+- 宽桌面使用约 380 px 的 Source Control 列，右侧展示独立仓库历史；工具栏属于 Source Control 列。窄面板保留树，Graph 在仓库变更区下方的底部分组中显示，标题始终可见，展开后仓库区和 Graph 各自滚动。文件 diff 始终打开独立 GitTree Diff 工作区标签；不清空 Graph 目标，返回后保留原开合状态。公开 SDK 适配见[导航研究](../research/paseo-diff-navigation.md)。
+- 仓库为紧凑标题行，显示名称、分支、数量；仓库真实路径与类型移到标题信息浮层，工作区名称与路径移到 REPOSITORIES 标题信息浮层，支持 hover、键盘聚焦、触屏长按和路径复制。仓库选择器可折叠，不为每个仓库重复大卡片。
+- 仅仓库标题／提交输入框切换 Graph 目标；宽屏同时切回对应仓库 Graph。文件行打开 diff，操作按钮执行原动作，不作为切换入口。宽窄屏均移除专用 Graph 按钮。更新 Graph 目标不修改仓库多选，不强制展开窄屏 Graph。
+- Graph 首次默认折叠，此后按 daemon／workspace 恢复开合与最后目标；无有效目标时使用第一个已选仓库，无已选仓库显示空态。
+- 所有已有二次确认使用居中紧凑对话框，长内容内部滚动、按钮固定可见；取消入口包括 Esc、返回和遮罩。原有操作范围、风险提示及过期校验保留。
 - 每仓库的提交输入及主操作默认总高不超过 120 px。常态不显示长说明、Remotes/branch/stash/integration 表单；低频动作通过 More 菜单进入单一分类的宿主 Modal，不能把所有表单重新堆入同一个弹窗。
+- 按最新 VS Code 截图，将仓库工具栏集中放到标题右侧；输入框下方采用全宽 Commit 分体按钮，右端带下拉。菜单四项直接执行，不改变主按钮默认动作。标题工具栏保持单行，次要动作溢出到更多；分支和更多优先保留。不因截图中有 AI 图标而自动新增 AI 能力，独立 Graph 按钮仍移除。
+- Commit & Push／Sync 在一个受控任务中顺序执行。本地提交成功即清空消息，后续失败保留已创建提交，只允许重试远程步骤；缺少上游时先填写发布设置，取消不开始提交。Sync 的 Pull 失败／冲突会跳过 Push。
 - 分组标题显示名称、数量和组操作；文件与目录为一行，桌面约 26 px，高频动作使用行内图标，状态位于右侧。保留明确的可访问名称和丢弃范围确认。
+- 仓库标题 → 变更分组 → 分组内文件区逐级缩进，提交区属于仓库内容层；同层箭头及文件／目录图标对齐，子目录保留缩进。按钮选中、hover、按下和键盘焦点分别表达，树形／平铺的选中项必须匹配实际节点。
 - 原生 iOS/Android 或宿主 compact 布局保留 44 px 触摸目标。桌面窄 Explorer 面板不因自身宽度窄就强制变成大按钮表单。
 - 只有错误、警告、进行中的 Git 操作才占用额外空间；任务细节可展开。提交草稿与任务不因折叠、隐藏、菜单切换或手动刷新丢失。
 - 使用 SDK 0.18.2 已有的 `Icon`、`Modal`、主题色和 React Native 布局；不依赖 DOM、SVG 图库或新版本布局 API。

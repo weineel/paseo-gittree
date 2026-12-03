@@ -1,0 +1,157 @@
+import { expect, test } from "@playwright/test";
+import { rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileId, folderId, loadFixture, repositoryId } from "./fixture.ts";
+import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
+
+test("SCM hierarchy, hover information, compact confirmations and commit split button", async ({ page }) => {
+  const fixture = loadFixture();
+  const { alpha } = fixture.repositories;
+  const id = repositoryId(alpha);
+  const panel = await openRealGitTree(page, fixture);
+  const card = panel.getByTestId(`gittree-repository-${id}`);
+  const workflow = card.getByTestId(`gittree-workflow-${id}`);
+  const title = card.getByRole("button", { name: `Open history: ${alpha.path}`, exact: true });
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
+  const group = card.getByTestId("gittree-change-tree-worktree");
+  const groupToggle = group.getByRole("button", { name: `Collapse folder: ${alpha.path} · Changes`, exact: true });
+  const folderToggle = group.getByRole("button", { name: `Collapse folder: ${alpha.path} · Changes · src/deep`, exact: true });
+  const repositoryToggle = card.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
+  const bounds = await Promise.all([repositoryToggle, groupToggle, folderToggle].map(locator => locator.boundingBox()));
+  expect(bounds[1]!.x).toBeGreaterThan(bounds[0]!.x + 8);
+  expect(bounds[2]!.x).toBeGreaterThan(bounds[1]!.x + 8);
+  const stageXs = await Promise.all([
+    group.getByRole("button", { name: `Stage: ${alpha.path} · Changes (4 shown files)`, exact: true }),
+    group.getByRole("button", { name: `Stage: ${alpha.path} · Changes · src/deep (2 shown files)`, exact: true }),
+    group.getByTestId(fileId(alpha, "worktree", alpha.partial)).getByRole("button", { name: /^Stage:/ }),
+  ].map(async button => (await button.boundingBox())!.x));
+  expect(Math.max(...stageXs) - Math.min(...stageXs)).toBeLessThanOrEqual(1);
+  await title.hover();
+  await expect(page.getByTestId("gittree-tooltip")).toContainText(alpha.path);
+  expect(await page.getByTestId("gittree-tooltip").evaluate(element => { const rect = element.getBoundingClientRect(); const front = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2); return front !== null && element.contains(front); })).toBe(true);
+  await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, "scm-refined-tooltip.png") });
+  await page.mouse.move(1, 1);
+  await expect(page.getByTestId("gittree-tooltip")).toHaveCount(0);
+  const list = panel.getByRole("button", { name: "List", exact: true });
+  const tree = panel.getByRole("button", { name: "Tree", exact: true });
+  await list.click();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
+  await expect(tree).toHaveAttribute("aria-pressed", "false");
+  await expect(group.getByTestId(folderId(alpha, "worktree", "src/deep"))).toHaveCount(0);
+  await expect(tree).toBeEnabled();
+  await tree.click();
+  await expect(tree).toHaveAttribute("aria-pressed", "true");
+  await expect(list).toHaveAttribute("aria-pressed", "false");
+  await expect(group.getByTestId(folderId(alpha, "worktree", "src/deep"))).toBeVisible();
+  await workflow.getByRole("textbox", { name: "Commit message", exact: true }).fill("only inspect commit actions");
+  const controls = workflow.getByTestId(`gittree-commit-controls-${id}`);
+  const input = await controls.getByRole("textbox").boundingBox();
+  const mainCommit = await controls.getByRole("button", { name: "Commit", exact: true }).boundingBox();
+  const dropdown = await controls.getByRole("button", { name: "Commit options", exact: true }).boundingBox();
+  expect(Math.abs(input!.width - mainCommit!.width - dropdown!.width)).toBeLessThanOrEqual(2);
+  await controls.getByRole("button", { name: "Commit options", exact: true }).click();
+  for (const name of ["Commit", "Commit (Amend)", "Commit & Push", "Commit & Sync"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Commit (Amend)", exact: true }).click();
+  const review = page.getByTestId(`gittree-workflow-review-${id}`);
+  await expect(review).toBeVisible();
+  const reviewBounds = await review.boundingBox();
+  expect(reviewBounds!.width).toBeLessThanOrEqual(480);
+  expect(reviewBounds!.height).toBeLessThan(1000);
+  await review.screenshot({ path: join(fixture.output, "scm-compact-confirmation.png"), animations: "disabled" });
+  await review.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(workflow.getByRole("textbox", { name: "Commit message", exact: true })).toHaveValue("only inspect commit actions");
+  const untracked = group.getByTestId(fileId(alpha, "worktree", alpha.untracked));
+  const discard = untracked.getByRole("button", { name: /^Discard:/ });
+  await discard.click();
+  await page.getByTestId("gittree-discard-review").getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.mouse.move(1, 1);
+  await expect.poll(() => discard.evaluate(element => getComputedStyle(element).borderColor)).toBe("rgba(0, 0, 0, 0)");
+  await untracked.getByRole("button", { name: /^Stage:/ }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(discard).toBeFocused();
+  expect(await discard.evaluate(element => getComputedStyle(element).borderColor)).toBe(await tree.evaluate(element => getComputedStyle(element).borderColor));
+  // Collapse and graph selection share settings; a second click must survive
+  // the first write instead of being silently ignored while it is pending.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await repositoryToggle.click();
+    await expect(controls).toBeHidden();
+    await repositoryToggle.click();
+    await expect(controls).toBeVisible();
+  }
+  await expect(repositoryToggle).toHaveAttribute("aria-busy", "false");
+  await page.reload();
+  await expect(repositoryToggle).toHaveAttribute("aria-expanded", "true");
+  await expect(controls).toBeVisible();
+});
+
+test("narrow graph is a persistent bottom group selected by titles and commit inputs", async ({ page }) => {
+  const fixture = loadFixture();
+  const { alpha, beta } = fixture.repositories;
+  const panel = await openRealGitTree(page, fixture);
+  await page.setViewportSize({ width: 600, height: 900 });
+  const graph = panel.getByTestId("gittree-graph-toggle");
+  if (await graph.getAttribute("aria-expanded") === "true") await graph.click();
+  await expect(graph).toHaveAttribute("aria-expanded", "false");
+  const alphaCard = panel.getByTestId(`gittree-repository-${repositoryId(alpha)}`);
+  const betaCard = panel.getByTestId(`gittree-repository-${repositoryId(beta)}`);
+  await betaCard.getByRole("button", { name: `Open history: ${beta.path}`, exact: true }).click();
+  await expect(graph).toContainText("beta");
+  await expect(graph).toHaveAttribute("aria-expanded", "false");
+  await alphaCard.getByRole("textbox", { name: "Commit message", exact: true }).focus();
+  await expect(graph).toContainText("alpha");
+  await expect(graph).toHaveAttribute("aria-expanded", "false");
+  await graph.click();
+  await expect(graph).toHaveAttribute("aria-expanded", "true");
+  await expect(panel.getByTestId(`gittree-history-${repositoryId(alpha)}`)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await betaCard.getByRole("button", { name: `Open history: ${beta.path}`, exact: true }).click();
+  await expect(graph).toContainText("beta");
+  await expect(panel.getByTestId(`gittree-history-${repositoryId(beta)}`)).toBeVisible();
+  await expect(graph).toHaveAttribute("aria-busy", "false");
+  await page.reload();
+  await expect(graph).toHaveAttribute("aria-expanded", "true");
+  await expect(graph).toContainText("beta");
+  await betaCard.getByTestId("gittree-change-tree-worktree").getByTestId(fileId(beta, "worktree", beta.partial)).getByRole("button", { name: /^Open diff:/ }).click();
+  await expect(page.getByTestId("gittree-diff").getByText("BETA_WORKTREE_ONE", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close diff", exact: true }).click();
+  await expect(graph).toContainText("beta");
+  await expect(graph).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.move(1, 1);
+  await expect(page.getByTestId("gittree-tooltip")).toHaveCount(0);
+  await panel.screenshot({ path: join(fixture.output, "scm-narrow-graph-group.png"), animations: "disabled" });
+});
+
+test("Commit & Push keeps a successful commit after rejection and retries only the remote step", async ({ page }) => {
+  const fixture = loadFixture();
+  const repository = await createUiRepository(fixture, "compound-ui");
+  const git = (...args: string[]) => gitInFixture(fixture, repository.path, ...args);
+  const remote = join(fixture.root, "compound-remote.git");
+  await gitInFixture(fixture, fixture.root, "init", "--bare", "--quiet", remote);
+  await writeFile(join(repository.path, "change.txt"), "COMPOUND_BASE\n");
+  await git("add", "change.txt");
+  await git("commit", "--quiet", "-m", "Compound UI base");
+  await git("remote", "add", "origin", remote);
+  await git("push", "--set-upstream", "origin", "main");
+  await writeFile(join(repository.path, "change.txt"), "COMPOUND_EDIT\n");
+  const hook = join(remote, "hooks", "pre-receive");
+  await writeFile(hook, "#!/bin/sh\necho controlled-ui-rejection >&2\nexit 1\n", { mode: 0o755 });
+  await openRealGitTree(page, fixture);
+  const card = await selectUiRepository(page, repository);
+  const workflow = card.getByTestId(`gittree-workflow-${repository.id}`);
+  const message = workflow.getByRole("textbox", { name: "Commit message", exact: true });
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
+  await message.fill("one commit despite a rejected push");
+  await workflow.getByRole("button", { name: "Commit options", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Commit & Push", exact: true }).click();
+  await page.getByTestId(`gittree-workflow-review-${repository.id}`).getByRole("button", { name: "Confirm operation", exact: true }).click();
+  await expect(workflow.getByText(/Commit succeeded; remote steps did not complete/)).toBeVisible();
+  await expect(message).toHaveValue("");
+  const committed = (await git("rev-parse", "HEAD")).trim();
+  expect((await git("rev-list", "--count", "HEAD")).trim()).toBe("2");
+  await rm(hook);
+  await workflow.getByRole("button", { name: "Retry remote steps only", exact: true }).click();
+  await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
+  expect((await git("rev-parse", "HEAD")).trim()).toBe(committed);
+  expect((await gitInFixture(fixture, remote, "rev-parse", "main")).trim()).toBe(committed);
+  expect((await git("rev-list", "--count", "HEAD")).trim()).toBe("2");
+});
