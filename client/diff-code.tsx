@@ -1,12 +1,17 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { FlatList, ScrollView, Text, View } from "react-native";
 import type { FileDiff } from "../shared/changes.ts";
 import { changedRows, diffDocuments, fullDiffRows, type DiffRow } from "./diff-model.ts";
 import { highlightLines, syntaxPalette } from "./syntax-highlight.ts";
+import { ScmIconButton } from "./scm-controls.tsx";
+import { useTooltipDismiss } from "./tooltip.tsx";
+import { useDiffPosition } from "./use-diff-position.ts";
+import type { AppliedHunk } from "./diff-position.ts";
 
-export function DiffCode({ diff, full, colors, language, touch, blocked, onApply, onDiscard }: {
+export function DiffCode({ diff, full, colors, language, touch, blocked, onApply, onDiscard, appliedHunk }: {
   diff: FileDiff; full: boolean; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; touch: boolean; blocked: boolean;
+  appliedHunk?: AppliedHunk;
   onApply(hunkId: string): void; onDiscard(hunkId: string): void;
 }) {
   const zh = language === "zh-CN";
@@ -19,15 +24,22 @@ export function DiffCode({ diff, full, colors, language, touch, blocked, onApply
   const codeWidth = useMemo(() => complete.reduce((maximum, row) => row.kind === "line" ? Math.max(maximum, Array.from(row.line.text).reduce((length, character) => length + (character === "\t" ? 8 : character.codePointAt(0)! >= 0x1100 ? 2 : 1), 0)) : maximum, 0) * 8 + numberWidth * 2 + 56, [complete, numberWidth]);
   const contentWidth = Math.max(width, codeWidth);
   const headerHeight = touch ? 58 : 38, lineHeight = 22;
-  const offsets = useMemo(() => { let offset = 0; return rows.map(row => { const start = offset; offset += row.kind === "hunk" ? headerHeight : lineHeight; return start; }); }, [rows, headerHeight]);
+  const position = useDiffPosition(diff, full, rows, headerHeight, appliedHunk);
+  const dismissTooltip = useTooltipDismiss();
   const text = { color: colors.foreground, fontFamily: "monospace", fontSize: 13, lineHeight };
-  const button = { minHeight: touch ? 44 : 28, paddingHorizontal: 8, justifyContent: "center" as const, borderRadius: 4, borderWidth: 1, borderColor: colors.border, opacity: blocked ? .4 : 1 };
   const action = diff.group === "index" ? zh ? "取消暂存此块" : "Unstage hunk" : zh ? "暂存此块" : "Stage hunk";
+  const navigation = (index: number) => <>
+    <ScmIconButton colors={colors} touch={touch} icon="ArrowUp" label={zh ? "上一变更块" : "Previous change"} disabled={index <= 0} onPress={() => position.navigate(index - 1)} />
+    <ScmIconButton colors={colors} touch={touch} icon="ArrowDown" label={zh ? "下一变更块" : "Next change"} disabled={index < 0 || index >= position.layout.hunks.length - 1} onPress={() => position.navigate(index + 1)} />
+  </>;
   const renderRow = ({ item }: { item: DiffRow }) => {
-    if (item.kind === "hunk") return <View testID={`gittree-diff-hunk-${item.hunk.id}`} style={{ width: contentWidth, height: headerHeight, backgroundColor: colors.surface1, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", paddingHorizontal: 10, gap: 8 }}>
-      <Text style={{ ...text, color: colors.foregroundMuted }}>@@ -{item.hunk.oldStart},{item.hunk.oldLines} +{item.hunk.newStart},{item.hunk.newLines} @@</Text>
-      <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onApply(item.hunk.id)}><Text style={{ color: colors.foreground, fontSize: 12 }}>{action}</Text></Pressable>
-      {diff.group === "worktree" ? <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onDiscard(item.hunk.id)}><Text style={{ color: colors.foreground, fontSize: 12 }}>{zh ? "丢弃此块…" : "Discard hunk…"}</Text></Pressable> : null}
+    if (item.kind === "hunk") return <View testID={`gittree-diff-hunk-${item.hunk.id}`} style={{ width: contentWidth, height: headerHeight, backgroundColor: colors.surface1, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
+      <View style={{ width: Math.max(0, width - 2), flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 4 }}>
+        <Text numberOfLines={1} style={{ ...text, color: colors.foregroundMuted, flexShrink: 1 }}>@@ -{item.hunk.oldStart},{item.hunk.oldLines} +{item.hunk.newStart},{item.hunk.newLines} @@</Text>
+        <ScmIconButton colors={colors} touch={touch} icon={diff.group === "index" ? "Minus" : "Plus"} label={action} disabled={blocked} onPress={() => onApply(item.hunk.id)} />
+        {diff.group === "worktree" ? <ScmIconButton colors={colors} touch={touch} icon="Undo2" label={zh ? "丢弃此块…" : "Discard hunk…"} danger disabled={blocked} onPress={() => onDiscard(item.hunk.id)} /> : null}
+        {navigation(position.layout.hunks.findIndex(entry => entry.hunk.id === item.hunk.id))}
+      </View>
     </View>;
     const line = item.line;
     const added = line.type === "add", removed = line.type === "delete";
@@ -42,9 +54,15 @@ export function DiffCode({ diff, full, colors, language, touch, blocked, onApply
       {line.ending === "none" ? <Text style={{ ...text, color: colors.foregroundMuted, marginLeft: 12 }}>{zh ? "无结尾换行" : "No final newline"}</Text> : null}
     </View>;
   };
-  return <View testID="gittree-diff-code" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, borderWidth: 1, borderColor: colors.border, borderRadius: 4, overflow: "hidden" }}>
-    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: contentWidth, minHeight: "100%" }}>
-      <FlatList key={full ? "full" : "changes"} testID="gittree-diff-lines" style={{ flex: 1, width: contentWidth }} data={rows} renderItem={renderRow} keyExtractor={row => row.id} initialNumToRender={60} windowSize={9} maxToRenderPerBatch={60} getItemLayout={(_, index) => ({ length: rows[index].kind === "hunk" ? headerHeight : lineHeight, offset: offsets[index], index })} />
-    </ScrollView>
+  return <View style={{ flex: 1, minHeight: 0, gap: 4 }}>
+    {position.layout.hunks.length ? <View testID="gittree-diff-navigation" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      {navigation(position.current)}
+      <Text testID="gittree-diff-change-count" accessibilityLabel={zh ? `第 ${position.current + 1} 块，共 ${position.layout.hunks.length} 块变更` : `Change ${position.current + 1} of ${position.layout.hunks.length}`} style={{ color: colors.foregroundMuted, fontSize: 12 }}>{position.current + 1} / {position.layout.hunks.length}</Text>
+    </View> : null}
+    <View testID="gittree-diff-code" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, borderWidth: 1, borderColor: colors.border, borderRadius: 4, overflow: "hidden" }}>
+      <ScrollView horizontal style={{ flex: 1 }} onScroll={() => dismissTooltip?.()} scrollEventThrottle={32} contentContainerStyle={{ width: contentWidth, minHeight: "100%" }}>
+        <FlatList ref={position.list} testID="gittree-diff-lines" style={{ flex: 1, width: contentWidth }} data={rows} renderItem={renderRow} keyExtractor={row => row.id} initialNumToRender={60} windowSize={9} maxToRenderPerBatch={60} contentContainerStyle={{ paddingBottom: position.paddingBottom }} onLayout={event => position.measure(event.nativeEvent.layout.height)} onContentSizeChange={position.flush} onScroll={event => { dismissTooltip?.(); position.onScroll(event); }} onScrollBeginDrag={position.dismissTarget} onTouchStart={position.dismissTarget} scrollEventThrottle={32} getItemLayout={(_, index) => ({ length: position.layout.heights[index], offset: position.layout.offsets[index], index })} />
+      </ScrollView>
+    </View>
   </View>;
 }

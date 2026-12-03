@@ -22,6 +22,7 @@ test("full-file diff defaults to all context, highlights code and changed rows, 
   await expect(diff.getByRole("checkbox")).toHaveCount(0);
   await expect(diff.getByRole("button", { name: /selected lines/ })).toHaveCount(0);
   const first = diff.getByTestId("gittree-diff-line-context:0:0");
+  await first.scrollIntoViewIfNeeded();
   await expect(first).toBeVisible();
   await expect(first).toContainText('export const value1: string = "original-1";');
   const keyword = first.getByText("export", { exact: true });
@@ -49,11 +50,12 @@ test("full-file diff defaults to all context, highlights code and changed rows, 
   await expect(diff.getByTestId("gittree-diff-hunk-h1")).toHaveCount(0);
   expect(await gitInFixture(fixture, repository.path, "diff", "--", "example.ts")).toContain("changed-65");
   await diff.getByRole("tab", { name: "Full file", exact: true }).click();
+  await first.scrollIntoViewIfNeeded();
   await expect(first).toContainText("original-1");
   await page.reload();
   await expect(diff.getByRole("tab", { name: "Full file", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(diff.getByRole("checkbox")).toHaveCount(0);
-  await expect(first).toBeVisible();
+  await expect(diff.getByText('"changed-65"', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 600, height: 900 });
   await expect(diff.getByRole("tab", { name: "Full file", exact: true })).toBeVisible();
   await diff.screenshot({ path: join(fixture.output, "full-file-diff-narrow.png"), animations: "disabled" });
@@ -66,7 +68,7 @@ test("full-file diff defaults to all context, highlights code and changed rows, 
   await gitInFixture(fixture, repository.path, "commit", "-qm", "Virtualized full diff base");
   await writeFile(largePath, largeBase.replace("large1800 = 1800", "large1800 = 9999"));
   await card.getByRole("button", { name: /^Open diff:.*large\.ts/ }).click();
-  await expect(diff.getByTestId("gittree-diff-line-context:0:0")).toBeVisible();
+  await expect(diff.getByLabel("Added line", { exact: true })).toContainText("9999");
   expect(await diff.locator('[data-testid^="gittree-diff-line-"]').count()).toBeLessThan(500);
   await diff.getByTestId("gittree-diff-lines").hover();
   await page.mouse.wheel(0, 100_000);

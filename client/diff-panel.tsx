@@ -7,6 +7,8 @@ import { useTrackedJob } from "./use-job.ts";
 import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { DiffCode } from "./diff-code.tsx";
+import { ScmIconButton } from "./scm-controls.tsx";
+import type { AppliedHunk } from "./diff-position.ts";
 
 export interface DiffRequest { workspaceId: string; repositoryId: string; path: string; group: "index" | "worktree"; repositoryPath?: string }
 export function DiffPanel({ request, colors, language, onClose, onFileAction, touch = false, available = true, onBusyChange, externalBusy = false, refreshRevision = 0 }: {
@@ -26,6 +28,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [full, setFull] = useState(true);
+  const [appliedHunk, setAppliedHunk] = useState<AppliedHunk>();
   const [confirm, setConfirm] = useState<{ hunkIds: string[] } | null>(null);
   useDiagnostic(readError, "File diff", request.repositoryPath ?? request.repositoryId);
   useDiagnostic(busy && !job.busy ? "Reading diff" : null, "File diff", request.repositoryPath ?? request.repositoryId, "info");
@@ -49,25 +52,25 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
     try {
       const completed = await job.run(() => apply({ ...request, fingerprint: diff.fingerprint, selection, action: operation }));
       if (completed.status !== "succeeded" || completed.result?.type !== "selection") throw new Error(completed.error ?? (zh ? "操作已取消，请刷新检查实际状态。" : "Operation cancelled; refresh to inspect the actual state."));
-      setConfirm(null); setRevision(value => value + 1);
+      setConfirm(null); setAppliedHunk({ snapshot: diff, hunkId: selection.hunkIds[0] }); setRevision(value => value + 1);
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
     finally { setBusy(false); }
   };
   const content = <View testID="gittree-diff" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0, padding: 10, gap: 8 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <Text selectable style={{ ...text, flexGrow: 1, fontWeight: "600" }}>{request.path}</Text>
-        <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => setRevision(value => value + 1)}><Text style={text}>{zh ? "刷新 diff" : "Refresh diff"}</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={job.busy || externalBusy} style={button} onPress={onClose}><Text style={text}>{zh ? "关闭 diff" : "Close diff"}</Text></Pressable>
+        <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "刷新 diff" : "Refresh diff"} disabled={blocked} onPress={() => setRevision(value => value + 1)} />
+        <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭 diff" : "Close diff"} disabled={job.busy || externalBusy} onPress={onClose} />
       </View>
       <Text style={{ color: colors.foregroundMuted }}>{request.group === "index" ? "HEAD → Index" : "Index → Working tree"}</Text>
       <LogNotice error={error} colors={colors} language={language} />
-      {job.busy && job.canCancel ? <Pressable accessibilityRole="button" style={button} onPress={() => void job.cancel()}><Text style={text}>{zh ? "取消 Git 操作" : "Cancel Git operation"}</Text></Pressable> : null}
+      {job.busy && job.canCancel ? <View style={{ alignItems: "flex-start" }}><ScmIconButton colors={colors} touch={touch} icon="Square" label={zh ? "取消 Git 操作" : "Cancel Git operation"} onPress={() => void job.cancel()} /></View> : null}
       <LogNotice error={job.cancelError || job.connectionError} colors={colors} language={language} />
-      {job.connectionError ? <Pressable accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></Pressable> : null}
+      {job.connectionError ? <View style={{ alignItems: "flex-start" }}><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "重新连接操作" : "Reconnect operation"} onPress={job.retry} /></View> : null}
       {diff ? <>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })}><Text style={text}>{actionLabel} {zh ? "文件" : "file"}</Text></Pressable>
-          {request.group === "worktree" ? <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onFileAction("discard", [request.path], { path: request.path, fingerprint: diff.fingerprint })}><Text style={text}>{discardLabel} {zh ? "文件…" : "file…"}</Text></Pressable> : null}
+          <ScmIconButton colors={colors} touch={touch} icon={action === "stage" ? "Plus" : "Minus"} label={`${actionLabel} ${zh ? "文件" : "file"}`} disabled={blocked} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })} />
+          {request.group === "worktree" ? <ScmIconButton colors={colors} touch={touch} icon="Undo2" label={`${discardLabel} ${zh ? "文件…" : "file…"}`} danger disabled={blocked} onPress={() => onFileAction("discard", [request.path], { path: request.path, fingerprint: diff.fingerprint })} /> : null}
           {diff.kind === "text" ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
             {([true, false] as const).map(value => <Pressable key={String(value)} accessibilityRole="tab" aria-selected={full === value} onPress={() => setFull(value)} style={{ ...button, backgroundColor: full === value ? colors.surface2 : colors.surface0, borderColor: full === value ? colors.accent : colors.border }}><Text style={text}>{value ? zh ? "完整文件" : "Full file" : zh ? "仅看变更" : "Changes only"}</Text></Pressable>)}
           </View> : null}
@@ -79,7 +82,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
         </ConfirmDialog> : null}
         {diff.reason ? <Text selectable style={text}>{diff.reason} ({diff.oldBytes} → {diff.newBytes} bytes)</Text> : null}
         {diff.kind === "text" && !diff.hunks.length ? <Text style={text}>{zh ? "没有文本变更。" : "No text changes."}</Text> : null}
-        {diff.kind === "text" ? <DiffCode diff={diff} full={full} colors={colors} language={language} touch={touch} blocked={blocked} onApply={hunkId => void execute({ hunkIds: [hunkId] }, action)} onDiscard={hunkId => setConfirm({ hunkIds: [hunkId] })} /> : null}
+        {diff.kind === "text" ? <DiffCode diff={diff} full={full} colors={colors} language={language} touch={touch} blocked={blocked} appliedHunk={appliedHunk} onApply={hunkId => void execute({ hunkIds: [hunkId] }, action)} onDiscard={hunkId => setConfirm({ hunkIds: [hunkId] })} /> : null}
       </> : null}
     </View>;
   return content;

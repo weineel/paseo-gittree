@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-03",
+  "baseCommit": "4b91ea2a34ac1db68cf183435c7ba6091d781575",
+  "sourceFingerprint": "d1b2ffb6726cff299f2e5eef055fed8420c64ef586d0a34ef5838449d104f5a7",
+  "hostVersion": "0.18.2",
+  "candidate": "Committed baseline plus this Diff change; test-only projection excludes concurrent API changes in shared files",
+  "overlayFiles": {
+    "client/diff-code.tsx": {
+      "candidateSha256": "132b32aa21946cc6b21645261d1eefdfac2ec21762d72243e14dcd3378fa14a9",
+      "workspaceSha256": "132b32aa21946cc6b21645261d1eefdfac2ec21762d72243e14dcd3378fa14a9"
+    },
+    "client/diff-panel.tsx": {
+      "candidateSha256": "41f827e25328a69aee1ea750f191b2460db054d14385bc3b80b45880f2bc7dd2",
+      "workspaceSha256": "9b1893b707501861b828c9519fe748d232cf20cd79a42a57210bc4dd274f588b"
+    },
+    "client/diff-view.tsx": {
+      "candidateSha256": "1d96747a6b93cc9dbfe852bb91d53c97e4e8bbce3a991fd4da2638d0c5d3c3a2",
+      "workspaceSha256": "8d222b376d394713d3f3e11afd49a2d3f168caa31b3f7737d4392e20b09054c0"
+    },
+    "client/diff-position.ts": {
+      "candidateSha256": "d802fdb191d96538e38e7a9e73a7fcb1dd87751ab138ee91668fa3dbffdcd8bc",
+      "workspaceSha256": "d802fdb191d96538e38e7a9e73a7fcb1dd87751ab138ee91668fa3dbffdcd8bc"
+    },
+    "client/use-diff-position.ts": {
+      "candidateSha256": "5324e7b29a000f5cf033075eb5c2f494127540cc0069728790670b05a144a9c7",
+      "workspaceSha256": "5324e7b29a000f5cf033075eb5c2f494127540cc0069728790670b05a144a9c7"
+    },
+    "tests/diff-position.test.ts": {
+      "candidateSha256": "d26196da8db362e11ef843035dabc9ce723039c8ff40375f121a48ec7fe062e2",
+      "workspaceSha256": "d26196da8db362e11ef843035dabc9ce723039c8ff40375f121a48ec7fe062e2"
+    },
+    "tests/ui/diff-change-navigation.spec.ts": {
+      "candidateSha256": "5d6ec693fce160fdbfd786e1f16e7aec4e7f9c393881f97fe1c69690182ded76",
+      "workspaceSha256": "5d6ec693fce160fdbfd786e1f16e7aec4e7f9c393881f97fe1c69690182ded76"
+    },
+    "tests/ui/full-file-diff.spec.ts": {
+      "candidateSha256": "7ea005cca412ff12783d350232fe9ddd05739df0f438520e2c759cc66e4c82c5",
+      "workspaceSha256": "7ea005cca412ff12783d350232fe9ddd05739df0f438520e2c759cc66e4c82c5"
+    }
+  },
+  "excludedConcurrentApiChanges": {
+    "client/diff-panel.tsx": [
+      "externalBusy?: boolean; refreshRevision?:",
+      "const completed = await job.run("
+    ],
+    "client/diff-view.tsx": [
+      "const { state: scan, ready } = useRepositories(",
+      "const result = await job.run(",
+      "<DiffPanel key="
+    ]
+  },
+  "functionalUi": {
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed": "51.7 seconds"
+  },
+  "scope": [
+    "initial and mode-switch positioning",
+    "toolbar and per-hunk icon navigation",
+    "keyboard and hover labels",
+    "manual scrolling and refresh position",
+    "stage, unstage and discard successor/predecessor positions",
+    "zero blocks and binary navigation hidden",
+    "2000-line virtualization and narrow viewport",
+    "existing Diff view and slow-operation cancellation"
+  ],
+  "boundaries": [
+    "Local real Web host and simulated narrow viewport; no physical phone or remote upload",
+    "Diff changes are committed separately using the accepted candidate; other session changes remain in the worktree"
+  ]
+}
