@@ -1,0 +1,21 @@
+{
+  "command": "node scripts/ui-host.mjs",
+  "exitCode": 0,
+  "passed": 27,
+  "skipped": 2,
+  "failed": 0,
+  "runnerDuration": "4.9m",
+  "hostVersion": "0.18.2",
+  "browserVersion": "158.0.8127.91",
+  "sourceFingerprint": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "skippedCases": [
+    {
+      "file": "tests/ui/performance.spec.ts",
+      "reason": "Explicit separate performance run"
+    },
+    {
+      "file": "tests/ui/remote.spec.ts",
+      "reason": "Remote-daemon acceptance deferred"
+    }
+  ]
+}

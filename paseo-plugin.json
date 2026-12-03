@@ -2,6 +2,12 @@
   "id": "paseo-gittree",
   "name": "Paseo GitTree",
   "icon": "assets/icon.png",
+  "media": [
+    "assets/source-control.png",
+    "assets/full-file-diff.png",
+    "assets/history-graph.png",
+    "assets/merge-conflict.png"
+  ],
   "description": "Discover and manage multiple Git repositories in a workspace, with tree-first source control.",
   "requirements": { "paseo": ">=0.18.2" },
   "translations": {

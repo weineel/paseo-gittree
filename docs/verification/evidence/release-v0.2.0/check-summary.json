@@ -1,0 +1,14 @@
+{
+  "command": "npm run check",
+  "typecheck": "passed",
+  "clientBuild": "passed",
+  "serverBuild": "passed",
+  "sourceFingerprint": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "tests": 262,
+  "suites": 0,
+  "pass": 262,
+  "fail": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "duration_ms": 83963.487208
+}

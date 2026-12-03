@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-export const expectedRuntimeCount = 47;
+export const expectedRuntimeCount = 74;
 export const coreUiTitles = [
   "real Paseo workspace tree, preferences and safe Git interactions",
   "compact workflow keeps the tree visible and reveals one action category at a time",
@@ -41,7 +41,7 @@ export async function runtimeFiles(directory) {
 
 export async function runtimeFingerprint(directory, expectedFiles) {
   const actual = await runtimeFiles(directory);
-  if (actual.length !== expectedRuntimeCount || JSON.stringify(actual) !== JSON.stringify(expectedFiles)) throw new Error("Candidate runtime file set differs from the exact 47-file source set.");
+  if (actual.length !== expectedRuntimeCount || JSON.stringify(actual) !== JSON.stringify(expectedFiles)) throw new Error("Candidate runtime file set differs from the exact 74-file source set.");
   const hash = createHash("sha256");
   for (const name of actual) {
     const bytes = await readFile(join(directory, name));

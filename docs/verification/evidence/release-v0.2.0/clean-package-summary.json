@@ -1,0 +1,32 @@
+{
+  "before": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "after": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "cleanAfter": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "unchanged": true,
+  "runtimeFiles": 74,
+  "developmentPluginPrewarmed": false,
+  "sourceKind": "fresh private directory without node_modules or ancestor development dependencies",
+  "hostVersion": "0.18.2",
+  "uiExit": 0,
+  "uiSignal": null,
+  "passed": true,
+  "cases": [
+    {
+      "title": "real Paseo workspace tree, preferences and safe Git interactions",
+      "expectedStatus": "passed",
+      "status": "passed",
+      "attempts": 1
+    },
+    {
+      "title": "compact workflow keeps the tree visible and reveals one action category at a time",
+      "expectedStatus": "passed",
+      "status": "passed",
+      "attempts": 1
+    }
+  ],
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  }
+}
