@@ -99,3 +99,62 @@ test("a closed view can read a completed result without holding an authenticatio
   assert.ok(session.snapshot().records[0].details.includes("COMPLETION_NOTE"));
   operation.dispose();
 });
+
+test("lost start acknowledgement recovers its server-issued preview without issuing another write", async () => {
+  const session = new WorkspaceSession();
+  const origin = {workspaceId: "w", repositoryId: "r", previewId: "854e6764-0b6f-4819-8398-ae781ceca6d2"};
+  const ticket: JobTicket = { id: "29114374-28b4-432b-8891-6b66f87cff16", key: "a".repeat(43) };
+  const methods: string[] = [];
+  const transport: Pick<PluginClientContext, "rpc" | "subscribe"> = {
+    rpc: async (contract, input) => { methods.push(contract.name); assert.deepEqual(input, origin); return contract.output.parse(ticket); },
+    subscribe(contract, input, listener) {
+      assert.deepEqual(input, {ticket});
+      queueMicrotask(() => listener(contract.event.parse({id:ticket.id, status:"succeeded", cancelRequested:false, authPrompt:null, createdAt:1, updatedAt:2})));
+      const release = async () => {};
+      return Object.assign(release, { release, ready:Promise.resolve() });
+    },
+  };
+  const operation = new TrackedOperation(transport, session, "Stage", "a");
+  const detach = operation.subscribe(() => {});
+  let writes = 0;
+  try {
+    const result = await operation.run(async () => { writes++; throw new Error("Plugin RPC timed out"); }, null, origin);
+    assert.equal(result.id,ticket.id); assert.equal(writes,1); assert.deepEqual(methods,["jobs.find"]);
+    assert.ok(!JSON.stringify(session.snapshot()).includes(origin.previewId));
+  } finally { detach(); operation.dispose(); }
+});
+
+test("expired tickets verify HEAD and index while keeping the original operation busy", async () => {
+  const session = new WorkspaceSession();
+  const ticket = { id: "29114374-28b4-432b-8891-6b66f87cff16", key: "a".repeat(43) };
+  let startVerification!: () => void;
+  const verifying = new Promise<void>(resolve => { startVerification = resolve; });
+  let finishVerification!: () => void;
+  const checked = new Promise<void>(resolve => { finishVerification = resolve; });
+  const calls: string[] = [];
+  const transport: Pick<PluginClientContext, "rpc" | "subscribe"> = {
+    async rpc(contract) {
+      calls.push(contract.name);
+      startVerification();
+      await checked;
+      return contract.output.parse({ head: "abc123", changes: 2, staged: 1 });
+    },
+    subscribe() {
+      const release = async () => {};
+      return Object.assign(release, { release, ready: Promise.reject(new Error("Git operation is unavailable or access is denied")) });
+    },
+  };
+  const operation = new TrackedOperation(transport, session, "Stage", "worktree");
+  const detach = operation.subscribe(() => {});
+  let starts = 0;
+  try {
+    const result = operation.run(async () => { starts++; return ticket; }, null, { workspaceId: "ws", repositoryId: "repo" });
+    await verifying;
+    await assert.rejects(operation.run(async () => { starts++; return ticket; }), /already running/);
+    finishVerification();
+    await assert.rejects(result, /outcome is unknown.*HEAD abc123.*2 changed paths, 1 staged/);
+    assert.equal(starts, 1);
+    assert.deepEqual(calls, ["repository.refresh"]);
+    assert.equal(operation.snapshot().busy, false);
+  } finally { finishVerification(); detach(); operation.dispose(); }
+});

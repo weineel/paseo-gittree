@@ -1,23 +1,17 @@
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { useRpc, useSettings, useWorkspace } from "@getpaseo/plugin/client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSettings, useWorkspace } from "@getpaseo/plugin/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { preferences, workspacePreferencesSchema, type WorkspacePreferences } from "../shared/preferences.ts";
-import { scanWatch, type ScanState, type Repository } from "../shared/discovery.ts";
+import type { Repository } from "../shared/discovery.ts";
 import { chinese, english } from "./messages.ts";
-import { applyChangesRpc, previewChangesRpc, type ChangePreview } from "../shared/changes.ts";
-import { ChangeTree, type ChangeAction } from "./change-tree.tsx";
-import { groupChanges, type ChangeGroup } from "./tree-model.ts";
 import type { DiffRequest } from "./diff-panel.tsx";
-import { useTrackedJob } from "./use-job.ts";
 import { WorkflowControls } from "./workflow-controls.tsx";
 import { ConflictEditor, type ConflictRequest } from "./conflict-editor.tsx";
 import { ResolutionReviewPanel, type ResolutionRequest } from "./resolution-review.tsx";
-import { JobInteraction } from "./job-interaction.tsx";
 import { Icon, Modal as HostModal } from "@getpaseo/plugin/client/ui";
 import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
-import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { TitleInfo, TooltipHost, useTooltipDismiss } from "./tooltip.tsx";
 import { useRepositories } from "./use-repositories.ts";
 import { useLogSnapshot, useWorkspaceSession } from "./session-context.tsx";
@@ -72,6 +66,8 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const [collapseDirty, setCollapseDirty] = useState(false);
   const preferenceIntent = useRef(0);
   const preferenceSave = useRef("");
+  const inFlightPreference = useRef<{ revision: string; acknowledged: boolean } | null>(null);
+  const [settledPreference, setSettledPreference] = useState(0);
   const markGraphDirty = () => { preferenceIntent.current++; setGraphDirty(true); };
   const [openedHistories, setOpenedHistories] = useState<string[]>([]);
   const [conflictRequest, setConflictRequest] = useState<ConflictRequest | null>(null);
@@ -79,14 +75,35 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const [exclusionsDraft, setExclusionsDraft] = useState(prefs.exclusions.join("\n"));
   const exclusionsKey = JSON.stringify(prefs.exclusions);
   const exclusions = useMemo(() => [...prefs.exclusions], [exclusionsKey]);
-  const preferredRepository = useRef(prefs.graphRepositoryId ? { id: prefs.graphRepositoryId } : undefined);
-  const { state, available: scanAvailable, refresh, ready: repositoryReady } = useRepositories(workspaceId, exclusions, preferredRepository.current);
+  const preferred = useRef(prefs.selectedRepositories);
+  const { state, available: scanAvailable, refresh, ready: repositoryReady } = useRepositories(workspaceId, exclusions, undefined, true, { summary: true, preferred: preferred.current });
   const selected = prefs.selectionInitialized ? prefs.selectedRepositories : state?.repositories.map(repo => repo.id) ?? [];
+  const [menuDetails, setMenuDetails] = useState<string[]>([]);
+  const onMenuDetail = useCallback((id: string, enabled: boolean) => {
+    setMenuDetails(previous => enabled ? [...new Set([...previous, id])] : previous.filter(value => value !== id));
+  }, []);
+  const expandedIds = changesExpanded ? selected.filter(id => {
+    const tree = state?.repositories.find(item => item.id === id);
+    const term = search.toLocaleLowerCase();
+    return tree && (menuDetails.includes(id) || !collapsed.includes(JSON.stringify([id, "repository"]))) &&
+      (tree.path.toLocaleLowerCase().includes(term) || tree.status?.branch?.toLocaleLowerCase().includes(term));
+  }) : [];
+  const detail = useRepositories(workspaceId, exclusions, undefined, false, { details: expandedIds });
+  const retainedDetails = useRef(new Map<string, Repository>());
+  for (const tree of detail.state?.repositories ?? []) if (tree.ready && tree.status) retainedDetails.current.set(tree.id, tree);
+  for (const id of retainedDetails.current.keys()) {
+    if (!selected.includes(id) || state?.coverageComplete && !state.repositories.some(tree => tree.id === id)) retainedDetails.current.delete(id);
+  }
+  const cards = (state?.repositories ?? []).map(summary => {
+    const full = retainedDetails.current.get(summary.id);
+    if (!full?.status || !summary.ready) return summary;
+    return full.status.fingerprint === summary.status?.fingerprint ? full : { ...summary, status: summary.status && { ...summary.status, changes: full.status.changes } };
+  });
   useEffect(() => {
     if (state?.phase !== "watching") return;
     const eligible = state.repositories.filter(repository => selected.includes(repository.id));
     const desired = graphDirty ? historyRepositoryId : prefs.graphRepositoryId;
-    if (desired && !state.complete && !eligible.some(repository => repository.id === desired)) return;
+    if (desired && !(state.coverageComplete ?? state.complete) && !eligible.some(repository => repository.id === desired)) return;
     if (!eligible.some(repository => repository.id === desired)) setHistoryRepositoryId(eligible[0]?.id ?? null);
   }, [state, historyRepositoryId, graphDirty, prefs.graphRepositoryId, JSON.stringify(selected)]);
   useEffect(() => {
@@ -101,21 +118,31 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   useEffect(() => {
     if (!scanAvailable) { preferenceSave.current = ""; return; }
     if ((!graphDirty && !collapseDirty) || saving) return;
+    const writing = inFlightPreference.current;
+    if (writing) {
+      // A newer click may select the value from BEFORE the outstanding write.
+      // Only compare it with the settings stream once that write has arrived.
+      if (!writing.acknowledged || writing.revision === preferencesRevision) return;
+      inFlightPreference.current = null;
+    }
     const next = { ...prefs, ...(graphDirty ? { graphRepositoryId: historyRepositoryId, graphExpanded } : {}), ...(collapseDirty ? { collapsed } : {}) };
     if (JSON.stringify(next) === JSON.stringify(prefs)) { setGraphDirty(false); setCollapseDirty(false); return; }
     const intent = preferenceIntent.current;
     const attempt = `${intent}:${preferencesRevision}`;
     if (preferenceSave.current === attempt) return;
     preferenceSave.current = attempt;
+    const pending = { revision: preferencesRevision, acknowledged: false };
+    inFlightPreference.current = pending;
     void savePreferences(next).then(saved => {
-      if (saved && preferenceIntent.current === intent) { setGraphDirty(false); setCollapseDirty(false); }
-    });
-  }, [saving, scanAvailable, historyRepositoryId, graphExpanded, graphDirty, collapsed, collapseDirty, preferencesRevision, prefs.graphRepositoryId, prefs.graphExpanded]);
+      if (saved) pending.acknowledged = true;
+      else inFlightPreference.current = null;
+    }).finally(() => setSettledPreference(value => value + 1));
+  }, [saving, settledPreference, scanAvailable, historyRepositoryId, graphExpanded, graphDirty, collapsed, collapseDirty, preferencesRevision, prefs.graphRepositoryId, prefs.graphExpanded, JSON.stringify(prefs.collapsed)]);
   useEffect(() => {
-    if (state?.phase === "watching" && !prefs.selectionInitialized && !saving) {
+    if (state?.phase === "watching" && (state.coverageComplete ?? state.complete) && !prefs.selectionInitialized && !saving) {
       void savePreferences({ ...prefs, selectionInitialized: true, selectedRepositories: state.repositories.map(repo => repo.id) });
     }
-  }, [state?.phase, prefs.selectionInitialized, saving]);
+  }, [state?.phase, state?.coverageComplete, state?.complete, prefs.selectionInitialized, saving]);
   const repositories = state?.repositories.filter(repo => repo.path.toLocaleLowerCase().includes(search.toLocaleLowerCase()) || repo.status?.branch?.toLocaleLowerCase().includes(search.toLocaleLowerCase())) ?? [];
   const button = { paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 6 };
   const text = { color: colors.foreground };
@@ -134,7 +161,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const showDiff = (request: DiffRequest) => { if (!onOpenDiff(request)) session.record({ source: "Diff", title: language === "zh-CN" ? "差异视图中有操作正在运行，请等待完成后切换文件。" : "An operation is running in the diff view. Wait for it to finish before changing files.", level: "warning" }); };
   const openHistory = (id: string) => { dismissTooltip?.(); setHistoryRepositoryId(id); setShowGraph(true); markGraphDirty(); };
   const histories = (state?.repositories ?? []).filter(repository => openedHistories.includes(repository.id));
-  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} modal={false} active={historyRepositoryId === repository.id} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
+  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} modal={false} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
   const toolbar = (<View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 36, paddingHorizontal: 10, borderBottomWidth: 1, borderColor: colors.border }}>
       <Text style={{ ...text, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, flex: 1 }}>{language === "zh-CN" ? "源代码管理" : "SOURCE CONTROL"}</Text>
       <ScmIconButton colors={colors} touch={touch} icon="ListTree" label={t.tree} active={prefs.view === "tree"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "tree" })} />
@@ -155,17 +182,17 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
               <Icon name={selected.includes(repository.id) ? "SquareCheck" : "Square"} size={15} color={selected.includes(repository.id) ? colors.accent : colors.foregroundMuted} />
               <Text numberOfLines={1} style={{ ...text, fontSize: 12, flex: 1 }}>{nameOf(repository)}</Text>
               <Text numberOfLines={1} style={{ ...muted, fontSize: 11, maxWidth: 150 }}>{repository.status?.branch ?? (repository.status?.head ? t.detached : t.unborn)}</Text>
-              <ScmCount colors={colors} count={repository.status?.changes.length ?? "…"} />
+              <ScmCount colors={colors} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} />
             </Pressable>)}
           </View> : null}</ScrollView>;
   const changesContent = <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled" onScroll={() => dismissTooltip?.()} scrollEventThrottle={32}>{showFilter ? <View style={{ padding: 8 }}><TextInput accessibilityLabel={language === "zh-CN" ? "搜索变更" : "Search changes"} placeholder={language === "zh-CN" ? "搜索变更" : "Search changes"} placeholderTextColor={colors.foregroundMuted} value={fileSearch} onChangeText={setFileSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} /></View> : null}
 
         <View testID="gittree-changes">
-          {(state?.repositories ?? []).map(repository => <View key={repository.id} testID={`gittree-repository-${repository.id}`} style={{ display: selected.includes(repository.id) && repositories.some(item => item.id === repository.id) ? "flex" : "none", borderBottomWidth: 1, borderColor: colors.border }}>
-            <WorkflowControls workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} collapsed={collapsed.includes(JSON.stringify([repository.id, "repository"]))} onSelectGraph={() => openHistory(repository.id)} onOpenConflict={path => setConflictRequest({ workspaceId, repositoryId: repository.id, path })}
+          {cards.map(repository => <View key={repository.id} testID={`gittree-repository-${repository.id}`} style={{ display: selected.includes(repository.id) && repositories.some(item => item.id === repository.id) ? "flex" : "none", borderBottomWidth: 1, borderColor: colors.border }}>
+            <WorkflowControls visible={changesExpanded && selected.includes(repository.id) && repositories.some(tree => tree.id === repository.id)} onDetail={onMenuDetail} workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} collapsed={collapsed.includes(JSON.stringify([repository.id, "repository"]))} onSelectGraph={() => openHistory(repository.id)} onOpenConflict={path => setConflictRequest({ workspaceId, repositoryId: repository.id, path })}
               renderHeader={toolbar => <View testID={`gittree-repository-header-${repository.id}`} style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 4, backgroundColor: historyRepositoryId === repository.id ? colors.surface2 : colors.surface1 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "折叠或展开仓库" : "Collapse or expand repository"}: ${repository.path}`} aria-expanded={!collapsed.includes(JSON.stringify([repository.id, "repository"]))} aria-busy={saving || collapseDirty || graphDirty} onPress={() => { openHistory(repository.id); toggleCollapse(JSON.stringify([repository.id, "repository"])); }} style={{ width: touch ? 44 : 24, minHeight: rowHeight, alignItems: "center", justifyContent: "center" }}><Icon name={collapsed.includes(JSON.stringify([repository.id, "repository"])) ? "ChevronRight" : "ChevronDown"} size={13} color={colors.foregroundMuted} /></Pressable>
-                <TitleInfo language={language} text={`${repository.path}${repository.source === "parent" ? `\n${t.parent}` : ""}${repository.kind === "worktree" ? `\n${t.worktree}` : repository.kind === "submodule" ? `\n${t.submodule}` : ""}`}>{events => <Pressable {...events} accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "打开历史" : "Open history"}: ${repository.path}`} onPress={() => openHistory(repository.id)} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...text, fontSize: 13, fontWeight: "600", flex: 1 }}>{nameOf(repository)}</Text><ScmCount count={repository.status?.changes.length ?? "…"} colors={colors} /></Pressable>}</TitleInfo>
+                <TitleInfo language={language} text={`${repository.path}${repository.source === "parent" ? `\n${t.parent}` : ""}${repository.kind === "worktree" ? `\n${t.worktree}` : repository.kind === "submodule" ? `\n${t.submodule}` : ""}`}>{events => <Pressable {...events} accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "打开历史" : "Open history"}: ${repository.path}`} onPress={() => openHistory(repository.id)} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...text, fontSize: 13, fontWeight: "600", flex: 1 }}>{nameOf(repository)}</Text><ScmCount count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} colors={colors} /></Pressable>}</TitleInfo>
                 {toolbar}
               </View>}>
               <RepositoryChanges workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} preferences={prefs} collapsed={collapsed} search={fileSearch} onToggleCollapse={toggleCollapse} onOpenDiff={showDiff} onOpenConflict={(paths, directory) => { if (paths.length === 1 && !directory) setConflictRequest({ workspaceId, repositoryId: repository.id, path: paths[0] }); else setResolutionRequest({ workspaceId, repositoryId: repository.id, paths, directoryScope: directory }); }} />

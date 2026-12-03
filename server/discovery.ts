@@ -10,6 +10,7 @@ export interface Repository {
   path: string;
   gitDirectory: string;
   commonDirectory: string;
+  superproject?: string;
   source: "workspace" | "descendant" | "parent";
   kind: "repository" | "worktree" | "submodule";
 }
@@ -54,7 +55,7 @@ export interface DiscoveryOptions {
   onlyTargets?: boolean;
   /** Discover only these descendants, retaining the original workspace scope. */
   subtrees?: readonly string[];
-  onDirectory?: (path: string) => void;
+  onDirectory?: (path: string, mtimeMs: number) => void;
 }
 
 const filesystem: DiscoveryFileSystem = {
@@ -163,6 +164,7 @@ export async function discoverRepositories(root: string, options: DiscoveryOptio
         path,
         gitDirectory,
         commonDirectory,
+        ...(superproject ? { superproject: await fs.realpath(superproject) } : {}),
         source,
         kind: gitDirectory !== commonDirectory ? "worktree" : superproject ? "submodule" : "repository",
       });
@@ -290,7 +292,7 @@ export async function discoverRepositories(root: string, options: DiscoveryOptio
         entries = await fs.readDirectory(path);
         check();
         state.scannedDirectories++;
-        options.onDirectory?.(path);
+        options.onDirectory?.(path, current.mtimeMs);
       } catch (error) {
         if (error instanceof ScanCancelled) throw error;
         addIssue({ path, kind: "unreadable", message: message(error) });

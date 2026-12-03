@@ -1,3 +1,4 @@
+import { refreshTrace, tracingRefresh } from "./refresh-trace.ts";
 import { spawn, type ChildProcess } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
@@ -291,6 +292,12 @@ export class GitProcess {
         return;
       }
       this.activeProcesses++;
+      if (tracingRefresh) {
+        const start = performance.now();
+        const command = args.find(arg => /^[a-z]+(?:-[a-z]+)*$/.test(arg)) ?? "";
+        const name = /^(?:status|rev-parse|diff|for-each-ref|config|add|reset|restore|log|ls-files|ls-tree|show|commit|fetch|push|pull)$/.test(command) ? command : "other";
+        child.once("close", code => refreshTrace("git", { name, ms: performance.now() - start, code: code ?? -1 }));
+      }
       const stdout: Buffer[] = [];
       const stderr: Buffer[] = [];
       let totalBytes = 0;

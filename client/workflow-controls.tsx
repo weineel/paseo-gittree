@@ -12,6 +12,7 @@ import { useTrackedJob } from "./use-job.ts";
 import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
 import { ScmIconButton } from "./scm-controls.tsx";
 import { ActionMenu } from "./action-menu.tsx";
+import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { useWorkflowCatalog } from "./use-workflow-catalog.ts";
 import { useSessionState } from "./session-context.tsx";
 import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
@@ -28,6 +29,8 @@ export interface WorkflowControlsProps {
   onSelectGraph?(): void;
   renderHeader?(toolbar: ReactNode): ReactNode;
   collapsed?: boolean;
+  visible?: boolean;
+  onDetail?(id: string, enabled: boolean): void;
   children?: ReactNode;
 }
 
@@ -35,8 +38,9 @@ type ReviewedOperation = WorkflowPreview & { previewId: string };
 type Section = "menu" | "commit" | "branches" | "stash" | "integration" | "remotes";
 const hasStaged = (change: Change) => change.kind !== "conflict" && change.kind !== "untracked" && ![".", "?", " "].includes(change.indexStatus);
 
-export function WorkflowControls({ workspaceId, repository, colors, language, touch = false, available = true, onOpenConflict, onSelectGraph, renderHeader, collapsed = false, children }: WorkflowControlsProps) {
+export function WorkflowControls({ workspaceId, repository, colors, language, touch = false, available = true, onOpenConflict, onSelectGraph, renderHeader, collapsed = false, visible = true, onDetail, children }: WorkflowControlsProps) {
   const t = language === "zh-CN" ? workflowChinese : workflowEnglish;
+  const refreshRepo = useRpc(refreshRepositoryRpc);
   const preview = useRpc(workflowPreviewRpc);
   const runWorkflow = useRpc(workflowRunRpc);
   const job = useTrackedJob(`workflow:${repository.id}`, "Git workflow", repository.path);
@@ -67,7 +71,13 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const mounted = useRef(true);
   const readyCatalog = useRef<WorkflowCatalog | null>(null);
   const busy = preparing || job.busy;
-  const catalogQuery = useWorkflowCatalog(workspaceId, repository, available, section !== null || review !== null || result !== null || retryRemote !== null || !!repository.status?.operation || !!message.trim() || job.busy);
+  const menuActive = section !== null || review !== null;
+  useEffect(() => {
+    if (!visible || !collapsed || !menuActive || !onDetail) return;
+    onDetail(repository.id, true);
+    return () => onDetail(repository.id, false);
+  }, [visible, collapsed, menuActive, onDetail, repository.id]);
+  const catalogQuery = useWorkflowCatalog(workspaceId, repository, available, visible && (menuActive || job.busy || !collapsed && (result !== null || retryRemote !== null || !!repository.status?.operation || !!message.trim())));
   const { catalog, loading, error: catalogError, ready } = catalogQuery;
   readyCatalog.current = ready ? catalog : null;
   const input = { workspaceId, repositoryId: repository.id };
@@ -108,7 +118,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const execute = async (plan: ReviewedOperation, confirmed: boolean) => {
     setSection(null); setReview(null); setError(null); setResult(null); setActiveAction(plan.action.kind);
     try {
-      const completed = await job.run(() => runWorkflow({ ...input, previewId: plan.previewId, confirmed }), plan);
+      const completed = await job.run(() => runWorkflow({ ...input, previewId: plan.previewId, confirmed }), plan, { ...input, previewId: plan.previewId });
       if (!mounted.current) return;
       if (completed.result?.type !== "workflow") throw new Error(completed.error ?? "Git operation ended without a workflow result. Refresh to inspect the repository.");
       const value = completed.result.result;
@@ -208,7 +218,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     {button(t.actions.abort, () => void prepare({ kind: "abort", operation }, true))}
   </View> : null;
 
-  const refresh = () => { void catalogQuery.refresh().catch(() => {}); };
+  const refresh = () => { void refreshRepo(input).catch(reason => setReadError(String(reason instanceof Error ? reason.message : reason))); };
   const sync = () => { void catalogQuery.load().then(value => value.upstream ? void prepare({ kind: "sync" }) : setSection("remotes")).catch(reason => setError(String(reason instanceof Error ? reason.message : reason))); };
   const toolbar = <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: height, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></Pressable>

@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { loadFixture, repositoryId } from "./fixture.ts";
+import { fileId, git, loadFixture, repositoryId } from "./fixture.ts";
 import { openRealGitTree, waitForLayout } from "./host-helpers.ts";
+import { observeRefreshTraffic } from "./refresh-timing.ts";
 
 test("resizable boundaries highlight and keep the resize cursor during a drag", async ({ page }) => {
   const fixture = loadFixture();
@@ -64,7 +65,10 @@ test("repository and change subgroups do not briefly reverse their expanded stat
 
 test("opening and closing groups preserves the change viewport without intermediate layout jumps", async ({ page }) => {
   const fixture = loadFixture();
-  const bulk = join(fixture.repositories.alpha.path, "group-stability");
+  const { alpha, beta } = fixture.repositories;
+  const bulk = join(alpha.path, "group-stability");
+  const outside = join(alpha.path, alpha.outside);
+  const original = await readFile(outside);
   await mkdir(bulk, { recursive: true });
   try {
     await Promise.all(Array.from({ length: 45 }, (_, index) => writeFile(join(bulk, `file-${String(index).padStart(2, "0")}.txt`), "group stability\n")));
@@ -72,12 +76,23 @@ test("opening and closing groups preserves the change viewport without intermedi
     await waitForLayout(page, true);
     const section = panel.getByTestId("gittree-section-changes");
     await expect(section.getByRole("button", { name: /group-stability\/file-44.txt/ }).first()).toBeAttached();
+    const draft = panel.getByTestId(`gittree-repository-${repositoryId(beta)}`).getByRole("textbox", { name: "Commit message", exact: true });
+    await draft.fill("Keep my draft while alpha is saved");
     const beforeScroll = await section.evaluate(element => {
       const scroll = Array.from(element.querySelectorAll<HTMLElement>("div")).find(node => /auto|scroll/.test(getComputedStyle(node).overflowY))!;
       scroll.scrollTop = 240;
       return scroll.scrollTop;
     });
     expect(beforeScroll).toBeGreaterThan(100);
+    const outsideRow = section.getByTestId(fileId(alpha, "worktree", alpha.outside));
+    await expect(outsideRow).toBeAttached();
+    const replacement = join(bulk, "atomic-save.tmp");
+    await writeFile(replacement, await git(fixture, alpha, "show", `:${alpha.outside}`));
+    await rename(replacement, outside);
+    await expect(outsideRow).toHaveCount(0);
+    await expect(draft).toHaveValue("Keep my draft while alpha is saved");
+    const scrollTop = () => section.evaluate(element => Array.from(element.querySelectorAll<HTMLElement>("div")).find(node => /auto|scroll/.test(getComputedStyle(node).overflowY))!.scrollTop);
+    await expect.poll(scrollTop).toBe(beforeScroll);
     const toggle = panel.getByRole("button", { name: "Repository changes", exact: true });
     const frames = panel.evaluate(async element => {
       const read = () => Array.from(element.querySelectorAll('[data-testid^="gittree-section-"]')).map(node => {
@@ -98,8 +113,9 @@ test("opening and closing groups preserves the change viewport without intermedi
     expect(states, "a direct collapse may only paint its original and final layout").toHaveLength(2);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect.poll(() => section.evaluate(element => Array.from(element.querySelectorAll<HTMLElement>("div")).find(node => /auto|scroll/.test(getComputedStyle(node).overflowY))!.scrollTop)).toBe(beforeScroll);
+    await expect.poll(scrollTop).toBe(beforeScroll);
   } finally {
+    await writeFile(outside, original);
     await rm(bulk, { recursive: true, force: true });
   }
 });
@@ -133,17 +149,35 @@ test("reopening Graph paints its existing commits immediately", async ({ page })
 });
 
 test("a folded wide Graph only occupies its title and restores its expanded height", async ({ page }) => {
-  const panel = await openRealGitTree(page, loadFixture());
+  const fixture = loadFixture();
+  const target = fixture.repositories.alpha;
+  const traffic = observeRefreshTraffic(page);
+  const panel = await openRealGitTree(page, fixture);
   await waitForLayout(page, true);
   const graph = panel.getByTestId("gittree-section-graph");
   const toggle = panel.getByTestId("gittree-graph-toggle");
+  await panel.getByRole("button", { name: `Open history: ${target.path}`, exact: true }).click();
+  const checks = () => traffic.filter(event => event.type === "plugin.rpc.invoke.request" && event.method.startsWith("history."));
+  await expect.poll(() => checks().length).toBeGreaterThan(0);
   const before = (await graph.boundingBox())!.height;
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo((await toggle.boundingBox())!.height, 0);
   await expect(panel.getByTestId("gittree-resize-graph")).not.toHaveCSS("cursor", "ns-resize");
-  await toggle.click();
-  await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo(before, 0);
+  const start = traffic.length;
+  const previous = checks().length;
+  await git(fixture, target, "branch", "folded-graph-probe", "HEAD");
+  try {
+    await expect.poll(() => traffic.slice(start).some(event => event.repositoryIds?.includes(repositoryId(target)))).toBe(true);
+    // Allow the visible Graph's 150 ms refs-check debounce to elapse while folded.
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)));
+    expect(checks().length).toBe(previous);
+    await toggle.click();
+    await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo(before, 0);
+    await expect.poll(() => checks().length).toBeGreaterThan(previous);
+  } finally {
+    await git(fixture, target, "branch", "-d", "folded-graph-probe");
+  }
 });
 
 test("compact mouse resizing keeps theme contrast and releases its overlay when focus is lost", async ({ page }) => {

@@ -84,10 +84,11 @@ test("diff change navigation follows reading, modes, refresh and removed blocks 
   await page.setViewportSize({ width: 600, height: 900 });
   await expect(changed(900)).toBeVisible();
   for (const button of await hunk(1).getByRole("button").all()) {
-    const bounds = await button.boundingBox();
-    expect(bounds).not.toBeNull();
-    expect(bounds!.x).toBeGreaterThanOrEqual(0);
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(600);
+    // The host sidebar animates to its compact layout after the viewport changes.
+    await expect.poll(async () => {
+      const bounds = await button.boundingBox();
+      return !!bounds && bounds.x >= 0 && bounds.x + bounds.width <= 600;
+    }).toBe(true);
   }
   await diff.screenshot({ path: join(fixture.output, "diff-change-navigation-narrow.png"), animations: "disabled" });
   await hunk(1).getByRole("button", { name: "Stage hunk", exact: true }).click();

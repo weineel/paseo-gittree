@@ -1,0 +1,200 @@
+{
+  "fingerprint": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+  "host": "Desktop",
+  "stage": {
+    "n": 100,
+    "p50": 29.5,
+    "p95": 31.2,
+    "max": 33.7
+  },
+  "save": {
+    "n": 100,
+    "p50": 223.58,
+    "p95": 313.32,
+    "max": 379.69
+  },
+  "failures": 0,
+  "timeouts": 0,
+  "readyMs": 10027,
+  "foreground": {
+    "focused": true,
+    "visibility": "visible",
+    "width": 1200,
+    "height": 800,
+    "backgroundTransitions": "0"
+  },
+  "startup": {
+    "workspaceEvents": 86,
+    "workflowCatalogReads": 0
+  },
+  "feedback": {
+    "pending-icon": 100
+  },
+  "slowestSave": [
+    {
+      "kind": "save",
+      "index": 26,
+      "time": 1796292833335,
+      "ms": 379.6879999999983,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 114,
+      "queueMs": 0.01,
+      "readToPublishMs": 232,
+      "longestGitStatusMs": 125.08,
+      "publishToWireMs": 8,
+      "wireToReportedPaintMs": 25.69,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 60,
+      "time": 1796292841480,
+      "ms": 365.3820410000044,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 155,
+      "queueMs": 0.01,
+      "readToPublishMs": 182,
+      "longestGitStatusMs": 126.63,
+      "publishToWireMs": 6,
+      "wireToReportedPaintMs": 22.38,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 19,
+      "time": 1796292831349,
+      "ms": 346.55349999999817,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 117,
+      "queueMs": 0.01,
+      "readToPublishMs": 192,
+      "longestGitStatusMs": 63.12,
+      "publishToWireMs": 22,
+      "wireToReportedPaintMs": 15.55,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 5,
+      "time": 1796292827667,
+      "ms": 326.619999999999,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 150,
+      "queueMs": 0.01,
+      "readToPublishMs": 137,
+      "longestGitStatusMs": 45.89,
+      "publishToWireMs": 7,
+      "wireToReportedPaintMs": 32.62,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 11,
+      "time": 1796292829248,
+      "ms": 314.6397500000021,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 125,
+      "queueMs": 0.01,
+      "readToPublishMs": 131,
+      "longestGitStatusMs": 52.29,
+      "publishToWireMs": 11,
+      "wireToReportedPaintMs": 47.64,
+      "frames": 2
+    }
+  ],
+  "saveComponents": {
+    "writeToReadMs": {
+      "n": 100,
+      "p50": 113,
+      "p95": 127,
+      "max": 155
+    },
+    "queueMs": {
+      "n": 100,
+      "p50": 0.01,
+      "p95": 0.03,
+      "max": 0.18
+    },
+    "readToPublishMs": {
+      "n": 100,
+      "p50": 74,
+      "p95": 161,
+      "max": 232
+    },
+    "longestGitStatusMs": {
+      "n": 100,
+      "p50": 31.09,
+      "p95": 91.27,
+      "max": 126.63
+    },
+    "publishToWireMs": {
+      "n": 100,
+      "p50": 8,
+      "p95": 22,
+      "max": 35
+    },
+    "wireToReportedPaintMs": {
+      "n": 100,
+      "p50": 22.44,
+      "p95": 33.61,
+      "max": 47.64
+    }
+  },
+  "rpcMs": {
+    "settings.preferences.read": {
+      "n": 2,
+      "p50": 5,
+      "p95": 32,
+      "max": 32
+    },
+    "workspace.watch": {
+      "n": 5,
+      "p50": 23,
+      "p95": 170,
+      "max": 170
+    },
+    "settings.preferences.write": {
+      "n": 1,
+      "p50": 13,
+      "p95": 13,
+      "max": 13
+    },
+    "changes.preview": {
+      "n": 100,
+      "p50": 144,
+      "p95": 312,
+      "max": 621
+    },
+    "changes.apply": {
+      "n": 100,
+      "p50": 15,
+      "p95": 47,
+      "max": 83
+    },
+    "jobs.watch": {
+      "n": 100,
+      "p50": 2,
+      "p95": 5,
+      "max": 29
+    }
+  },
+  "rawEvents": {
+    "wire": 1608,
+    "daemon": 5843
+  },
+  "verifiedSource": {
+    "before": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "sourceAfter": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "candidateAfter": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "unchanged": true
+  },
+  "cleaned": {
+    "daemonStopped": true,
+    "appStopped": true
+  }
+}

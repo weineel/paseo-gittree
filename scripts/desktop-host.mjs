@@ -95,13 +95,19 @@ async function main() {
     setup.cleanInstallation = { status: installed.status, before: await fingerprint(candidate, files), nodeModules: false, daemonVersion: status.daemonVersion };
     await writeFile(setupPath, JSON.stringify(setup, null, 2), { mode: 0o600 });
     const inspectMain = process.env.GITTREE_DESKTOP_MAIN_INSPECTOR === "1";
-    desktop = spawn(app, [`--remote-debugging-port=${cdpPort}`, ...(inspectMain ? [`--inspect=127.0.0.1:${inspectorPort}`] : [])], { env: { ...environment, PASEO_ELECTRON_USER_DATA_DIR: profile }, stdio: "ignore", detached: true }); desktop.unref();
-    const appUntil = Date.now() + 45_000; let pageReady = false;
+    desktop = spawn(app, [`--remote-debugging-port=${cdpPort}`, ...(inspectMain ? [`--inspect=127.0.0.1:${inspectorPort}`] : [])], { env: { ...environment, PASEO_ELECTRON_USER_DATA_DIR: profile }, stdio: ["ignore", "ignore", "pipe"], detached: true }); desktop.unref();
+    let launchDiagnostic = "";
+    desktop.stderr.on("data", chunk => { launchDiagnostic = (launchDiagnostic + chunk).slice(-8192); });
+    const appUntil = Date.now() + 90_000; let pageReady = false;
     while (Date.now() < appUntil) {
+      if (desktop.exitCode !== null || desktop.signalCode !== null) break;
       try { const response = await fetch(`${cdp}/json/list`); const targets = await response.json(); if (Array.isArray(targets) && targets.some(target => target.type === "page" && String(target.url).startsWith("paseo://app"))) { pageReady = true; break; } } catch {}
       await pause(200);
     }
-    if (!pageReady) throw new Error("The dedicated native Desktop page did not become ready.");
+    if (!pageReady) {
+      await writeFile(join(root, "desktop-launch.log"), launchDiagnostic, { mode: 0o600 });
+      throw new Error(`The dedicated native Desktop page did not become ready (exit=${desktop.exitCode}, signal=${desktop.signalCode}). See the private desktop-launch.log.`);
+    }
     console.log(`Clean native Desktop scope: ${root}`);
     tests = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "--experimental-transform-types", join(repositoryRoot, "scripts/desktop-acceptance.ts")], { cwd: repositoryRoot, stdio: "inherit", env: { ...process.env, PLAYWRIGHT_NO_COPY_PROMPT: "1", GITTREE_DESKTOP_SOURCE_ROOT: candidate, GITTREE_DESKTOP_EXPECTED_FINGERPRINT: expected, GITTREE_DESKTOP_HOME: home, GITTREE_DESKTOP_PROFILE: profile, GITTREE_DESKTOP_LISTEN: listen, GITTREE_DESKTOP_CDP: cdp, GITTREE_DESKTOP_INSPECTOR: inspectMain ? inspector : "", GITTREE_DESKTOP_RUN_ROOT: runRoot, GITTREE_DESKTOP_SETUP: setupPath } });
     const [code] = await once(tests, "exit");

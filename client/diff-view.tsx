@@ -38,7 +38,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   useEffect(() => { setError(null); setReadError(null); setReview(null); }, [pending]);
   useDiagnostic(readError, "Diff file result", request?.repositoryPath ?? request?.repositoryId);
   const exclusions = settings.status === "ready" ? settings.values.workspaces[workspaceId]?.exclusions ?? [] : [];
-  const { state: scan, ready } = useRepositories(workspaceId, exclusions, request ? { id: request.repositoryId, path: request.repositoryPath } : undefined, false);
+  const { state: scan, ready } = useRepositories(workspaceId, exclusions, request ? { id: request.repositoryId, path: request.repositoryPath, file: request.path, group: request.group } : undefined, false, { summary: true });
   const repository = scan?.repositories.find(repository => repository.id === request?.repositoryId);
   const available = !!repository && ready(repository);
   const busy = job.busy || selectionBusy || preparing;
@@ -51,7 +51,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
     if (!request || !available || job.busy) return;
     setReview(null); setError(null);
     try {
-      const result = await job.run(() => apply({ workspaceId, repositoryId: request.repositoryId, previewId: plan.previewId }));
+      const result = await job.run(() => apply({ workspaceId, repositoryId: request.repositoryId, previewId: plan.previewId }), null, { workspaceId, repositoryId: request.repositoryId, previewId: plan.previewId });
       if (result.result?.type !== "changes") throw new Error(result.error ?? "The operation did not return its actual file result.");
       setRevision(value => value + 1);
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
@@ -61,7 +61,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
     <Text selectable style={{ color: colors.foregroundMuted, paddingHorizontal: 10, paddingTop: 8, fontSize: 12 }}>{scan?.repositories.find(repository => repository.id === request.repositoryId)?.path ?? request.repositoryPath ?? ""}</Text>
     <LogNotice error={error} colors={colors} language={language} />
     <JobInteraction job={job} colors={colors} language={language} compact touch={touch} />
-    <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} language={language} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={revision + requests.revision(host.id, workspaceId)} onBusyChange={setSelectionBusy} onClose={onBack}
+    <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} language={language} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={JSON.stringify([revision, requests.revision(host.id, workspaceId), scan?.diffVersion])} onBusyChange={setSelectionBusy} onClose={onBack}
       onFileAction={async (action, paths, expectedDiff) => {
         if (busy || !available) return;
         setPreparing(true); setError(null); setReadError(null);

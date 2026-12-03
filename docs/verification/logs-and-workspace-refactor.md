@@ -1,5 +1,7 @@
 # 日志、可调分组与工作区读取重构验收
 
+本页记录首次共享工作区重构的冻结版本。后续的逐仓增量推送、逐文件反馈、任务恢复、真实 Web 与原生 Desktop 计时单独登记在[多仓库刷新专项验收](workspace-refresh.md)。
+
 2026-12-03。对应[已确认需求](../design/log-group-and-commit-spacing.md)、[刷新设计](../design/source-control-refresh.md)与[架构决定](../adr/0002-workspace-session-and-layout.md)。本轮只修改当前 checkout，未提交、推送或更新日常 daemon。
 
 ## 实现

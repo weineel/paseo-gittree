@@ -1,0 +1,212 @@
+{
+  "fingerprint": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+  "host": "Web",
+  "stage": {
+    "n": 100,
+    "p50": 31.2,
+    "p95": 32.6,
+    "max": 33.2
+  },
+  "save": {
+    "n": 100,
+    "p50": 166.37,
+    "p95": 181.99,
+    "max": 183.88
+  },
+  "failures": 0,
+  "timeouts": 0,
+  "readyMs": 2503,
+  "foreground": {
+    "focused": true,
+    "visibility": "visible",
+    "width": 1440,
+    "height": 1100,
+    "backgroundTransitions": "0"
+  },
+  "startup": {
+    "workspaceEvents": 41,
+    "workflowCatalogReads": 0
+  },
+  "feedback": {
+    "pending-icon": 100
+  },
+  "slowestSave": [
+    {
+      "kind": "save",
+      "index": 97,
+      "time": 1796292678744,
+      "ms": 183.8825829999987,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 113,
+      "queueMs": 0.01,
+      "readToPublishMs": 31,
+      "longestGitStatusMs": 9.68,
+      "publishToWireMs": 7,
+      "wireToReportedPaintMs": 32.88,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 26,
+      "time": 1796292666828,
+      "ms": 183.39870799999971,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 114,
+      "queueMs": 0.0,
+      "readToPublishMs": 30,
+      "longestGitStatusMs": 15.23,
+      "publishToWireMs": 7,
+      "wireToReportedPaintMs": 32.4,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 34,
+      "time": 1796292668177,
+      "ms": 183.3194999999996,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 115,
+      "queueMs": 0.0,
+      "readToPublishMs": 29,
+      "longestGitStatusMs": 14.16,
+      "publishToWireMs": 7,
+      "wireToReportedPaintMs": 32.32,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 50,
+      "time": 1796292670861,
+      "ms": 183.308500000001,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 114,
+      "queueMs": 0.01,
+      "readToPublishMs": 31,
+      "longestGitStatusMs": 9.92,
+      "publishToWireMs": 7,
+      "wireToReportedPaintMs": 31.31,
+      "frames": 2
+    },
+    {
+      "kind": "save",
+      "index": 84,
+      "time": 1796292676544,
+      "ms": 183.15387499999997,
+      "ok": true,
+      "aligned": true,
+      "writeToReadMs": 112,
+      "queueMs": 0.01,
+      "readToPublishMs": 32,
+      "longestGitStatusMs": 10.47,
+      "publishToWireMs": 7,
+      "wireToReportedPaintMs": 32.15,
+      "frames": 2
+    }
+  ],
+  "saveComponents": {
+    "writeToReadMs": {
+      "n": 100,
+      "p50": 113,
+      "p95": 115,
+      "max": 133
+    },
+    "queueMs": {
+      "n": 100,
+      "p50": 0.01,
+      "p95": 0.01,
+      "max": 0.02
+    },
+    "readToPublishMs": {
+      "n": 100,
+      "p50": 28,
+      "p95": 32,
+      "max": 35
+    },
+    "longestGitStatusMs": {
+      "n": 100,
+      "p50": 12.2,
+      "p95": 16.12,
+      "max": 17.95
+    },
+    "publishToWireMs": {
+      "n": 100,
+      "p50": 1,
+      "p95": 7,
+      "max": 8
+    },
+    "wireToReportedPaintMs": {
+      "n": 100,
+      "p50": 22.32,
+      "p95": 31.31,
+      "max": 33.83
+    }
+  },
+  "rpcMs": {
+    "settings.preferences.read": {
+      "n": 2,
+      "p50": 2,
+      "p95": 17,
+      "max": 17
+    },
+    "workspace.watch": {
+      "n": 5,
+      "p50": 13,
+      "p95": 26,
+      "max": 26
+    },
+    "settings.preferences.write": {
+      "n": 1,
+      "p50": 17,
+      "p95": 17,
+      "max": 17
+    },
+    "history.open": {
+      "n": 1,
+      "p50": 171,
+      "p95": 171,
+      "max": 171
+    },
+    "history.check": {
+      "n": 2,
+      "p50": 69,
+      "p95": 71,
+      "max": 71
+    },
+    "changes.preview": {
+      "n": 100,
+      "p50": 129,
+      "p95": 157,
+      "max": 1011
+    },
+    "changes.apply": {
+      "n": 100,
+      "p50": 12,
+      "p95": 18,
+      "max": 90
+    },
+    "jobs.watch": {
+      "n": 100,
+      "p50": 1,
+      "p95": 8,
+      "max": 43
+    }
+  },
+  "rawEvents": {
+    "wire": 1567,
+    "daemon": 5852
+  },
+  "verifiedSource": {
+    "before": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "after": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "unchanged": true
+  },
+  "cleaned": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  }
+}

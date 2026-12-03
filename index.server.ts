@@ -1,6 +1,6 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { preferences } from "./shared/preferences.ts";
-import { workspaceContextRpc } from "./shared/rpc.ts";
+import { refreshRepositoryRpc, workspaceContextRpc } from "./shared/rpc.ts";
 import { workspaceDirectory, realDirectory } from "./server/workspace.ts";
 import { runGit } from "./server/git-process.ts";
 import { scanWatch } from "./shared/discovery.ts";
@@ -29,6 +29,10 @@ export default function contribute(server: PluginServerContext) {
     const directory = await workspaceDirectory(paseo, workspaceId);
     const git = await runGit(directory, ["--version"]);
     return { workspaceId, directory, realDirectory: await realDirectory(directory), gitVersion: git.stdout.toString("utf8").trim() };
+  });
+  server.handle(refreshRepositoryRpc, async (input, { paseo }) => {
+    const root = await realDirectory(await workspaceDirectory(paseo, input.workspaceId));
+    return repositories.refresh(input.workspaceId, root, input.repositoryId);
   });
   server.handle(scanWatch, async (input, { paseo, push, signal }) => {
     const directory = await workspaceDirectory(paseo, input.workspaceId);

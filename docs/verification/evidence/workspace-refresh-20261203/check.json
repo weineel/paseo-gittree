@@ -1,0 +1,19 @@
+{
+  "fingerprint": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+  "head": "d448e8c9484a65a543c6810f13a66d4d4bd4d6f5",
+  "runtimeFileCount": 74,
+  "command": "npm run check",
+  "typecheck": "passed",
+  "build": "passed",
+  "tests": 262,
+  "pass": 262,
+  "fail": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "finalRun": {
+    "includesLegacyIdOnlyRecovery": true,
+    "nodeTestDurationMs": 173056.679125,
+    "build": "passed",
+    "typecheck": "passed"
+  }
+}

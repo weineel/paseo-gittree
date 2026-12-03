@@ -63,6 +63,7 @@ export function registerWorkflowHandlers(server: Pick<PluginServerContext, "hand
     });
     // No await separates the consumption, ticket registration and return. Concurrent calls
     // resuming after resolve therefore observe this exact job rather than starting another.
+    jobs.bindPreview(ticket, input);
     started.set(input.previewId, { workspaceId: input.workspaceId, repositoryId: input.repositoryId, ticket: { ...ticket }, requiresConfirmation: Boolean(item.prepared.confirmations.length) });
     pending.delete(input.previewId);
     return { ...ticket };

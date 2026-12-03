@@ -1,3 +1,4 @@
+import { measureWorkspacePerformance } from "../tests/ui/workspace-performance.ts";
 import { chromium, expect as baseExpect, type Locator, type Page } from "@playwright/test";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -5,7 +6,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "n
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { createUiRepository, gitInFixture, type UiHostFixture } from "../tests/ui/host-helpers.ts";
+import { createUiRepository, gitInFixture, showLogs, expectWorkflowCompleted, type UiHostFixture } from "../tests/ui/host-helpers.ts";
 import { createHistoryUiFixture } from "../tests/ui/history-fixture.ts";
 import { createAuthenticatedGitTransport } from "../tests/ui/auth-transport.ts";
 
@@ -45,11 +46,11 @@ async function closeWorkflowMenu(page: Page, id: string) {
 async function openWorkflowMenu(page: Page, id: string, category: string) {
   await closeWorkflowMenu(page, id);
   const workflow = page.getByTestId(`gittree-workflow-${id}`);
-  await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true })).toBeEnabled();
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   await workflow.getByRole("button", { name: "More Git actions", exact: true }).click();
   const menu = page.getByTestId(`gittree-workflow-menu-${id}`);
   await menu.getByRole("button", { name: category, exact: true }).click(); await expect(menu).toBeVisible();
-  await expect(workflow.getByRole("button", { name: "Refresh Git controls", exact: true, includeHidden: true })).toBeEnabled();
+  await expect(workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true })).toBeEnabled();
   await expect.poll(() => menu.evaluate(node => { let opacity = 1; for (let current: Element | null = node; current; current = current.parentElement) opacity *= Number(getComputedStyle(current).opacity); return opacity; })).toBeGreaterThanOrEqual(0.999);
   return menu;
 }
@@ -152,7 +153,7 @@ async function main() {
   let alpha: Awaited<ReturnType<typeof createUiRepository>> | undefined;
   let historyData: Awaited<ReturnType<typeof createHistoryUiFixture>> | undefined;
   try {
-    await step("opens the frozen candidate in the actual isolated native Desktop workspace", async () => {
+    const openPanel = async () => {
       await command("plugin", "reload", "paseo-gittree");
       // Desktop restores its last workspace when its scheme root is loaded;
       // navigate to the verified host workspace route instead of Web home.
@@ -167,28 +168,35 @@ async function main() {
       themeObservation = { background: await panel.evaluate(node => getComputedStyle(node).backgroundColor), explicitHostThemeSwitch: "Not exercised in this native core run; follow-up host appearance verification remains separate." };
       expect(page.url().startsWith("paseo://app/")).toBe(true);
       if (await nativeWindowSize(page, 1600, 1000)) await expect.poll(async () => (await panel.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(920);
-    });
+    };
+    if (process.env.GITTREE_DESKTOP_PERFORMANCE === "1") {
+      const alpha = await createUiRepository(fixture, "desktop-alpha");
+      const beta = await createUiRepository(fixture, "desktop-beta");
+      await step("single-file feedback and external saves in native Desktop", () => measureWorkspacePerformance(page, fixture, openPanel, [alpha.path, beta.path]));
+      return;
+    }
+    await step("opens the frozen candidate in the actual isolated native Desktop workspace", openPanel);
     alpha = await createUiRepository(fixture, "desktop-alpha");
     const beta = await createUiRepository(fixture, "desktop-beta");
     const git = (...args: string[]) => gitInFixture(fixture, alpha!.path, ...args);
-    for (const repository of [alpha, beta]) { await writeFile(join(repository.path, "content.txt"), "DESKTOP_BASE_ONE\nDESKTOP_BASE_TWO\n"); await gitInFixture(fixture, repository.path, "add", "--", "content.txt"); await gitInFixture(fixture, repository.path, "commit", "--quiet", "--message", "Desktop fixture seed"); }
+    const base = Array.from({ length: 30 }, (_, index) => `DESKTOP_BASE_${index + 1}`).join("\n") + "\n";
+    for (const repository of [alpha, beta]) { await writeFile(join(repository.path, "content.txt"), base); await gitInFixture(fixture, repository.path, "add", "--", "content.txt"); await gitInFixture(fixture, repository.path, "commit", "--quiet", "--message", "Desktop fixture seed"); }
     const betaHead = await gitInFixture(fixture, beta.path, "rev-parse", "HEAD");
-    await writeFile(join(alpha.path, "content.txt"), "DESKTOP_BASE_ONE\nDESKTOP_BASE_TWO\nDESKTOP_SELECTED_LINE\nDESKTOP_UNSTAGED_LINE\n");
+    await writeFile(join(alpha.path, "content.txt"), base.replace("DESKTOP_BASE_3\n", "DESKTOP_SELECTED_LINE\n").replace("DESKTOP_BASE_25\n", "DESKTOP_UNSTAGED_LINE\n"));
     const workflow = page.getByTestId(`gittree-workflow-${alpha.id}`);
     if (!recoveryOnly) {
-    await step("stages one diff line and commits only the native Desktop repository index", async () => {
+    await step("stages one diff hunk and commits only the native Desktop repository index", async () => {
       const card = await selectUiRepository(page, alpha!); await selectUiRepository(page, beta);
       await card.getByTestId(`gittree-file-${JSON.stringify([alpha!.id, "worktree", "file", "content.txt"])}`).getByRole("button", { name: /^Open diff:/ }).click();
       const diff = page.getByTestId("gittree-diff");
-      await diff.getByRole("checkbox", { name: /^Select line \d+: DESKTOP_SELECTED_LINE$/ }).click();
-      await diff.getByRole("button", { name: "Stage selected lines (1)", exact: true }).click();
+      await diff.getByTestId("gittree-diff-hunk-h0").getByRole("button", { name: "Stage hunk", exact: true }).click();
       await expect.poll(() => git("show", ":content.txt")).toContain("DESKTOP_SELECTED_LINE\n");
       expect(await git("show", ":content.txt")).not.toContain("DESKTOP_UNSTAGED_LINE\n");
-      await expect(diff.getByRole("button", { name: "Stage selected lines (0)", exact: true })).toBeVisible();
-      await diff.screenshot({ path: join(output, "desktop-selected-line-diff.png"), animations: "disabled" });
+      await expect(diff.getByTestId("gittree-diff-hunk-h1")).toHaveCount(0);
+      await diff.screenshot({ path: join(output, "desktop-selected-hunk-diff.png"), animations: "disabled" });
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
       await workflow.getByRole("textbox", { name: "Commit message", exact: true }).fill("Desktop selected index commit");
-      await workflow.getByRole("button", { name: "Commit", exact: true }).click();
+      await workflow.getByTestId(`gittree-commit-controls-${alpha!.id}`).getByRole("button", { name: "Commit", exact: true }).click();
       await expect.poll(() => git("log", "-1", "--format=%s")).toBe("Desktop selected index commit\n");
       expect(await git("show", "HEAD:content.txt")).toContain("DESKTOP_SELECTED_LINE\n");
       expect(await git("show", "HEAD:content.txt")).not.toContain("DESKTOP_UNSTAGED_LINE\n");
@@ -241,6 +249,7 @@ async function main() {
     await step("paginates an actual 125-commit Desktop graph and reads the selected merge parent's historical blob", async () => {
       await selectUiRepository(page, historyData!.repository);
       await panel.getByRole("button", { name: `Open history: ${historyData!.repository.path}`, exact: true }).click();
+      if (await panel.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await panel.getByTestId("gittree-graph-toggle").click();
       await expect(history).toBeVisible(); await expect(history.getByText("50", { exact: true })).toBeVisible();
       await history.screenshot({ path: join(output, "desktop-history-first-page.png"), animations: "disabled" });
       await history.getByTestId(`gittree-history-commit-${historyData!.merge}`).click();
@@ -275,21 +284,24 @@ async function main() {
       await history.screenshot({ path: join(output, "desktop-history-loaded.png"), animations: "disabled" });
     });
     await step("shows Chinese history and preserves its loaded graph in a real narrower Desktop pane", async () => {
-      await history.getByRole("button", { name: "Close history", exact: true }).click();
+      await panel.getByTestId("gittree-graph-toggle").click();
       await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
       await page.getByRole("button", { name: "简体中文", exact: true }).click(); await page.keyboard.press("Escape");
       await panel.getByRole("button", { name: `打开历史: ${historyData!.repository.path}`, exact: true }).click();
+      if (await panel.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await panel.getByTestId("gittree-graph-toggle").click();
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await expect(history.getByText("所有分支与标签", { exact: true })).toBeVisible();
       await history.screenshot({ path: join(output, "desktop-history-chinese.png"), animations: "disabled" });
-      await history.getByRole("button", { name: "关闭历史", exact: true }).click();
+      await panel.getByTestId("gittree-graph-toggle").click();
       const more = page.getByRole("button", { name: "More actions", exact: true }).first();
       await more.click(); await page.getByRole("menuitem", { name: /^Split pane right/ }).click(); nativeNarrowPane = true;
       await panel.getByRole("button", { name: `打开历史: ${historyData!.repository.path}`, exact: true }).click();
+      const toggle = panel.getByTestId("gittree-graph-toggle");
+      if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
       await expect(history).toBeVisible(); await expect(history.getByText("125", { exact: true })).toBeVisible();
-      await expect(page.getByRole("dialog").filter({ has: history })).toBeVisible();
+      await expect(page.getByRole("dialog").filter({ has: history })).toHaveCount(0);
       await history.screenshot({ path: join(output, "desktop-narrow-split-history.png"), animations: "disabled" });
-      await history.getByRole("button", { name: "关闭历史", exact: true }).click();
+      await panel.getByTestId("gittree-graph-toggle").click();
       await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click(); await page.getByRole("button", { name: "English", exact: true }).click(); await page.keyboard.press("Escape");
     });
     await step("delivers HTTPS username and masked password to an owner job in the actual Desktop client", async () => {
@@ -307,7 +319,7 @@ async function main() {
       await expect(answer).toHaveAttribute("type", "password"); await enter(transport.password()); await expect(auth).toHaveCount(0);
       const expectedOid = (await gitInFixture(fixture, repository.path, "rev-parse", "HEAD")).trim();
       await expect.poll(async () => (await gitInFixture(fixture, transport!.remote, "for-each-ref", "--format=%(objectname)", "refs/heads/main")).trim()).toBe(expectedOid);
-      await expect(page.getByTestId(`gittree-workflow-${repository.id}`).getByText("Operation completed", { exact: true })).toBeVisible();
+      await expectWorkflowCompleted(page, page.getByTestId(`gittree-workflow-${repository.id}`), repository.path);
       homeInspection = await transport.inspectHomeForCredentials(); expect(homeInspection.leaked).toBe(false); authCompleted = true;
     });
     } else {
@@ -318,10 +330,11 @@ async function main() {
       if (setup.home !== home || setup.candidate !== sourceRoot || setup.profile !== profile || setup.listen !== listen) throw new Error("Automatic reconnection scope differs from the owned Desktop host.");
       await transport?.close(); transportClosed = true;
       const beforeRequests = transport ? { ...transport.counts } : null;
-      await expect(panel.getByText(/Watching local changes/)).toBeVisible();
+      await expect(await showLogs(page)).toContainText("Watching local changes");
+      await panel.getByTestId("gittree-log-toggle").click();
       const draft = workflow.getByRole("textbox", { name: "Commit message", exact: true });
       await draft.fill("DESKTOP_RECONNECT_DRAFT_MUST_STAY");
-      const commit = workflow.getByRole("button", { name: "Commit", exact: true });
+      const commit = workflow.getByTestId(`gittree-commit-controls-${alpha!.id}`).getByRole("button", { name: "Commit", exact: true });
       await expect(commit).toBeEnabled();
       const nonce = randomBytes(12).toString("hex"), path = `automatic-reconnect-${nonce}.txt`, content = `DESKTOP_OFFLINE_ONLY_${nonce}\n`;
       const target = panel.getByTestId(`gittree-file-${JSON.stringify([alpha!.id, "worktree", "file", path])}`);
@@ -332,7 +345,7 @@ async function main() {
       expect(down.localDaemon).toBe("stopped"); expect(down.pid).toBe(null); automaticReconnection.stoppedAt = new Date().toISOString();
       await writeFile(join(alpha!.path, path), content, { mode: 0o600 }); automaticReconnection.offlineFileWrittenAt = new Date().toISOString();
       await expect(commit).toBeDisabled(); await expect(draft).toHaveValue("DESKTOP_RECONNECT_DRAFT_MUST_STAY");
-      await expect(panel.getByText(/Watching local changes/)).toHaveCount(0); automaticReconnection.writesBlockedWhileDown = true;
+      automaticReconnection.writesBlockedWhileDown = true;
       // Only original process.env plus this private home/endpoint. Observer
       // GIT_OPTIONAL_LOCKS settings must never alter the daemon under test.
       const daemon = spawn(cli, ["daemon", "run", "--home", home], { detached: true, stdio: "ignore", env: { ...process.env, PASEO_HOME: home, PASEO_LISTEN: listen, PASEO_WEB_UI_ENABLED: "true", PASEO_WEB_UI_DIST_DIR: setup.appDist, PASEO_RELAY_ENABLED: "false" } }); daemon.unref();

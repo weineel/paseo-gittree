@@ -1,8 +1,12 @@
 # 多仓库 Source Control 的刷新与响应
 
-设计评审稿，2026-12-03。两轮访谈的六项产品决定和两项性能目标已确认。以下实现设计以当前 UI 提交 `a9b7b25` 为起点。性能数据来自旧安装版；新架构的实测结果留待实施验收。
+原始评审于 2026-12-03 确认六项产品决定与两项性能目标，UI 起点为 `a9b7b25`。下文保留当时的观察和设计依据。集成后的真实 Web、原生 Desktop 与压力数据见[专项验收](../verification/workspace-refresh.md)。
 
-实施进展：用户随后要求先重构再实现，本轮已接入共享工作区读取、客户端会话任务与统一日志、独立布局模型。本文保留原评审基线与产品决定；最终实现与实测见[架构决定](../adr/0002-workspace-session-and-layout.md)及[日志与工作区重构验收](../verification/logs-and-workspace-refactor.md)。
+这份评审记录保留六项产品决定的原始依据。当前实现由每个 worktree 管理就绪、文件与 refs 版本以及在途读取。工作区管理目录覆盖、事件归属、执行机会和 scope。每个订阅从自己已收到的版本计算差量；SCM 标题订阅与展开明细独立，Diff 跟踪指定文件和分组，Graph 按可见目标查询。连接缺序时获取当前快照，手动工作区刷新才明确要求全域核对。首次发现和目录覆盖不完整时仍按需扫描。[工作区与会话决定](../adr/0002-workspace-session-and-layout.md) · [专项验收](../verification/workspace-refresh.md)
+
+文件操作在原按钮内显示处理中图标，Git 返回的实际结果决定每个文件的归属。启动回执丢失时，客户端以服务端预览标识或完整的原冲突编辑请求只读取回任务；无法确定结果时显示当前 HEAD、变更和暂存计数。连接与认证继续由原会话观察。既有大范围日志、交互与历史测试记录见[上次集成验收](../verification/logs-and-workspace-refactor.md)。
+
+**与两个参考实现的取舍。** VS Code 让每个 Repository 接收相关文件事件并合并状态读取；GitTree 沿用逐仓失效，把递归发现、监听和跨仓调度留在共享 daemon。这样子模块的父仓、linked worktree 的共同 refs 只需维护一套归属规则。paseo-source-control 按 `cwd` 共享状态查询，常规仓每三秒轮询，达到截断条件后停止轮询；命令结束还会使整个插件的查询前缀失效。GitTree 将相同 worktree 的 Git 读取共享给多个视图，发送端再按标题、展开树和当前 Diff 路径裁剪结果。分仓状态降低了失效和回收的管理成本，减少 Git 调用依赖事件归属，减少传输则依赖按需交付，三者可以分别验证。[VS Code 的仓库监听与刷新](../research/source-control-reference.md) · [paseo-source-control 的查询与失效](https://github.com/KosmoCHE/paseo-source-control/blob/443b475c0a82000aa3242e653fdb2c307538e1e7/client/git.ts#L9-L25)
 
 ## 要解决的场景
 

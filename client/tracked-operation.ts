@@ -1,6 +1,7 @@
 import type { PluginClientContext, PluginSubscriptionHandle } from "@getpaseo/plugin/client";
+import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { authResponseRpc } from "../shared/auth.ts";
-import { jobCancelRpc, jobReadRpc, jobWatch, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
+import { jobFindRpc, type JobOrigin, jobCancelRpc, jobReadRpc, jobWatch, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
 import type { WorkspaceSession } from "./workspace-session.ts";
 
 type Transport = Pick<PluginClientContext, "rpc" | "subscribe">;
@@ -10,6 +11,7 @@ const message = (reason: unknown) => String(reason instanceof Error ? reason.mes
 /** Retains tickets; only an attached, interactive view observes authentication. */
 export class TrackedOperation {
   private state: OperationState = { busy: false, snapshot: null, connectionError: null, cancelError: null, authError: null, metadata: null };
+  private origin?: Omit<JobOrigin, "previewId"> & { previewId?: string };
   private ticket: JobTicket | null = null;
   private handle: PluginSubscriptionHandle | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -36,6 +38,18 @@ export class TrackedOperation {
     this.session.job(this.entry, this.source, this.repository, snapshot, error, [...notes, ...this.diagnostics.filter(value => value !== error)]);
   }
   private release() { this.epoch++; if (this.timer) clearTimeout(this.timer); this.timer = null; const handle = this.handle; this.handle = null; handle?.release(); }
+  private loseTicket(error: string) {
+    const pending = this.pending;
+    this.release();
+    this.ticket = null;
+    // Keep this operation busy until the actual repository check has finished.
+    // A remounted observer must not restart the expired ticket during that check.
+    void this.verifyUnknown(error).then(reason => {
+      if (this.pending !== pending) return;
+      this.pending = null;
+      pending?.reject(reason);
+    });
+  }
   private receive = (snapshot: JobSnapshot, fromWatch: boolean) => {
     if (!this.state.busy || snapshot.id !== this.ticket?.id) return;
     if (fromWatch) this.failures = 0;
@@ -56,8 +70,7 @@ export class TrackedOperation {
         this.update({ connectionError: error });
         this.log(this.state.snapshot, error);
         if (/Git operation is unavailable or access is denied/.test(error)) {
-          this.update({ busy: false });
-          this.pending?.reject(new Error(`${error} Check the repository's actual state.`)); this.pending = null;
+          this.loseTicket(error);
         }
       }).finally(() => { if (epoch === this.epoch) this.poll(); });
     }, 500);
@@ -72,7 +85,8 @@ export class TrackedOperation {
       this.update({ connectionError: error, snapshot: this.state.snapshot ? { ...this.state.snapshot, authPrompt: null } : null });
       this.log(this.state.snapshot, error);
       if (/Git operation is unavailable or access is denied/.test(error)) {
-        this.update({ busy: false }); this.release(); this.pending?.reject(new Error(`${error} Check the repository's actual state before retrying.`)); this.pending = null; return;
+        this.loseTicket(error);
+        return;
       }
       if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => this.watch(), [1000, 2000, 4000, 8000, 15000][Math.min(this.failures++, 4)]);
@@ -83,13 +97,52 @@ export class TrackedOperation {
       void handle.ready.catch(failed);
     } catch (error) { failed(error); }
   }
-  run = async (start: () => Promise<JobTicket>, metadata: unknown = null): Promise<JobSnapshot> => {
+  private async findAfterDisconnect(lookup: () => Promise<JobTicket | null>) {
+    let delay = 250;
+    while (!this.disposed) {
+      try { return await lookup(); }
+      catch (reason) {
+        const error = message(reason);
+        if (!/timed? ?out|timeout|connection|disconnect|socket|transport|network|plugin stopped|closed/i.test(error)) throw reason;
+        this.update({ connectionError: error });
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay = Math.min(5000, delay * 2);
+      }
+    }
+    return null;
+  }
+
+  private async verifyUnknown(reason: unknown): Promise<Error> {
+    const origin = this.origin;
+    let checked = "Reopen the worktree to verify its current state.";
+    if (origin) {
+      try {
+        const actual = await this.transport.rpc(refreshRepositoryRpc, { workspaceId: origin.workspaceId, repositoryId: origin.repositoryId });
+        checked = `Current HEAD ${actual.head ?? "(unborn)"}, ${actual.changes} changed paths, ${actual.staged} staged.`;
+      } catch { /* Reopening the workspace will revalidate it when the daemon returns. */ }
+    }
+    return new Error(`Git outcome is unknown. ${checked} ${message(reason)}`);
+  }
+
+  run = async (start: () => Promise<JobTicket>, metadata: unknown = null, origin?: Omit<JobOrigin, "previewId"> & { previewId?: string }, lookup?: () => Promise<JobTicket | null>): Promise<JobSnapshot> => {
     if (this.state.busy) throw new Error("A Git operation is already running in this view.");
     this.entry = this.session.record({ source: this.source, repository: this.repository, title: this.source, level: "running" });
-    this.ticket = null; this.failures = 0; this.diagnostics = [];
+    this.origin = origin; this.ticket = null; this.failures = 0; this.diagnostics = [];
     this.update({ busy: true, snapshot: null, connectionError: null, cancelError: null, authError: null, metadata });
     try {
-      const ticket = await start(); this.ticket = ticket;
+      try { this.ticket = await start(); }
+      catch (reason) {
+        if (!/timed? ?out|timeout|connection|disconnect|socket|transport|network|plugin stopped|closed/i.test(message(reason))) throw reason;
+        if (origin?.previewId) {
+          const reviewed = { workspaceId: origin.workspaceId, repositoryId: origin.repositoryId, previewId: origin.previewId };
+          lookup = () => this.transport.rpc(jobFindRpc, reviewed);
+        }
+        if (lookup) {
+          try { this.ticket = await this.findAfterDisconnect(lookup); }
+          catch (readError) { throw await this.verifyUnknown(readError); }
+        }
+        if (!this.ticket) throw await this.verifyUnknown(reason);
+      }
       if (this.disposed) throw new Error("Client session ended; verify repository state before retrying.");
       return await new Promise<JobSnapshot>((resolve, reject) => { this.pending = { resolve, reject }; this.watch(); });
     } catch (error) {

@@ -27,7 +27,7 @@ export function ResolutionReviewPanel({ request, colors, language, available = t
     if (!review || job.busy || !available) return;
     const plan = review; setReview(null); setError(null);
     try {
-      const completed = await job.run(() => apply({ workspaceId: request.workspaceId, repositoryId: request.repositoryId, previewId: plan.previewId }));
+      const completed = await job.run(() => apply({ workspaceId: request.workspaceId, repositoryId: request.repositoryId, previewId: plan.previewId }), null, { workspaceId: request.workspaceId, repositoryId: request.repositoryId, previewId: plan.previewId });
       if (completed.result?.type !== "conflict" || completed.result.action !== "resolved") throw new Error(completed.error ?? "The conflict operation did not return its actual result.");
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
   };

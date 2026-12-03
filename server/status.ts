@@ -67,7 +67,7 @@ function splitPrefix(record: string, count: number): { fields: string[]; path: s
 }
 
 /** Parse Git's NUL-delimited porcelain-v2 output, including rename source paths. */
-export function parseStatus(buffer: Buffer): ParsedStatus {
+export function parseStatus(buffer: Buffer, onEntry?: (path: string, index: string, base: string) => void): ParsedStatus {
   if (!buffer.length || buffer[buffer.length - 1] !== 0) {
     throw new StatusParseError("the response is empty or truncated.");
   }
@@ -150,6 +150,9 @@ export function parseStatus(buffer: Buffer): ParsedStatus {
       change.originalPath = next();
       if (!change.originalPath) throw new StatusParseError("a rename source path is empty.");
     }
+    const index = type === "u" ? fields.slice(3).join(" ") : [fields[4], fields[7]].join(" ");
+    const base = type === "u" ? index : [fields[3], fields[6], change.originalPath ?? ""].join(" ");
+    onEntry?.(path, index, base);
     result.changes.push(change);
   }
   if (!sawHead || !sawBranch) throw new StatusParseError("required branch headers are missing.");
@@ -186,7 +189,9 @@ function gitPath(value: Buffer): string {
   return path;
 }
 
-export async function readStatus(repositoryPath: string, options: { signal?: AbortSignal; references?: boolean } = {}): Promise<RepositoryStatus> {
+export type FileVersions = Map<string, { index: string; worktree: string }>;
+
+export async function readStatus(repositoryPath: string, options: { signal?: AbortSignal; references?: boolean; fileVersions?: FileVersions } = {}): Promise<RepositoryStatus> {
   const { signal } = options;
   checkAbort(signal);
   const [raw, rootResult, indexResult, directoryResult, refs, configuration] = await Promise.all([
@@ -197,7 +202,10 @@ export async function readStatus(repositoryPath: string, options: { signal?: Abo
     options.references === false ? null : runGit(repositoryPath, ["for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)"], { signal }),
     options.references === false ? null : runGit(repositoryPath, ["config", "--null", "--list", "--show-origin", "--show-scope"], { signal }),
   ]);
-  const parsed = parseStatus(raw.stdout);
+  const versions = options.fileVersions;
+  const parsed = parseStatus(raw.stdout, versions && ((path, index, base) => {
+    versions.set(path, { index: JSON.stringify([base, index]), worktree: index });
+  }));
   const root = gitPath(rootResult.stdout);
   const index = gitPath(indexResult.stdout);
   const gitDirectory = gitPath(directoryResult.stdout);
@@ -211,8 +219,15 @@ export async function readStatus(repositoryPath: string, options: { signal?: Abo
   for (let offset = 0; offset < paths.length; offset += 32) {
     checkAbort(signal);
     const batch = paths.slice(offset, offset + 32);
-    const records = await Promise.all(batch.map(async (path) => [path, await metadata(join(root, path))]));
-    for (const record of records) fingerprint.update(JSON.stringify(record));
+    const records = await Promise.all(batch.map(async (path) => [path, await metadata(join(root, path))] as const));
+    for (const [path, stamp] of records) {
+      fingerprint.update(JSON.stringify([path, stamp]));
+      if (versions) {
+        const entry = versions.get(path) ?? { index: "", worktree: "" };
+        entry.worktree = JSON.stringify([entry.worktree, stamp]);
+        versions.set(path, entry);
+      }
+    }
   }
   checkAbort(signal);
   return { ...parsed, operation, fingerprint: fingerprint.digest("hex"), ...(refs && configuration ? { referencesFingerprint: createHash("sha256").update(refs.stdout).update("\0").update(configuration.stdout).digest("hex") } : {}) };

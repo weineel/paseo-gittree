@@ -1,0 +1,45 @@
+✖ an ordinary save, a clean gitlink edit and a healthy tick stay within their scopes (1516.073458ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1687.430917
+
+✖ failing tests:
+
+test at tests/workspace-repositories.test.ts:141:1
+✖ an ordinary save, a clean gitlink edit and a healthy tick stay within their scopes (1516.073458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   idleReadAll: true,
+  +   idleScans: 1,
+  -   idleReadAll: false,
+  -   idleScans: 0,
+      ordinary: {
+        reads: [
+          '/a'
+        ],
+        scans: 0,
+  +     sentOtherFiles: true
+  -     sentOtherFiles: false
+      },
+  +   parentObserved: false
+  -   parentObserved: true
+    }
+
+      at <anonymous> (<original-checkout>/tests/workspace-repositories.test.ts:186:12)
+      at async fixture (<original-checkout>/tests/workspace-repositories.test.ts:25:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ordinary: { reads: [Array], scans: 0, sentOtherFiles: true }, parentObserved: false, idleScans: 1, idleReadAll: true },
+    expected: { ordinary: { reads: [Array], scans: 0, sentOtherFiles: false }, parentObserved: true, idleScans: 0, idleReadAll: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

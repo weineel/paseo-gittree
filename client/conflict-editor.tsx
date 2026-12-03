@@ -3,7 +3,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc, type ConflictView, type ResolutionReview } from "../shared/conflicts.ts";
+import { conflictFindRpc, conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc, type ConflictView, type ResolutionReview } from "../shared/conflicts.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useSessionState } from "./session-context.tsx";
 import { useTrackedJob } from "./use-job.ts";
@@ -14,6 +14,7 @@ type Props = { request: ConflictRequest; colors: PluginTheme["colors"]; language
 
 export function ConflictEditor({ request, colors, language, available = true, onClose }: Props) {
   const zh = language === "zh-CN";
+  const find = useRpc(conflictFindRpc);
   const read = useRpc(conflictReadRpc), save = useRpc(conflictSaveRpc), remove = useRpc(conflictDeleteRpc);
   const preview = useRpc(resolutionPreviewRpc), resolve = useRpc(resolutionApplyRpc);
   const job = useTrackedJob(`conflict:${request.repositoryId}:${request.path}`, `Conflict edit · ${request.path}`, request.repositoryId);
@@ -56,7 +57,8 @@ export function ConflictEditor({ request, colors, language, available = true, on
     const content = view.lineEnding === "crlf" ? draft.replace(/\r?\n/g, "\r\n") : draft;
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
-      const result = await job.run(() => save({ ...request, requestId, fingerprint: view.fingerprint, content }), { completedNotes: [zh ? "文件已保存，尚未标记解决。请检查内容后显式标记。" : "Saved. This does not mark the conflict resolved; review the content and mark it explicitly."] });
+      const input = { ...request, requestId, fingerprint: view.fingerprint, content };
+      const result = await job.run(() => save(input), { completedNotes: [zh ? "文件已保存，尚未标记解决。请检查内容后显式标记。" : "Saved. This does not mark the conflict resolved; review the content and mark it explicitly."] }, request, () => find(input));
       if (result.status !== "succeeded" || result.result?.type !== "conflict" || result.result.action !== "saved") throw new Error(result.error ?? "The conflict file was not saved. Refresh its actual state.");
     } catch (reason) { report(reason); }
   };
@@ -71,7 +73,7 @@ export function ConflictEditor({ request, colors, language, available = true, on
     if (!review || busy) return;
     const value = review; setReview(null); setError(null);
     try {
-      const result = await job.run(() => resolve({ workspaceId: request.workspaceId, repositoryId: request.repositoryId, previewId: value.previewId }));
+      const result = await job.run(() => resolve({ workspaceId: request.workspaceId, repositoryId: request.repositoryId, previewId: value.previewId }), null, { workspaceId: request.workspaceId, repositoryId: request.repositoryId, previewId: value.previewId });
       if (result.status !== "succeeded" || result.result?.type !== "conflict" || result.result.action !== "resolved" || !result.result.results?.length || result.result.results.some(item => !item.ok)) throw new Error(result.error ?? (result.result?.type === "conflict" ? result.result.results?.filter(item => !item.ok).map(item => `${item.path}: ${item.error}`).join("\n") : "Conflict resolution did not complete."));
       onClose();
     } catch (reason) { report(reason); }
@@ -81,7 +83,8 @@ export function ConflictEditor({ request, colors, language, available = true, on
     setConfirmDelete(false); setError(null);
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
-      const result = await job.run(() => remove({ ...request, requestId, fingerprint: view.fingerprint, confirmed: true }));
+      const input = { ...request, requestId, fingerprint: view.fingerprint, confirmed: true as const };
+      const result = await job.run(() => remove(input), null, request, () => find(input));
       if (result.status !== "succeeded" || result.result?.type !== "conflict" || result.result.action !== "resolved" || !result.result.results?.length || result.result.results.some(item => !item.ok)) throw new Error(result.error ?? "Could not mark the deletion resolved.");
       onClose();
     } catch (reason) { report(reason); }

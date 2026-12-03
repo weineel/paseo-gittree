@@ -1,0 +1,52 @@
+{
+  "fingerprint": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+  "condition": "并发启动完整 Web、Git 测试和 Web 性能宿主",
+  "component": "Playwright Chromium browser.newContext",
+  "fixtureTimeoutMs": 180000,
+  "harnessFailures": 1,
+  "harnessTimeouts": 1,
+  "saveSamples": 0,
+  "stageSamples": 0,
+  "worktreeSetupStarted": false,
+  "diagnostic": "Test timeout of 180000ms exceeded while setting up \"context\".",
+  "source": {
+    "before": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "after": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "unchanged": true
+  },
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "workloads": {
+    "stress-functional": {
+      "startMs": 1796292961110,
+      "command": [
+        "node",
+        "scripts/ui-host.mjs"
+      ],
+      "endMs": 1796293323147,
+      "exit": 0
+    },
+    "stress-git": {
+      "startMs": 1796292966173,
+      "command": [
+        "npm",
+        "test"
+      ],
+      "endMs": 1796293093099,
+      "exit": 0
+    },
+    "stress-perf": {
+      "startMs": 1796292966175,
+      "command": [
+        "node",
+        "scripts/ui-host.mjs",
+        "tests/ui/performance.spec.ts"
+      ],
+      "endMs": 1796293190095,
+      "exit": 1
+    }
+  }
+}

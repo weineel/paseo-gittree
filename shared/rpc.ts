@@ -12,3 +12,9 @@ export const workspaceContextRpc = defineRpc({
     gitVersion: z.string(),
   }),
 });
+
+export const refreshRepositoryRpc = defineRpc({
+  name: "repository.refresh",
+  input: workspaceInput.extend({ repositoryId: z.string().min(1) }),
+  output: z.object({ head: z.string().nullable(), changes: z.number(), staged: z.number() }),
+});

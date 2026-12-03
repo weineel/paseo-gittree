@@ -12,6 +12,14 @@ export class RepositoryScopes {
     const key = randomUUID();
     this.leases.set(key, { workspaceId, root, exclusions: exclusions.map(path => resolve(root, path)), repositories: new Map() });
     return {
+      register: (repository: Repository) => {
+        const entries = this.leases.get(key)?.repositories;
+        if (entries && !entries.has(repository.id)) {
+          const { id, path, gitDirectory, commonDirectory, source, kind, superproject } = repository;
+          entries.set(id, { id, path, gitDirectory, commonDirectory, source, kind, superproject });
+        }
+      },
+      remove: (id: string) => { this.leases.get(key)?.repositories.delete(id); },
       update: (repositories: readonly Repository[]) => {
         const lease = this.leases.get(key);
         if (lease) lease.repositories = new Map(repositories.map(repository => [repository.id, repository]));

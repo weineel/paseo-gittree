@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
-import { conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc } from "../shared/conflicts.ts";
+import { conflictFindRpc, conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc } from "../shared/conflicts.ts";
 import { applyResolution, deleteConflict, previewResolution, readConflict, saveConflict, type ResolutionPlan } from "./conflicts.ts";
 import type { RepositoryScopes } from "./scope.ts";
 import type { JobService } from "./jobs.ts";
@@ -37,11 +37,18 @@ export function registerConflictHandlers(server: Pick<PluginServerContext, "hand
   };
   // The intent ID distinguishes an explicit new attempt from transport retries.
   // Retain only a hash of its arguments, never another copy of editor contents.
-  const requestBinding = (...values: unknown[]) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
+  const requestBinding = (input: typeof conflictFindRpc.input._output) => {
+    const values = ["content" in input ? "save" : "delete", input.workspaceId, input.repositoryId, input.path, input.fingerprint, "content" in input ? input.content : input.confirmed];
+    return createHash("sha256").update(JSON.stringify(values)).digest("hex");
+  };
+  server.handle(conflictFindRpc, async input => {
+    prune();
+    return replayDirect(input, requestBinding(input));
+  });
   server.handle(conflictReadRpc, async (input, context) => readConflict((await resolve(input, context)).path, input.path));
   server.handle(conflictSaveRpc, async (input, context) => {
     prune();
-    const binding = requestBinding("save", input.workspaceId, input.repositoryId, input.path, input.fingerprint, input.content);
+    const binding = requestBinding(input);
     const repeated = replayDirect(input, binding);
     if (repeated) return repeated;
     const repository = await resolve(input, context);
@@ -54,7 +61,7 @@ export function registerConflictHandlers(server: Pick<PluginServerContext, "hand
   });
   server.handle(conflictDeleteRpc, async (input, context) => {
     prune();
-    const binding = requestBinding("delete", input.workspaceId, input.repositoryId, input.path, input.fingerprint, input.confirmed);
+    const binding = requestBinding(input);
     const repeated = replayDirect(input, binding);
     if (repeated) return repeated;
     const repository = await resolve(input, context);
@@ -90,6 +97,7 @@ export function registerConflictHandlers(server: Pick<PluginServerContext, "hand
     const ticket = jobs.start(async signal => ({ type: "conflict", ...await applyResolution(repository.path, reviewed.plan, { signal }) }));
     // Register only an accepted start, with no await separating it from consuming
     // the review. A capacity error leaves the same pending review usable.
+    jobs.bindPreview(ticket, input);
     started.set(input.previewId, { workspaceId: input.workspaceId, repositoryId: input.repositoryId, ticket: { ...ticket } });
     pending.delete(input.previewId);
     return { ...ticket };

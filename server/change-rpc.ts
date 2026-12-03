@@ -70,6 +70,7 @@ export function registerChangeHandlers(server: Pick<PluginServerContext, "handle
     if (pending.get(input.previewId) !== plan || plan.expires <= Date.now()) throw expired();
     if (repository.path !== plan.preview.repositoryPath) throw new Error("Repository changed. Refresh and review the scope again.");
     const ticket = jobs.start(async signal => ({ type: "changes", ...await applyChanges(repository.path, plan.preview, plan.action, { signal }) }));
+    jobs.bindPreview(ticket, input);
     started.set(input.previewId, { workspaceId: input.workspaceId, repositoryId: input.repositoryId, ticket: { ...ticket } });
     pending.delete(input.previewId);
     return { ...ticket };

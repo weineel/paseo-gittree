@@ -328,3 +328,19 @@ test("dynamic answers and workflow diagnostic messages are scrubbed without alte
     assert.ok(!JSON.stringify(result).includes("password-secret"));
   } finally { service.close(); }
 });
+
+test("preview lookup is scoped to the same worktree and expires with its retained job", async context => {
+  context.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+  const service = new JobService({ retentionMs: 50 });
+  try {
+    const origin = { workspaceId: "workspace", repositoryId: "worktree", previewId: randomUUID() };
+    const ticket = service.start(async () => selection);
+    service.bindPreview(ticket, origin);
+    assert.deepEqual(service.find(origin), ticket);
+    for (const key of ["workspaceId", "repositoryId", "previewId"]) assert.equal(service.find({ ...origin, [key]: randomUUID() }), null);
+    await immediate();
+    context.mock.timers.tick(50);
+    assert.equal(service.find(origin), null);
+    assert.throws(() => service.read(ticket), /unavailable/);
+  } finally { service.close(); }
+});

@@ -8,7 +8,7 @@ import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin
 import { z } from "zod";
 import { applyChangesRpc, previewChangesRpc } from "../shared/changes.ts";
 import { workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
-import { conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc } from "../shared/conflicts.ts";
+import { conflictFindRpc, conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc } from "../shared/conflicts.ts";
 import type { JobResult, JobSnapshot, JobTicket } from "../shared/jobs.ts";
 import { registerChangeHandlers } from "../server/change-rpc.ts";
 import { registerWorkflowHandlers } from "../server/workflow-rpc.ts";
@@ -122,6 +122,7 @@ test("concurrent workflow start RPCs consume one preview once and retry after a 
     await test.untilWaiting(2); test.release();
     const [one, two] = await Promise.all([first, second]);
     assert.deepEqual(one, two);
+    assert.deepEqual(test.jobs.find(request), one);
     assert.equal(test.jobs.starts, 1);
     assert.equal((await completed(test.jobs, one)).result?.type, "workflow");
     // Deliberately discard the initial response at this boundary, then resend the same request.
@@ -156,6 +157,7 @@ test("conflict resolution concurrent starts and lost-response retries retain one
     await test.untilWaiting(2); test.release();
     const [one, two] = await Promise.all(calls);
     assert.deepEqual(one, two);
+    assert.deepEqual(test.jobs.find(request), one);
     const result = await completed(test.jobs, one);
     assert.equal(result.result?.type === "conflict" ? result.result.results?.[0]?.ok : false, true);
     assert.deepEqual(await test.rpc.call(resolutionApplyRpc, request, test.context), one);
@@ -230,6 +232,7 @@ test("conflict save intent retries share one job while mismatched scope, content
   try {
     const view = await test.rpc.call(conflictReadRpc, { ...test.input, path: "file.txt" }, test.context);
     const request = { ...test.input, path: "file.txt", fingerprint: view.fingerprint, content: "saved exactly once\n", requestId: "save-intent" };
+    assert.equal(await test.rpc.call(conflictFindRpc, request, test.context), null);
     test.hold();
     const calls = [test.rpc.call(conflictSaveRpc, request, test.context), test.rpc.call(conflictSaveRpc, request, test.context)];
     await test.untilWaiting(2); test.release();
@@ -237,6 +240,8 @@ test("conflict save intent retries share one job while mismatched scope, content
     assert.deepEqual(one, two);
     const result = await completed(test.jobs, one);
     assert.equal(result.result?.type === "conflict" ? result.result.action : "missing", "saved");
+    assert.deepEqual(await test.rpc.call(conflictFindRpc, request, test.context), one);
+    await assert.rejects(test.rpc.call(conflictFindRpc, { ...request, content: "other" }, test.context), /different content/);
     assert.deepEqual(await test.rpc.call(conflictSaveRpc, request, test.context), one);
     for (const changed of [{ workspaceId: "other" }, { repositoryId: "other" }]) await assert.rejects(test.rpc.call(conflictSaveRpc, { ...request, ...changed }, test.context), /another repository or workspace/);
     for (const changed of [{ path: "other.txt" }, { fingerprint: "other" }, { content: "unexpected content\n" }]) await assert.rejects(test.rpc.call(conflictSaveRpc, { ...request, ...changed }, test.context), /different content or another action/);

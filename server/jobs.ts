@@ -1,10 +1,11 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { authPromptSchema, jobCancelRpc, jobReadRpc, jobProgressSchema, jobResultSchema, jobWatch, type AuthPrompt, type JobProgress, type JobResult, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
+import { authPromptSchema, jobFindRpc, type JobOrigin, jobCancelRpc, jobReadRpc, jobProgressSchema, jobResultSchema, jobWatch, type AuthPrompt, type JobProgress, type JobResult, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
 import { redactGitDiagnostic } from "./git-process.ts";
 
 interface Job {
   key: string;
+  origin?: JobOrigin;
   controller: AbortController;
   started: boolean;
   snapshot: JobSnapshot;
@@ -95,6 +96,19 @@ export class JobService {
       }
     });
     return { id, key };
+  }
+
+  bindPreview(ticket: JobTicket, { workspaceId, repositoryId, previewId }: JobOrigin) {
+    this.authorize(ticket).origin = { workspaceId, repositoryId, previewId };
+  }
+
+  find(input: JobOrigin): JobTicket | null {
+    this.prune();
+    for (const [id, job] of this.jobs) {
+      const origin = job.origin;
+      if (origin && origin.workspaceId === input.workspaceId && origin.repositoryId === input.repositoryId && origin.previewId === input.previewId) return { id, key: job.key };
+    }
+    return null;
   }
 
   get(ticket: JobTicket): JobSnapshot {
@@ -239,6 +253,7 @@ export class JobService {
 export function registerJobHandlers(server: PluginServerContext, service: JobService): () => void {
   server.handle(jobWatch, async ({ ticket }, { push, signal }) => { if (ticket) await service.watch(ticket, push, signal); });
   server.handle(jobCancelRpc, async (ticket) => service.cancel(ticket));
+  server.handle(jobFindRpc, async input => service.find(input));
   server.handle(jobReadRpc, async ticket => service.read(ticket));
   return () => service.close();
 }

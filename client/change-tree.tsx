@@ -7,6 +7,7 @@ import { buildChangeTree, changeLabel, groupChanges, pathsForNode, type ChangeGr
 import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
 
 export type ChangeAction = "stage" | "unstage" | "discard";
+export type PendingFileAction = { action: ChangeAction; group: ChangeGroup; paths: string[] };
 
 export interface ChangeTreeProps {
   colors: PluginTheme["colors"];
@@ -18,6 +19,7 @@ export interface ChangeTreeProps {
   search?: string;
   language?: "en" | "zh-CN";
   disabled?: boolean;
+  pending?: PendingFileAction | null;
   touch?: boolean;
   onToggleCollapse(id: string): void;
   onOpenFile(change: Change): void;
@@ -40,7 +42,7 @@ const labels = {
   },
 };
 
-export function ChangeTree({ colors, repository, group, view = "tree", compactFolders = true, collapsed = [], search = "", language = "en", disabled = false, touch = false, onToggleCollapse, onOpenFile, onAction }: ChangeTreeProps) {
+export function ChangeTree({ colors, repository, group, view = "tree", compactFolders = true, collapsed = [], search = "", language = "en", disabled = false, pending, touch = false, onToggleCollapse, onOpenFile, onAction }: ChangeTreeProps) {
   const t = labels[language];
   const nodes = useMemo(() => buildChangeTree(repository, group, { view, compactFolders, search }), [repository, group, view, compactFolders, search]);
   const collapsedIds = new Set(collapsed);
@@ -61,7 +63,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     const name = actionLabel(action);
     const scope = `${repository.path} · ${groupLabel} · ${node.path}`;
     return <ScmIconButton key={action} colors={colors} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"}
-      label={`${name}: ${scope} (${node.count} ${t.files})`} touch={touch} disabled={disabled} danger={action === "discard"}
+      label={`${name}: ${scope} (${node.count} ${t.files})`} touch={touch} busy={node.kind === "file" && pending?.group === group && pending.action === action && pending.paths.includes(node.path)} disabled={disabled} danger={action === "discard"}
       onPress={() => onAction(action, pathsForNode(node), node.kind === "directory" ? { directory: node.path } : undefined)} />;
   });
 

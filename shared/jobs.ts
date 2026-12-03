@@ -47,3 +47,7 @@ export const jobReadRpc = defineRpc({ name: "jobs.read", input: jobTicketSchema,
 export type JobTicket = z.infer<typeof jobTicketSchema>;
 export type JobResult = z.infer<typeof jobResultSchema>;
 export type JobSnapshot = z.infer<typeof jobSnapshotSchema>;
+
+const jobOriginSchema = z.object({ workspaceId: z.string(), repositoryId: z.string(), previewId: z.uuid() });
+export type JobOrigin = z.infer<typeof jobOriginSchema>;
+export const jobFindRpc = defineRpc({ name: "jobs.find", input: jobOriginSchema, output: jobTicketSchema.nullable() });

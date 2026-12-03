@@ -16,7 +16,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
   onClose(): void; onFileAction(action: "stage" | "unstage" | "discard", paths: string[], expectedDiff: { path: string; fingerprint: string }): void;
   touch?: boolean; available?: boolean;
   onBusyChange?(busy: boolean): void;
-  externalBusy?: boolean; refreshRevision?: number;
+  externalBusy?: boolean; refreshRevision?: number | string;
 }) {
   const zh = language === "zh-CN";
   const read = useRpc(diffRpc);
@@ -50,7 +50,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
     if (!diff || blocked) return;
     setBusy(true); setError(null);
     try {
-      const completed = await job.run(() => apply({ ...request, fingerprint: diff.fingerprint, selection, action: operation }));
+      const completed = await job.run(() => apply({ ...request, fingerprint: diff.fingerprint, selection, action: operation }), null, request);
       if (completed.status !== "succeeded" || completed.result?.type !== "selection") throw new Error(completed.error ?? (zh ? "操作已取消，请刷新检查实际状态。" : "Operation cancelled; refresh to inspect the actual state."));
       setConfirm(null); setAppliedHunk({ snapshot: diff, hunkId: selection.hunkIds[0] }); setRevision(value => value + 1);
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }

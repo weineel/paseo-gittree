@@ -290,6 +290,23 @@ test("real Paseo long Git filter job outlives the client RPC timeout", async ({ 
     await folder.getByRole("button", { name: `Stage: ${alpha.path} · Changes · ${slow.directory} (4 shown files)`, exact: true }).click();
     const cancel = panel.getByRole("button", { name: "Cancel Git operation", exact: true });
     await expect(cancel).toBeVisible();
+    const beta = fixture.repositories.beta;
+    const betaCard = panel.getByTestId(`gittree-repository-${repositoryId(beta)}`);
+    const draft = betaCard.getByRole("textbox", { name: "Commit message", exact: true });
+    await draft.fill("Draft while another worktree is staging");
+    await betaCard.getByTestId(fileId(beta, "worktree", beta.partial)).getByRole("button", { name: /^Open diff:/ }).click();
+    const otherDiff = page.getByTestId("gittree-diff");
+    await expect(otherDiff).toContainText("BETA_WORKTREE_ONE");
+    const scmTab = "plugin_workspace_13_paseo-gittree_14_source-control";
+    await page.getByTestId(`workspace-tab-${scmTab}`).hover();
+    await page.getByTestId(`workspace-plugin-close-${Buffer.from(scmTab).toString("base64url")}`).click();
+    await expect(panel).toHaveCount(0);
+    await focusPluginPanel(page, "source-control");
+    // Another worktree's Diff was the sole consumer while the slow job continued.
+    const pendingButtons = alphaCard.getByTestId("gittree-change-tree-worktree").locator('button[aria-busy="true"]');
+    await expect(pendingButtons.first()).toBeVisible();
+    await expect(draft).toHaveValue("Draft while another worktree is staging");
+    await draft.fill("");
     await expect.poll(async () => {
       const indexed = (await git(fixture, alpha, "diff", "--cached", "--name-only", "--", slow.directory)).split("\n").filter(Boolean);
       samples.push({ elapsedMs: performance.now() - start, indexed: indexed.length, busy: await cancel.isVisible() });

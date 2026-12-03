@@ -303,3 +303,36 @@ test("invalid roots are reported and invalid timer settings are rejected", async
     await assert.rejects(observeDirectories({ roots: [directory], onChange: () => {}, onWarning: () => {}, ...settings }));
   }
 }));
+
+test("a persistently exhausted native watch backs off per root and releases retries on close", async context => temporary(async directory => {
+  context.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: 1000 });
+  let attempts = 0, exhausted = true;
+  const watches = controlledWatches();
+  const service = await observeDirectories({
+    roots: [directory], onChange() {}, onWarning() {},
+    watchFactory: (...args) => {
+      attempts++;
+      if (exhausted) throw new Error("EMFILE simulated native file descriptor limit");
+      return watches.factory(...args);
+    },
+  });
+  try {
+    for (let i = 0; i < 20; i++) await service.setRoots([directory]);
+    assert.equal(attempts, 1);
+    context.mock.timers.tick(1000);
+    await service.setRoots([directory]);
+    assert.equal(attempts, 2);
+    context.mock.timers.tick(1999);
+    await service.setRoots([directory]);
+    assert.equal(attempts, 2);
+    exhausted = false;
+    context.mock.timers.tick(1);
+    await service.setRoots([directory]);
+    assert.equal(attempts, 3);
+    assert.equal(watches.opened.length, 1);
+  } finally { service.close(); }
+  context.mock.timers.tick(120000);
+  await service.setRoots([directory]);
+  assert.equal(attempts, 3);
+  assert.equal(watches.opened[0].handle.closed, 1);
+}));

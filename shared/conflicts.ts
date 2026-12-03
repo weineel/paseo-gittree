@@ -18,6 +18,7 @@ export const resolutionReviewSchema = z.object({
 export const conflictReadRpc = defineRpc({ name: "conflicts.read", input: repositoryInput.extend({ path: z.string().min(1) }), output: conflictViewSchema });
 export const conflictSaveRpc = defineRpc({ name: "conflicts.save", input: repositoryInput.extend({ requestId: z.string().min(1).max(128), path: z.string(), fingerprint: z.string(), content: z.string().max(1024 * 1024) }), output: jobTicketSchema });
 export const conflictDeleteRpc = defineRpc({ name: "conflicts.delete", input: repositoryInput.extend({ requestId: z.string().min(1).max(128), path: z.string(), fingerprint: z.string(), confirmed: z.literal(true) }), output: jobTicketSchema });
+export const conflictFindRpc = defineRpc({ name: "conflicts.find", input: z.union([conflictSaveRpc.input, conflictDeleteRpc.input]), output: jobTicketSchema.nullable() });
 export const resolutionPreviewRpc = defineRpc({ name: "conflicts.preview", input: repositoryInput.extend({ paths: z.array(z.string()).min(1), directoryScope: z.string().optional(), expectedView: z.object({ path: z.string(), fingerprint: z.string() }).optional() }), output: resolutionReviewSchema });
 export const resolutionApplyRpc = defineRpc({ name: "conflicts.resolve", input: repositoryInput.extend({ previewId: z.string() }), output: jobTicketSchema });
 export type ConflictView = z.infer<typeof conflictViewSchema>;

@@ -1,0 +1,85 @@
+{
+  "fingerprint": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+  "runner": "node scripts/workspace-refresh-pressure.mjs",
+  "workloads": {
+    "stress-functional": {
+      "command": [
+        "node",
+        "scripts/ui-host.mjs"
+      ],
+      "startMs": 1796293345678,
+      "readyMs": 1796293352109,
+      "endMs": 1796293765100,
+      "exit": 0,
+      "signal": null
+    },
+    "stress-perf": {
+      "command": [
+        "node",
+        "scripts/ui-host.mjs",
+        "tests/ui/performance.spec.ts"
+      ],
+      "startMs": 1796293352109,
+      "readyMs": 1796293365951,
+      "endMs": 1796293522862,
+      "exit": 0,
+      "signal": null
+    },
+    "stress-git": {
+      "command": [
+        "npm",
+        "test"
+      ],
+      "startMs": 1796293365952,
+      "endMs": 1796293505363,
+      "exit": 0,
+      "signal": null
+    }
+  },
+  "allThreeOverlap": {
+    "startMs": 1796293365952,
+    "endMs": 1796293505363,
+    "fullyContainedSamples": {
+      "stage": 86,
+      "save": 100
+    },
+    "strictlyOverlapping": {
+      "stage": {
+        "n": 86,
+        "p95Ms": 35.3,
+        "maxMs": 41.2
+      },
+      "save": {
+        "n": 100,
+        "p95Ms": 514.73,
+        "maxMs": 694.43
+      }
+    }
+  },
+  "save56": {
+    "kind": "save",
+    "index": 55,
+    "time": 1796293383620,
+    "ms": 216.08799999999974,
+    "ok": true,
+    "fullyConcurrent": true
+  },
+  "functional": {
+    "passed": 27,
+    "skipped": 2,
+    "failed": 0,
+    "checksAdded": [
+      "atomic replacement in A preserves the draft in B and the changes scroll offset",
+      "folded Graph receives a real refs update without sending history RPC; reopening resumes reads"
+    ],
+    "source": {
+      "before": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+      "after": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+      "unchanged": true
+    }
+  },
+  "git": {
+    "passed": 262,
+    "failed": 0
+  }
+}

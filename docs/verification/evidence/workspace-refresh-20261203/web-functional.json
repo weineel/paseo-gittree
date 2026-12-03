@@ -1,0 +1,175 @@
+{
+  "source": {
+    "before": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "after": "5e35a9efba0ef82d7c0c99113b39c7952901534f169fb4c3a1230bb5de7c113c",
+    "unchanged": true
+  },
+  "command": "node scripts/ui-host.mjs",
+  "version": "0.18.2",
+  "passed": 27,
+  "failed": 0,
+  "skipped": 2,
+  "cases": [
+    {
+      "test": "tests/ui/authentication.spec.ts:9:1",
+      "description": "real trusted TLS Git publish authenticates only its owner and leaves no persisted credentials",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/conflicts.spec.ts:8:1",
+      "description": "real conflict editor preserves drafts and stale guards through save, resolution and continue",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/diff-change-navigation.spec.ts:7:1",
+      "description": "diff change navigation follows reading, modes, refresh and removed blocks in a long file",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/diff-change-navigation.spec.ts:116:1",
+      "description": "staged diff navigation keeps successor positions after unstage and hides navigation without text blocks",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/diff-view.spec.ts:6:1",
+      "description": "file diff opens a workspace view with visible changed lines in a narrow panel",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/full-file-diff.spec.ts:7:1",
+      "description": "full-file diff defaults to all context, highlights code and changed rows, and keeps hunk actions scoped",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/graph-preferences.spec.ts:6:1",
+      "description": "two clients accept the last graph preference change without writing stale local state back",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:7:1",
+      "description": "resizable boundaries highlight and keep the resize cursor during a drag",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:39:1",
+      "description": "repository and change subgroups do not briefly reverse their expanded state while saving",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:65:1",
+      "description": "opening and closing groups preserves the change viewport without intermediate layout jumps",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:107:1",
+      "description": "reopening Graph paints its existing commits immediately",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:135:1",
+      "description": "a folded wide Graph only occupies its title and restores its expanded height",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:149:1",
+      "description": "compact mouse resizing keeps theme contrast and releases its overlay when focus is lost",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:173:1",
+      "description": "Graph reopens at the current width after resizing the window while folded",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/group-toggle-resize.spec.ts:202:1",
+      "description": "boundaries with no available space do not advertise resizing",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/history.spec.ts:10:1",
+      "description": "real per-repository history paginates retained snapshots and reads merge-parent blobs in English and Chinese",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/interaction-refinement.spec.ts:9:1",
+      "description": "SCM hierarchy, hover information, compact confirmations and commit split button",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/interaction-refinement.spec.ts:89:1",
+      "description": "narrow graph is a persistent bottom group selected by titles and commit inputs",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/interaction-refinement.spec.ts:127:1",
+      "description": "Commit & Push keeps a successful commit after rejection and retries only the remote step",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/layout-operation.spec.ts:9:1",
+      "description": "a real slow hunk-stage job keeps its owner and Cancel across the wide/narrow breakpoint",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/log-layout.spec.ts:7:1",
+      "description": "all operation results use the left log group; spacing, drag persistence and refresh keep the layout stable",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/performance.spec.ts:6:1",
+      "description": "warm local three-repository workspace with ten thousand directories meets feedback and save targets",
+      "outcome": "separate"
+    },
+    {
+      "test": "tests/ui/reconnection.spec.ts:16:1",
+      "description": "real daemon restarts restore read subscriptions and drafts without replaying an interrupted authenticated publish",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/remote.spec.ts:17:1",
+      "description": "actual remote Linux daemon discovers repositories and performs source-control workflows through its real Web client",
+      "outcome": "separate"
+    },
+    {
+      "test": "tests/ui/section-resize.spec.ts:14:1",
+      "description": "four top-level regions resize and restore independently in wide and narrow layouts",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/source-control.spec.ts:7:1",
+      "description": "real Paseo workspace tree, preferences and safe Git interactions",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/source-control.spec.ts:266:1",
+      "description": "real Paseo long Git filter job outlives the client RPC timeout",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/workflow-layout.spec.ts:7:1",
+      "description": "compact workflow keeps the tree visible and reveals one action category at a time",
+      "outcome": "passed"
+    },
+    {
+      "test": "tests/ui/workflows.spec.ts:14:1",
+      "description": "real Paseo per-repository commit, branches, stash, integration and remotes",
+      "outcome": "passed"
+    }
+  ],
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "slowGit": {
+    "completed": true,
+    "elapsedMs": 33605.14729199998,
+    "cleanFilterDelayMsPerFile": 8000,
+    "files": [
+      "slow-clean/one.txt",
+      "slow-clean/two.txt",
+      "slow-clean/three.txt",
+      "slow-clean/four.txt"
+    ]
+  }
+}

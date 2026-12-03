@@ -70,6 +70,14 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
   const createWatch: WatchFactory = options.watchFactory ?? ((directory, settings, listener) => watch(directory, settings, listener));
   const watches = new Map<string, ActiveWatch>();
   const warnings = new Map<string, string>();
+  const missingRoots = new Set<string>();
+  const retries = new Map<string, { attempts: number; after: number }>();
+  const failed = (path: string, message: string) => {
+    const attempts = (retries.get(path)?.attempts ?? 0) + 1;
+    retries.set(path, { attempts, after: Date.now() + Math.min(60_000, 1000 * 2 ** Math.min(6, attempts - 1)) });
+    if (!warnings.has(path)) schedule("watch-error");
+    warn(path, message);
+  };
   let desiredRoots: string[] = [];
   let version = 0;
   let closed = false;
@@ -128,7 +136,7 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
     current.handle.close();
   };
 
-  const synchronizeRoots = async () => {
+  const synchronizeRoots = async (force = false) => {
     const currentVersion = version;
     const requested = [...desiredRoots];
     const resolved = await Promise.all(requested.map(async (path) => {
@@ -148,19 +156,22 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
     for (const path of warnings.keys()) if (!warningPaths.has(path)) recover(path);
     for (const path of watches.keys()) if (!canonicalRoots.has(path)) release(path);
     for (const root of resolved) {
-      if (root.error !== undefined) {
-        warn(root.path, `Filesystem watching is limited: ${root.error}. Periodic local reconciliation will retry.`);
-        schedule("watch-error");
+      if (root.error !== undefined) missingRoots.add(root.path);
+      else if (missingRoots.delete(root.path)) retries.delete(root.path);
+      if (root.error !== undefined && (force || Date.now() >= (retries.get(root.path)?.after ?? 0))) {
+        failed(root.path, `Filesystem watching is limited: ${root.error}. Periodic local reconciliation will retry.`);
       }
     }
 
     for (const path of canonicalRoots) {
       if (closed || currentVersion !== version) return;
       if (watches.has(path)) {
+        recover(path);
         // An unavailable input alias may recover to an already watched root.
         for (const root of resolved) if (root.canonical === path && root.path !== path) recover(root.path);
         continue;
       }
+      if (!force && Date.now() < (retries.get(path)?.after ?? 0)) continue;
       try {
         let current: ActiveWatch;
         const handle = createWatch(path, { recursive: true, persistent: false }, (event, filename) => {
@@ -182,22 +193,22 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
         const onError = (error: Error) => {
           if (closed || watches.get(path) !== current) return;
           release(path);
-          warn(path, `Filesystem watching failed: ${error.message}. Recalibrating; periodic local reconciliation will retry.`);
-          schedule("watch-error");
-          void synchronizeRoots();
+          failed(path, `Filesystem watching failed: ${error.message}. Recalibrating; periodic local reconciliation will retry.`);
         };
         current = { handle, onError };
         watches.set(path, current);
+        // Keep the retry exponent until a healthy tick observes this handle surviving.
         handle.on("error", onError);
         recover(path);
         for (const root of resolved) if (root.canonical === path) recover(root.path);
       } catch (error) {
         release(path);
         const message = error instanceof Error ? error.message : String(error);
-        warn(path, `Recursive filesystem watching is unavailable: ${message}. Periodic local reconciliation remains active.`);
-        schedule("watch-error");
+        failed(path, `Recursive filesystem watching is unavailable: ${message}. Periodic local reconciliation remains active.`);
       }
     }
+    for (const path of retries.keys()) if (!warningPaths.has(path)) retries.delete(path);
+    for (const path of missingRoots) if (!warningPaths.has(path)) missingRoots.delete(path);
   };
 
   const service: DirectoryObservation = {
@@ -209,7 +220,7 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
     },
     async reconcile() {
       if (closed) return;
-      await synchronizeRoots();
+      await synchronizeRoots(true);
       schedule("reconcile");
     },
     close() {
@@ -220,7 +231,7 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
       clearInterval(interval);
       interval = undefined;
       for (const path of watches.keys()) release(path);
-      warnings.clear();
+      warnings.clear(); retries.clear(); missingRoots.clear();
       desiredRoots = [];
       options.signal?.removeEventListener("abort", service.close);
     },
@@ -230,7 +241,10 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
   if (options.signal?.aborted) service.close();
   await service.setRoots(options.roots);
   if (!closed) {
-    interval = setInterval(() => { void service.reconcile(); }, reconcileMs);
+    interval = setInterval(() => {
+      for (const path of watches.keys()) retries.delete(path);
+      void synchronizeRoots().then(() => { if (!closed) schedule("reconcile"); });
+    }, reconcileMs);
     interval.unref?.();
   }
   return service;
