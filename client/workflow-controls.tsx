@@ -247,7 +247,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     {operationButtons()}
     {conflicts.length ? <Pressable accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></Pressable> : null}
     </View>
-    <View style={{ paddingLeft: 20 }}>{children}</View>
+    <View style={{ paddingLeft: 20, paddingBottom: 12 }}>{children}</View>
     </View>
 
     <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section !== null} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
