@@ -2,7 +2,9 @@
 
 Manage multiple Git repositories from a Paseo workspace. GitTree scans the workspace's own directory recursively, including hidden and ignored directories, and also shows its nearest containing repository. Nested repositories, initialized submodules and in-scope worktrees remain distinct. Directory symlinks are not followed; bare repositories appear as notices. Add explicit path exclusions in Source Control options when needed.
 
-Review staged and unstaged changes in a compact file tree or a flat list. Open a file to inspect its repository-specific diff, then stage, unstage or discard files, hunks or individual lines. Discard requires a scope review and identifies untracked files that will be deleted. Each repository has its own commit draft, branch and Git actions. Branches, stash, integration and remote operations are available through the repository's action menu.
+Review staged and unstaged changes in a compact file tree or a flat list. GitTree Diff shows the full file with syntax highlighting. Choose **Changes only** to focus on the hunks, then stage, unstage or discard a file or hunk. Discard requires a scope review and identifies untracked files that will be deleted. Each repository has its own commit draft, branch and Git actions. Branches, stash, integration and remote operations are available through the repository's action menu.
+
+![A full-file TypeScript diff with highlighted additions and deletions](assets/full-file-diff.png)
 
 Open a repository's Graph to browse its local commit objects, branches, tags and merge history. Pages retain a fixed snapshot; refresh when references change. Commit details and historical file comparisons are read-only. Large, binary, unavailable and shallow-history content has explicit limits rather than a misleading empty result. Browsing does not fetch remote objects automatically.
 
