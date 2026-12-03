@@ -186,7 +186,7 @@ function gitPath(value: Buffer): string {
   return path;
 }
 
-export async function readStatus(repositoryPath: string, options: { signal?: AbortSignal } = {}): Promise<RepositoryStatus> {
+export async function readStatus(repositoryPath: string, options: { signal?: AbortSignal; references?: boolean } = {}): Promise<RepositoryStatus> {
   const { signal } = options;
   checkAbort(signal);
   const [raw, rootResult, indexResult, directoryResult, refs, configuration] = await Promise.all([
@@ -194,8 +194,8 @@ export async function readStatus(repositoryPath: string, options: { signal?: Abo
     runGit(repositoryPath, ["rev-parse", "--path-format=absolute", "--show-toplevel"], { signal }),
     runGit(repositoryPath, ["rev-parse", "--path-format=absolute", "--git-path", "index"], { signal }),
     runGit(repositoryPath, ["rev-parse", "--path-format=absolute", "--git-dir"], { signal }),
-    runGit(repositoryPath, ["for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)"], { signal }),
-    runGit(repositoryPath, ["config", "--null", "--list", "--show-origin", "--show-scope"], { signal }),
+    options.references === false ? null : runGit(repositoryPath, ["for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)"], { signal }),
+    options.references === false ? null : runGit(repositoryPath, ["config", "--null", "--list", "--show-origin", "--show-scope"], { signal }),
   ]);
   const parsed = parseStatus(raw.stdout);
   const root = gitPath(rootResult.stdout);
@@ -215,5 +215,5 @@ export async function readStatus(repositoryPath: string, options: { signal?: Abo
     for (const record of records) fingerprint.update(JSON.stringify(record));
   }
   checkAbort(signal);
-  return { ...parsed, operation, fingerprint: fingerprint.digest("hex"), referencesFingerprint: createHash("sha256").update(refs.stdout).update("\0").update(configuration.stdout).digest("hex") };
+  return { ...parsed, operation, fingerprint: fingerprint.digest("hex"), ...(refs && configuration ? { referencesFingerprint: createHash("sha256").update(refs.stdout).update("\0").update(configuration.stdout).digest("hex") } : {}) };
 }

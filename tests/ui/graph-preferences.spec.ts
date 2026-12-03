@@ -1,3 +1,4 @@
+import { waitForLayout } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { loadFixture, repositoryId } from "./fixture.ts";
 import { openRealGitTree } from "./host-helpers.ts";
@@ -6,6 +7,7 @@ test("two clients accept the last graph preference change without writing stale 
   const fixture = loadFixture();
   const panel = await openRealGitTree(page, fixture);
   await page.setViewportSize({ width: 600, height: 900 });
+      await waitForLayout(page, false);
   const graph = panel.getByTestId("gittree-graph-toggle");
   await panel.getByRole("button", { name: `Open history: ${fixture.repositories.beta.path}`, exact: true }).click();
   if (await graph.getAttribute("aria-expanded") !== "true") await graph.click();
@@ -15,6 +17,7 @@ test("two clients accept the last graph preference change without writing stale 
     const otherPage = await observer.newPage();
     const other = await openRealGitTree(otherPage, fixture);
     await otherPage.setViewportSize({ width: 600, height: 900 });
+    await waitForLayout(otherPage, false);
     const otherGraph = other.getByTestId("gittree-graph-toggle");
     await expect(otherGraph).toContainText("beta");
     await expect(otherGraph).toHaveAttribute("aria-expanded", "true");

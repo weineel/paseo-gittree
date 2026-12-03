@@ -1,3 +1,4 @@
+import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { FlatList, Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
@@ -82,8 +83,10 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
       }, reason => { if (live && request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); });
     }, 150);
     return () => { live = false; clearTimeout(timer); };
-  }, [active, check, repository, page?.snapshotId, available]);
+  }, [active, check, repository.id, repository.status?.referencesFingerprint ?? repository, page?.snapshotId, available]);
   useEffect(() => () => { epoch.current++; }, []);
+  useDiagnostic(error, "History", repository.path);
+  useDiagnostic(page?.warnings.join("\n"), "History warnings", repository.path, "warning");
   const graphWidth = Math.max(50, ...rows.map(row => (Math.max(row.inputLanes.length, row.outputLanes.length, row.nodeLane + 1) + 1) * 18));
   const contentWidth = Math.max(width, graphWidth + 330);
   const changed = page?.historyChanged || !!page && page.head !== repository.status?.head;
@@ -100,8 +103,7 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     <Text selectable numberOfLines={1} style={{ ...muted, paddingHorizontal: 10, paddingVertical: 5 }}>{repository.path}</Text>
     <Text style={{ ...muted, paddingHorizontal: 10, paddingBottom: 5 }}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>
     {changed ? <Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning, padding: 8 }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text> : null}
-    {error ? <View style={{ padding: 8, gap: 5 }}><Text selectable accessibilityRole="alert" style={{ ...text, color: colors.statusDanger }}>{error}</Text><Pressable accessibilityRole="button" style={button} disabled={busy || !available} onPress={() => void refresh()}><Text style={text}>{zh ? "重新加载历史" : "Reload history"}</Text></Pressable></View> : null}
-    {page?.warnings.map((warning, index) => <Text key={index} selectable style={{ ...muted, paddingHorizontal: 8 }}>{warning}</Text>)}
+    {error ? <View style={{ padding: 8, gap: 5 }}><LogNotice error={error} colors={colors} language={language} /><Pressable accessibilityRole="button" style={button} disabled={busy || !available} onPress={() => void refresh()}><Text style={text}>{zh ? "重新加载历史" : "Reload history"}</Text></Pressable></View> : null}
     <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: contentWidth, minHeight: "100%" }}>
       <FlatList ref={list} style={{ flex: 1, width: contentWidth }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
         onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} onLayout={() => { list.current?.scrollToOffset({ offset: scrollOffset.current, animated: false }); }}
@@ -111,9 +113,8 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
           {item.refs.slice(0, 3).map(ref => <Text numberOfLines={1} key={ref.name} style={{ ...muted, maxWidth: 120, marginLeft: 6, paddingHorizontal: 5, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }}>{ref.name.replace(/^refs\/(heads|remotes|tags)\//, "")}</Text>)}
           <Text numberOfLines={1} style={{ ...muted, width: 100, paddingLeft: 12 }}>{visibleGitText(item.author?.name ?? "")}</Text><Text style={{ ...muted, width: 68, textAlign: "right", fontFamily: "monospace" }}>{item.oid.slice(0, 8)}</Text>
         </Pressable>}
-        ListEmptyComponent={<Text style={{ ...muted, padding: 20 }}>{busy ? zh ? "正在读取历史…" : "Loading history…" : page ? zh ? "所选引用没有提交。" : "No commits in the selected references." : ""}</Text>}
+        ListEmptyComponent={<Text style={{ ...muted, padding: 20 }}>{page ? zh ? "所选引用没有提交。" : "No commits in the selected references." : ""}</Text>}
         ListFooterComponent={<View style={{ padding: 10, gap: 8 }}>
-          {busy && rows.length ? <Text accessibilityLiveRegion="polite" style={muted}>{zh ? "正在读取历史…" : "Loading history…"}</Text> : null}
           {page?.hasMore ? <Pressable accessibilityRole="button" disabled={busy || !available} style={button} onPress={() => void loadMore()}><Text style={text}>{zh ? "加载更多提交" : "Load more commits"}</Text></Pressable> : rows.length ? <Text style={muted}>{zh ? "已到快照末尾" : "End of snapshot"}</Text> : null}
         </View>} />
     </ScrollView>
@@ -181,18 +182,18 @@ function CommitDetail({ input, snapshotId, oid, colors, language, touch, onClose
     catch (reason) { if (request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); }
     finally { locked.current = false; if (request === epoch.current) setBusy(false); }
   };
+  useDiagnostic(error, "Commit details", input.repositoryId);
+  useDiagnostic([...(detail?.warnings ?? []), ...(file?.warnings ?? [])].join("\n"), "Commit warnings", input.repositoryId, "warning");
   return <Modal open title={zh ? "提交详情" : "Commit details"} onOpenChange={open => { if (!open) onClose(); }}><Modal.Content contentContainerStyle={{ padding: 16, gap: 12 }}>
     <View testID="gittree-history-detail" style={{ gap: 10 }}>
       <Text selectable style={{ ...text, fontFamily: "monospace" }}>{oid}</Text>
-      {busy ? <Text accessibilityLiveRegion="polite" style={muted}>{zh ? "正在读取提交…" : "Reading commit…"}</Text> : null}
-      {error ? <Text selectable accessibilityRole="alert" style={{ ...text, color: colors.statusDanger }}>{error}</Text> : null}
+      {error ? <LogNotice error={error} colors={colors} language={language} beforeOpen={onClose} /> : null}
       {detail ? <>
         <Text selectable style={{ ...text, fontSize: 15, fontWeight: "600" }}>{visibleGitText(detail.subject)}</Text>
         <Text selectable style={muted}>{zh ? "作者" : "Author"}: {detail.author ? `${visibleGitText(detail.author.name)} <${visibleGitText(detail.author.email)}> · ${displayDate(detail.author.timestamp)} (${detail.author.timezone})` : zh ? "不可用" : "Unavailable"}</Text>
         <Text selectable style={muted}>{zh ? "提交者" : "Committer"}: {detail.committer ? `${visibleGitText(detail.committer.name)} <${visibleGitText(detail.committer.email)}>` : zh ? "不可用" : "Unavailable"}</Text>
         {detail.body ? <Text selectable style={text}>{visibleGitText(detail.body)}</Text> : null}
         {detail.encodingWarning ? <Text style={{ ...text, color: colors.statusWarning }}>{zh ? "提交编码无法完整显示。" : "The commit encoding could not be displayed exactly."}</Text> : null}
-        {detail.warnings.map((warning, index) => <Text key={index} selectable style={muted}>{warning}</Text>)}
         {detail.objectParents.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{detail.objectParents.map((value, index) => <Pressable key={value} accessibilityRole="button" disabled={busy} aria-pressed={detail.selectedParent === value} style={{ ...button, borderColor: detail.selectedParent === value ? colors.accent : colors.border }} onPress={() => setParent(value)}><Text style={text}>{zh ? "相对父提交" : "Compared with parent"} {index + 1} · {value.slice(0, 8)}</Text></Pressable>)}</View> : <Text style={muted}>{detail.boundary ? zh ? "浅历史边界，父对象可能不可用" : "Shallow boundary; parent objects may be unavailable" : zh ? "根提交" : "Root commit"}</Text>}
         <Text style={{ ...text, fontWeight: "600" }}>{zh ? "文件更改" : "Changed files"}{detail.totalFiles === null ? "" : ` (${detail.totalFiles})`}</Text>
         {detail.filesState !== "ready" ? <Text style={muted}>{zh ? "无法完整列出此次提交的文件更改。" : "The changed files could not be enumerated completely."}</Text> : null}
@@ -203,7 +204,6 @@ function CommitDetail({ input, snapshotId, oid, colors, language, touch, onClose
         <Text selectable style={{ ...text, fontWeight: "600" }}>{file.entry.path}</Text>
         <Text style={muted}>{zh ? "只读提交比较" : "Read-only commit comparison"} · {file.old.mode} → {file.new.mode} · {file.old.size ?? "?"} → {file.new.size ?? "?"} bytes</Text>
         {file.reason ? <Text selectable style={muted}>{file.reason}</Text> : null}
-        {file.warnings.map((warning, index) => <Text key={index} selectable style={muted}>{warning}</Text>)}
         <ScrollView horizontal><Text selectable style={{ ...text, fontFamily: "monospace", fontSize: 12 }}>{visibleGitText(file.patch ?? (file.kind === "text" ? `${file.old.text ?? ""}\n→\n${file.new.text ?? ""}` : `${file.old.oid ?? "∅"}\n→\n${file.new.oid ?? "∅"}`))}</Text></ScrollView>
       </View> : null}
     </View>

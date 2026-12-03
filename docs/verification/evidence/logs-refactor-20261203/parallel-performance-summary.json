@@ -1,0 +1,348 @@
+{
+  "sourceFingerprint": "11fdd74b6be9addd7da08c8a1c7978f14b726850f29f422390e76ed4ddc5fe79",
+  "condition": "Concurrent with functional UI and overlapping full Git test suites; the incomplete run is retained separately from the final standalone timing run.",
+  "requestedSamplesPerMetric": 100,
+  "successfulSaveSamples": 55,
+  "successfulStageSamples": 0,
+  "failures": 1,
+  "lastAttemptedSaveIndex": 55,
+  "result": "Failed: one save did not reach both expected DOM states within 5000 ms. No complete stage dataset; this run does not establish the P95 acceptance target.",
+  "samples": [
+    {
+      "kind": "save",
+      "index": 0,
+      "ms": 1014.6577089999992,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 1,
+      "ms": 681.3967090000006,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 2,
+      "ms": 466.78208300000006,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 3,
+      "ms": 613.6832080000004,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 4,
+      "ms": 383.36083300000064,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 5,
+      "ms": 279.00095800000054,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 6,
+      "ms": 281.50887499999953,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 7,
+      "ms": 266.4860410000001,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 8,
+      "ms": 265.4227919999994,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 9,
+      "ms": 314.2513749999998,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 10,
+      "ms": 298.8543329999993,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 11,
+      "ms": 295.72183399999994,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 12,
+      "ms": 296.65520800000013,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 13,
+      "ms": 298.5620830000007,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 14,
+      "ms": 306.5687080000025,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 15,
+      "ms": 337.5215829999979,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 16,
+      "ms": 301.2410830000008,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 17,
+      "ms": 508.2036670000016,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 18,
+      "ms": 357.7697079999998,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 19,
+      "ms": 348.80254100000093,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 20,
+      "ms": 318.286333,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 21,
+      "ms": 353.333125000001,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 22,
+      "ms": 317.82262499999706,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 23,
+      "ms": 1464.9789170000004,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 24,
+      "ms": 359.3887079999986,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 25,
+      "ms": 434.0576660000006,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 26,
+      "ms": 402.609375,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 27,
+      "ms": 334.99362499999916,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 28,
+      "ms": 398.9113749999997,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 29,
+      "ms": 318.7245409999996,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 30,
+      "ms": 367.01020900000003,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 31,
+      "ms": 359.4577910000007,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 32,
+      "ms": 541.1016660000023,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 33,
+      "ms": 661.291959000002,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 34,
+      "ms": 365.80725000000166,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 35,
+      "ms": 360.27991699999984,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 36,
+      "ms": 281.5028749999983,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 37,
+      "ms": 481.1529999999984,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 38,
+      "ms": 429.994749999998,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 39,
+      "ms": 476.6219579999997,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 40,
+      "ms": 954.375208999998,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 41,
+      "ms": 466.6269590000011,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 42,
+      "ms": 377.8661659999998,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 43,
+      "ms": 541.582957999999,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 44,
+      "ms": 373.4164579999997,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 45,
+      "ms": 521.5562919999975,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 46,
+      "ms": 495.91512499999953,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 47,
+      "ms": 498.54195900000195,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 48,
+      "ms": 399.1114579999994,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 49,
+      "ms": 606.2328750000015,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 50,
+      "ms": 330.8041249999951,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 51,
+      "ms": 343.98945800000365,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 52,
+      "ms": 350.52091700000165,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 53,
+      "ms": 382.82633299999725,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 54,
+      "ms": 345.38158300000214,
+      "ok": true
+    },
+    {
+      "kind": "save",
+      "index": 55,
+      "ms": 5035.065665999995,
+      "ok": false
+    }
+  ]
+}

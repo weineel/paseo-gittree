@@ -1,3 +1,4 @@
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { access, chmod, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -73,7 +74,8 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await content.fill("UI_STALE_DRAFT\n");
       await writeFile(path, "UI_EXTERNAL_BEFORE_SAVE\n");
       await editor.getByRole("button", { name: "Save conflict file", exact: true }).click();
-      await expect(editor.getByRole("alert")).toContainText(/changed.*Reload the file/);
+      await expectLog(page, /changed.*Reload the file/);
+      await openEditor();
       expect(await readFile(path, "utf8")).toBe("UI_EXTERNAL_BEFORE_SAVE\n");
       await expect(content).toHaveValue("UI_STALE_DRAFT\n");
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
@@ -92,7 +94,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await editor.getByRole("button", { name: "Reload conflict file", exact: true }).click();
       await page.getByRole("button", { name: "Discard editor draft", exact: true }).click();
       await expect(content).not.toBeEditable();
-      await expect(editor.getByText("Reading conflict state…", { exact: true })).toBeVisible();
+      await expect(editor.getByText("Reading conflict state…", { exact: true })).toHaveCount(0);
       await expect.poll(() => access(marker).then(() => true, () => false)).toBe(true);
       reloadDisabledObserved = true;
       const typing = content.fill("UI_DRAFT_AFTER_RELOAD\n");
@@ -106,7 +108,8 @@ test("real conflict editor preserves drafts and stale guards through save, resol
     await step("saving editor content still requires an explicit Mark resolved action", async () => {
       await content.fill("UI_SAVED_NOT_YET_RESOLVED\n");
       await editor.getByRole("button", { name: "Save conflict file", exact: true }).click();
-      await expect(editor.getByText(/Saved\. This does not mark the conflict resolved/)).toBeVisible();
+      await expectLog(page, /Saved\. This does not mark the conflict resolved/);
+      await openEditor();
       await expect(content).toBeEditable();
       expect(await readFile(path, "utf8")).toBe("UI_SAVED_NOT_YET_RESOLVED\n");
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
@@ -117,7 +120,8 @@ test("real conflict editor preserves drafts and stale guards through save, resol
     await step("stale Mark resolved and stale confirmed review refuse the changed file", async () => {
       await writeFile(path, "UI_EXTERNAL_BEFORE_MARK\n");
       await editor.getByRole("button", { name: "Mark resolved…", exact: true }).click();
-      await expect(editor.getByRole("alert")).toContainText(/changed.*Reload the file/);
+      await expectLog(page, /changed.*Reload the file/);
+      await openEditor();
       await expect(page.getByRole("button", { name: "Confirm mark resolved", exact: true })).toHaveCount(0);
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
       await editor.getByRole("button", { name: "Reload conflict file", exact: true }).click();
@@ -126,7 +130,8 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await expect(page.getByRole("button", { name: "Confirm mark resolved", exact: true })).toBeEnabled();
       await writeFile(path, "UI_EXTERNAL_AFTER_REVIEW\n");
       await page.getByRole("button", { name: "Confirm mark resolved", exact: true }).click();
-      await expect(editor.getByRole("alert")).toContainText(/changed|stale|Refresh|Reload/i);
+      await expectLog(page, /changed|stale|Refresh|Reload/i);
+      await openEditor();
       expect(await readFile(path, "utf8")).toBe("UI_EXTERNAL_AFTER_REVIEW\n");
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
     });
@@ -135,6 +140,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await editor.getByRole("button", { name: "Reload conflict file", exact: true }).click();
       await expect(content).toHaveValue("UI_EXTERNAL_AFTER_REVIEW\n");
       await content.fill("UI_FINAL_EDITOR_RESOLUTION\n");
+      await expect(content).toHaveValue("UI_FINAL_EDITOR_RESOLUTION\n");
       await editor.getByRole("button", { name: "Save conflict file", exact: true }).click();
       await expect(editor.getByRole("button", { name: "Mark resolved…", exact: true })).toBeEnabled();
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
@@ -145,7 +151,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       expect(await git("show", `:${file}`)).toBe("UI_FINAL_EDITOR_RESOLUTION\n");
       await workflow.getByRole("button", { name: "Continue operation", exact: true }).click();
       await expect.poll(() => git("status", "--porcelain=v2")).toBe("");
-      await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
+      await expectWorkflowCompleted(page, workflow, repository.path);
       expect(await git("show", `HEAD:${file}`)).toBe("UI_FINAL_EDITOR_RESOLUTION\n");
       expect((await git("show", "-s", "--format=%P", "HEAD")).trim().split(" ")).toHaveLength(2);
       const finalHead = (await git("rev-parse", "HEAD")).trim();
@@ -166,7 +172,12 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       completed, repository: repository.path, reloadDisabledObserved, sourceFingerprint: fixture.sourceFingerprint,
       hostVersion: fixture.daemonVersion, browser: page.context().browser()?.version(),
       readLatencyCoverage: "A controlled repository-local real Git fsmonitor hook held actual reads; no mocked RPC or physical-device claim",
-      diagnostics: { alerts: await editor.getByRole("alert").allTextContents().catch(() => []) },
+      diagnostics: {
+        alerts: await editor.getByRole("alert").allTextContents().catch(() => []),
+        draft: await content.inputValue().catch(() => null),
+        editable: await content.isEditable().catch(() => false),
+        buttons: await editor.getByRole("button").evaluateAll(buttons => buttons.map(button => ({ label: button.getAttribute("aria-label") ?? button.textContent, disabled: button.getAttribute("aria-disabled") }))).catch(() => []),
+      },
     }, null, 2), { mode: 0o600 });
   }
 });

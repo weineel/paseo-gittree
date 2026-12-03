@@ -1,3 +1,4 @@
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { access, chmod, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -116,7 +117,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
     await expect(review).toHaveCount(0);
   };
   const success = async () => {
-    await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
+    await expectWorkflowCompleted(page, workflow, beta.path);
     await expect(workflow.getByRole("button", { name: "Cancel Git operation", exact: true })).toHaveCount(0);
   };
   const commitFile = async (path: string, content: string, message: string) => {
@@ -155,7 +156,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await expect(betaMessage).toHaveValue("");
       await panel.getByRole("button", { name: "Refresh", exact: true }).click();
-      await expect(panel.getByText(/Watching local changes/)).toBeVisible();
+      await expectLog(page, /Watching local changes/);
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await panel.getByRole("button", { name: "Repositories", exact: true }).click();
       const alphaCheckbox = panel.getByRole("checkbox", { name: alpha.path, exact: true });
@@ -200,7 +201,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       const before = await git(fixture, beta, "rev-parse", "HEAD");
       await betaMessage.fill("UI rejected commit");
       await workflow.getByRole("button", { name: "Commit", exact: true }).click();
-      await expect(workflow.getByRole("alert")).toContainText("CONTROLLED_UI_HOOK_REJECT");
+      await expectLog(page, "CONTROLLED_UI_HOOK_REJECT");
       await expect(betaMessage).toHaveValue("UI rejected commit");
       expect(await git(fixture, beta, "rev-parse", "HEAD")).toBe(before);
       expect(await git(fixture, beta, "diff", "--cached", "--name-only")).toBe(`${beta.sibling}\n`);
@@ -449,8 +450,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       await menu.getByRole("button", { name: "Sync", exact: true }).click();
       await expect.poll(() => git(fixture, beta, "rev-parse", "HEAD")).toBe(syncHead);
       await success();
-      await workflow.getByRole("button", { name: "Show operation details", exact: true }).click();
-      await expect(workflow.getByTestId(`gittree-workflow-steps-${repositoryId(beta)}`)).toContainText(/pull[\s\S]*push/);
+      await expectLog(page, /pull[\s\S]*push/);
       expect(await gitAt(remote, "rev-parse", "refs/heads/main")).toBe(syncHead);
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await expect(workflow.getByRole("button", { name: "Continue operation", exact: true })).toHaveCount(0);

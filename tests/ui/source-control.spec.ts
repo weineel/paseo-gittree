@@ -1,3 +1,4 @@
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import { access, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -56,6 +57,7 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       await expect(alphaCard).toBeVisible();
       await expect(betaCard).toBeVisible();
       await showRepositories();
+      await page.mouse.move(1, 1);
       await panel.getByRole("button", { name: "Repositories", exact: true }).hover();
       await expect(page.getByTestId("gittree-tooltip")).toContainText(fixture.workspace);
       await page.mouse.move(1, 1);
@@ -157,7 +159,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       const indexBefore = await git(fixture, alpha, "show", `:${alpha.outside}`);
       await editWorkingFile(fixture, alpha, alpha.outside, "ALPHA_EXTERNAL_AFTER_DIFF\n");
       await diff.getByRole("button", { name: "Stage selected lines (1)", exact: true }).click();
-      await expect(diff.getByRole("alert")).toContainText(/changed.*[Rr]efresh the diff/);
+      await expectLog(page, /changed.*[Rr]efresh the diff/);
+      await focusPluginPanel(page, "file-diff");
       expect(await git(fixture, alpha, "show", `:${alpha.outside}`)).toBe(indexBefore);
       expect(await readWorkingFile(fixture, alpha, alpha.outside)).toBe("ALPHA_EXTERNAL_AFTER_DIFF\n");
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
@@ -174,7 +177,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
         await editWorkingFile(fixture, alpha, alpha.outside, external);
         await diff.getByRole("button", { name: button, exact: true }).click();
         await expect(diff).toBeVisible();
-        await expect(page.getByText(/The file, index or displayed diff changed\. Refresh the diff/)).toBeVisible();
+        await expectLog(page, /The file, index or displayed diff changed\. Refresh the diff/);
+        await focusPluginPanel(page, "file-diff");
         await expect(page.getByTestId("gittree-discard-review")).toHaveCount(0);
         expect(await git(fixture, alpha, "show", `:${alpha.outside}`)).toBe(indexBefore);
         expect(await readWorkingFile(fixture, alpha, alpha.outside)).toBe(external);
@@ -251,6 +255,7 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       sourceFingerprint: fixture.sourceFingerprint,
       completed, platform: process.platform, architecture: process.arch, browser: page.context().browser()?.version(), device: "Chromium desktop browser against real installed Paseo; no physical mobile coverage",
       sources: "Installed Paseo app-dist and current plugin source; no mocked RPC or plugin standalone app",
+      diagnostics: { logs: await panel.getByTestId("gittree-log-record").allTextContents().catch(() => []) },
     }, null, 2), { mode: 0o600 });
     // No raw page DOM, ARIA snapshots, storage state or host-wide screenshots.
   }
@@ -290,7 +295,7 @@ test("real Paseo long Git filter job outlives the client RPC timeout", async ({ 
     }, { timeout: 90_000, intervals: [500] }).toBe(4);
     await expect(cancel).toHaveCount(0, { timeout: 30_000 });
     for (const path of slow.paths) {
-      await expect(panel.getByText(`✓ ${path}`, { exact: true })).toBeVisible();
+      await expectLog(page, `✓ ${path}`);
       expect(await git(fixture, alpha, "show", `:${path}`)).toBe(`REAL_SLOW_GIT_FILTER ${path}\n`);
     }
     expect(performance.now() - start).toBeGreaterThan(30_000);

@@ -1,3 +1,4 @@
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -174,17 +175,17 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       await openRealGitTree(page, fixture);
       const card = await selectUiRepository(page, repository);
       await message.fill(draft);
-      await expect(panel.getByText(/Watching local changes/)).toBeVisible();
+      await expectLog(page, /Watching local changes/);
       await card.getByTestId(`gittree-file-${JSON.stringify([repository.id, "worktree", "file", "marker.txt"])}`).getByRole("button", { name: /^Open diff:/ }).click();
       await expect(diff).toContainText("ONLINE_BEFORE_DAEMON_RESTART");
       const before = writes.length;
       await stop();
-      await expect(panel.getByText(/Watching local changes/)).toHaveCount(0);
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true })).toBeDisabled();
       // The SCM tab is retained in the background while the independent Diff
       // tab shows the user-facing reconnection state.
-      await expect(panel.getByText(/Connecting or reconnecting/)).toHaveCount(1);
-      await expect(diff.getByRole("alert")).toContainText("The actual diff will be read again after reconnection.");
-      await expect(diff.getByRole("button", { name: "Stage file", exact: true })).toHaveCount(0);
+      await expect(panel.getByText(/Connecting or reconnecting/)).toHaveCount(0);
+      await expect(diff.getByText("ONLINE_BEFORE_DAEMON_RESTART", { exact: true })).toBeVisible();
+      await expect(diff.getByRole("button", { name: "Stage file", exact: true })).toBeDisabled();
       await writeFile(path, `${marker}\n`);
       await start();
       // No Refresh or page reload: only CLI process control and direct fixture IO.
@@ -194,7 +195,7 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       expect(await git("show", ":marker.txt")).toBe(index);
       expect((await git("rev-parse", "HEAD")).trim()).toBe(head);
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
-      await expect(panel.getByText(/Watching local changes/)).toBeVisible({ timeout: 45_000 });
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled({ timeout: 45_000 });
       await expect(message).toHaveValue(draft);
     });
 
@@ -222,7 +223,7 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       }
       await stop();
       await expect(auth).toHaveCount(0);
-      await expect(panel.getByText(/Watching local changes/)).toHaveCount(0);
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true })).toBeDisabled();
       if (!jobs.some(value => value.status !== "running")) {
         await expect(workflow.getByRole("button", { name: "Commit", exact: true })).toBeDisabled();
         await expect(workflow.getByRole("button", { name: "Cancel Git operation", exact: true })).toBeVisible();
@@ -231,7 +232,7 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       await writeFile(path, `${markerAfterAuth}\n`);
       await start();
       await page.context().setOffline(false);
-      await expect(panel.getByText(/Watching local changes/)).toBeVisible({ timeout: 45_000 });
+      await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled({ timeout: 45_000 });
       await expect(workflow.getByRole("button", { name: "Commit", exact: true })).toBeEnabled({ timeout: 45_000 });
       await expect(workflow.getByRole("button", { name: "Cancel Git operation", exact: true })).toHaveCount(0);
       await expect(auth).toHaveCount(0);
@@ -259,7 +260,7 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
       await inputAnswer(transport.password(), true);
       await expect(auth).toHaveCount(0);
       await expect.poll(async () => (await gitInFixture(fixture, transport.remote, "for-each-ref", "--format=%(objectname)", "refs/heads/main")).trim(), { timeout: 30_000 }).toBe(head);
-      await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
+      await expectWorkflowCompleted(page, workflow, repository.path);
       await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await expect(message).toHaveValue(draft);
       expect(writes).toHaveLength(2);

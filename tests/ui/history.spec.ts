@@ -1,3 +1,4 @@
+import { waitForLayout } from "./host-helpers.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -154,12 +155,14 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       expect(await data.unchangedState()).toEqual(initialState);
       await expect.poll(async () => (await observeForeground(historicalFile, "wide-parent-two-file")).ownsForeground).toBe(true);
       await page.setViewportSize({ width: 600, height: 900 });
+      await waitForLayout(page, false);
       await expect(detail).toBeVisible();
       await expect(detail).toContainText(data.merge);
       await expect(detail.getByRole("button", { name: `Compared with parent 2 · ${data.side.slice(0, 8)}`, exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(historicalFile).toContainText("+HISTORY_MAIN_CONTENT");
       await expect.poll(async () => (await observeForeground(historicalFile, "narrow-parent-two-file")).ownsForeground).toBe(true);
       await page.setViewportSize({ width: 1440, height: 1100 });
+      await waitForLayout(page, true);
       await expect(detail).toBeVisible();
       await expect(detail.getByRole("button", { name: `Compared with parent 2 · ${data.side.slice(0, 8)}`, exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(historicalFile).toContainText("+HISTORY_MAIN_CONTENT");
@@ -188,6 +191,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       expect(oldPages.flatMap(value => value.rows.map(item => item.oid)).sort()).toEqual([...data.originalOids].sort());
       expect(oldPages.flatMap(value => value.rows).some(value => value.oid === moved)).toBe(false);
       await page.setViewportSize({ width: 600, height: 900 });
+      await waitForLayout(page, false);
       if (await page.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await page.getByTestId("gittree-graph-toggle").click();
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await expect(history.getByText("All branches and tags", { exact: true })).toBeVisible();
@@ -198,6 +202,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await expect(history.getByText("All branches and tags", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 1440, height: 1100 });
+      await waitForLayout(page, true);
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await history.getByRole("button", { name: "Refresh history", exact: true }).click();
       await expect(history.getByText("50", { exact: true })).toBeVisible();
@@ -226,6 +231,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       // not silently open a fresh first page or reset its reference selection.
       await expect(history.getByText("1 references", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 600, height: 900 });
+      await waitForLayout(page, false);
       await expect(history).toBeVisible();
       await expect(history.getByText("3", { exact: true })).toBeVisible();
       await expect(history.getByText("1 references", { exact: true })).toBeVisible();
@@ -235,6 +241,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(history.getByText("3", { exact: true })).toBeVisible();
       await expect(history.getByText("1 references", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 1440, height: 1100 });
+      await waitForLayout(page, true);
       await expect(history).toBeVisible();
       await expect(history.getByText("3", { exact: true })).toBeVisible();
       await expect(history.getByText("1 references", { exact: true })).toBeVisible();
@@ -297,6 +304,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(page.getByRole("button", { name: "English", exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await page.setViewportSize({ width: 600, height: 900 });
+      await waitForLayout(page, false);
       await openHistory(data.repository, true);
       await expect(history.getByRole("button", { name: "筛选历史引用", exact: true })).toBeVisible();
       await expect(history.getByRole("button", { name: "加载更多提交", exact: true })).toBeVisible();
@@ -317,6 +325,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       languageRestored = true;
       await page.keyboard.press("Escape");
       await page.setViewportSize({ width: 1440, height: 1100 });
+      await waitForLayout(page, true);
       expect(await data.unchangedState()).toEqual(initialState);
     });
   } finally {

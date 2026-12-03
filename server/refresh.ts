@@ -1,8 +1,9 @@
 import { watch, type WatchEventType } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
-import { isAbsolute } from "node:path";
+import { isAbsolute, resolve, relative, sep } from "node:path";
 
 export type RefreshReason = "filesystem" | "reconcile" | "watch-error";
+export interface PathChange { root: string; path: string; event: WatchEventType }
 
 export interface WatchWarning {
   path: string;
@@ -25,7 +26,7 @@ export type WatchFactory = (
 export interface ObserveDirectoriesOptions {
   roots: string[];
   signal?: AbortSignal;
-  onChange: (reason: RefreshReason) => void;
+  onChange: (reason: RefreshReason, paths: readonly PathChange[]) => void;
   onWarning: (warning: WatchWarning) => void;
   /** Clears an earlier warning using exactly the path passed to onWarning. */
   onRecovery?: (path: string) => void;
@@ -73,6 +74,7 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
   let version = 0;
   let closed = false;
   let pendingReason: RefreshReason | undefined;
+  const pendingPaths = new Map<string, PathChange>();
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let maxWaitTimer: ReturnType<typeof setTimeout> | undefined;
   let interval: ReturnType<typeof setInterval> | undefined;
@@ -94,12 +96,14 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
     debounceTimer = undefined;
     maxWaitTimer = undefined;
     pendingReason = undefined;
+    pendingPaths.clear();
   };
 
   const flush = () => {
     const reason = pendingReason;
+    const paths = [...pendingPaths.values()];
     clearPending();
-    if (!closed && reason) options.onChange(reason);
+    if (!closed && reason) options.onChange(reason, paths);
   };
 
   const schedule = (reason: RefreshReason) => {
@@ -138,7 +142,8 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
       }
     }));
     if (closed || currentVersion !== version) return;
-    const canonicalRoots = new Set(resolved.flatMap((root) => root.canonical ? [root.canonical] : []));
+    const allRoots = [...new Set(resolved.flatMap((root) => root.canonical ? [root.canonical] : []))];
+    const canonicalRoots = new Set(allRoots.filter(path => !allRoots.some(parent => parent !== path && path.startsWith(`${parent}${sep}`))));
     const warningPaths = new Set([...requested, ...canonicalRoots]);
     for (const path of warnings.keys()) if (!warningPaths.has(path)) recover(path);
     for (const path of watches.keys()) if (!canonicalRoots.has(path)) release(path);
@@ -165,6 +170,12 @@ export async function observeDirectories(options: ObserveDirectoriesOptions): Pr
             schedule("watch-error");
             void synchronizeRoots();
           } else {
+            if (filename !== null) {
+              const changed = resolve(path, filename.toString());
+              const suffix = relative(path, changed);
+              if (isAbsolute(suffix) || suffix === ".." || suffix.startsWith(`..${sep}`)) { schedule("watch-error"); return; }
+              pendingPaths.set(changed, { root: path, path: changed, event });
+            }
             schedule("filesystem");
           }
         });

@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-03",
+  "sourceFingerprint": "11fdd74b6be9addd7da08c8a1c7978f14b726850f29f422390e76ed4ddc5fe79",
+  "hostVersion": "0.18.2",
+  "check": {
+    "typecheck": "passed",
+    "tests": 242,
+    "passed": 242,
+    "failed": 0,
+    "build": "client and server passed"
+  },
+  "functionalUi": {
+    "command": "node scripts/ui-host.mjs",
+    "passed": 16,
+    "failed": 0,
+    "skipped": 2,
+    "elapsed": "5.1 minutes (runner display)",
+    "fixture": "/private/tmp/paseo-gittree-ui-BM2X9C"
+  },
+  "layoutEvidence": {
+    "passed": 2,
+    "failed": 0,
+    "fixture": "/private/tmp/paseo-gittree-ui-SH1IEI"
+  },
+  "standalonePerformance": {
+    "saveSamples": 100,
+    "stageSamples": 100,
+    "failures": 0,
+    "saveP95Ms": 215.48012500000004,
+    "stageP95Ms": 32,
+    "fixture": "/private/tmp/paseo-gittree-ui-qFetJa"
+  },
+  "parallelPerformance": {
+    "result": "incomplete, failed",
+    "timeouts": 1,
+    "evidence": "parallel-performance-summary.json"
+  },
+  "screenshotsReviewed": [
+    "left-log-operation.png",
+    "resized-wide-groups.png",
+    "resized-narrow-groups.png"
+  ],
+  "boundaries": [
+    "Local real Web host and simulated viewport; no native Desktop timing acceptance",
+    "Physical phone and remote Linux acceptance remain paused",
+    "No commit, push, daily daemon update or market publication"
+  ]
+}

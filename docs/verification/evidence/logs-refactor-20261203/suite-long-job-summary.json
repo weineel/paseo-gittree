@@ -1,0 +1,331 @@
+{
+  "completed": true,
+  "elapsedMs": 33566.69841600003,
+  "files": [
+    "slow-clean/one.txt",
+    "slow-clean/two.txt",
+    "slow-clean/three.txt",
+    "slow-clean/four.txt"
+  ],
+  "cleanFilterDelayMsPerFile": 8000,
+  "sourceFingerprint": "11fdd74b6be9addd7da08c8a1c7978f14b726850f29f422390e76ed4ddc5fe79",
+  "hostVersion": "0.18.2",
+  "samples": [
+    {
+      "elapsedMs": 787.6033330000064,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 1336.7145000000019,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 1877.2203750000044,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 2408.179625000019,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 2935.5472080000036,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 3460.967000000004,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 3988.771875000006,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 4514.669875000021,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 5038.447875000013,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 5563.815958000021,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 6089.6544580000045,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 6617.344541000028,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 7138.726458000019,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 7658.367791000026,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 8172.725875000004,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 8688.738500000007,
+      "indexed": 0,
+      "busy": true
+    },
+    {
+      "elapsedMs": 9217.897125000018,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 9744.075083000003,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 10296.41625000001,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 10831.713333000022,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 11359.33579100002,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 11886.010791000008,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 12411.674208000011,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 12938.279125000001,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 13465.342166000017,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 13991.88608300002,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 14517.750291000004,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 15041.41858300002,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 15555.976708000002,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 16076.891541000019,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 16592.43550000002,
+      "indexed": 1,
+      "busy": true
+    },
+    {
+      "elapsedMs": 17110.26575000002,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 17630.352000000014,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 18150.321333,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 18675.254875000013,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 19207.07683300003,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 19730.94520800002,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 20255.76575000002,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 20781.171458000026,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 21305.913625000016,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 21831.88604100002,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 22357.457791000023,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 22882.980083000002,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 23427.818500000023,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 23944.57033300001,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 24460.241333000013,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 24986.007333000016,
+      "indexed": 2,
+      "busy": true
+    },
+    {
+      "elapsedMs": 25500.119708000013,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 26017.680666,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 26537.810791000025,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 27062.80125000002,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 27587.385583000025,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 28103.464000000007,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 28629.86383300001,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 29156.500291000004,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 29682.906625000003,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 30200.36850000001,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 30715.621250000026,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 31247.40950000001,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 31761.163541000016,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 32289.411666,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 32816.87600000002,
+      "indexed": 3,
+      "busy": true
+    },
+    {
+      "elapsedMs": 33334.58170800001,
+      "indexed": 4,
+      "busy": false
+    }
+  ],
+  "device": "Desktop Chromium and real installed Paseo daemon; controlled real Git clean filters, no mock RPC"
+}

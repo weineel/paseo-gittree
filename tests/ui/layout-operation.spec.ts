@@ -1,3 +1,4 @@
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { access, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -58,7 +59,8 @@ test("a real slow line-stage job keeps its owner and Cancel across the wide/narr
     await expect(diff.getByRole("checkbox", { name: /^Select line \d+: LAYOUT_RESIZE_FIRST$/ })).toBeChecked();
     expect(new Set(snapshots.map(value => value.id)).size).toBe(1);
     await diff.getByRole("button", { name: "Cancel Git operation", exact: true }).click();
-    await expect(diff.getByRole("alert")).toContainText(/Cancelled|cancelled/i);
+    await expectLog(page, /Cancelled|cancelled/i);
+    await focusPluginPanel(page, "file-diff");
     await expect(diff.getByRole("button", { name: "Cancel Git operation", exact: true })).toHaveCount(0);
     await expect.poll(() => snapshots.findLast(value => value.id === beforeResizeJobId)?.status).toBe("cancelled");
     cancelled = true;
@@ -67,7 +69,8 @@ test("a real slow line-stage job keeps its owner and Cancel across the wide/narr
     expect(await readFile(path, "utf8")).toBe(workingBefore);
     await page.setViewportSize({ width: 1440, height: 1100 });
     await expect(page.getByTestId("gittree-diff")).toBeVisible();
-    await expect(diff.getByRole("alert")).toContainText(/Cancelled|cancelled/i);
+    await expectLog(page, /Cancelled|cancelled/i);
+    await focusPluginPanel(page, "file-diff");
     await expect(diff.getByRole("button", { name: "Close diff", exact: true })).toBeEnabled();
     expect(new Set(snapshots.map(value => value.id)).size).toBe(1);
     await diff.screenshot({ path: join(fixture.output, "layout-job-cancelled.png"), animations: "disabled" });

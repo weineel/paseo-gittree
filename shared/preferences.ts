@@ -12,6 +12,7 @@ export const workspacePreferencesSchema = z.object({
   graphRepositoryId: z.string().nullable().default(null),
 });
 export type WorkspacePreferences = z.infer<typeof workspacePreferencesSchema>;
+export const layoutPreferences = defineSettings({ id: "layout", scope: "device", version: 1, schema: z.object({ layouts: z.record(z.string(), z.record(z.string(), z.number().finite().positive())).default({}) }) });
 export const preferences = defineSettings({
   id: "preferences",
   scope: "host",

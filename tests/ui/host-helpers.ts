@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Locator } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, realpath, writeFile } from "node:fs/promises";
@@ -93,4 +93,50 @@ export async function openWorkflowMenu(page: Page, repositoryId: string, categor
     return opacity;
   })).toBeGreaterThanOrEqual(0.999);
   return menu;
+}
+
+export async function focusPluginPanel(page: Page, panelId: "source-control" | "file-diff") {
+  const plugin = "paseo-gittree";
+  const target = `plugin_workspace_${plugin.length}_${plugin}_${panelId.length}_${panelId}`;
+  const tab = page.getByTestId(`workspace-tab-${target}`);
+  if (await tab.isVisible()) await tab.click();
+  else if (await page.getByTestId("workspace-tab-switcher-trigger").isVisible()) {
+    await page.getByTestId("workspace-tab-switcher-trigger").click();
+    await page.locator("[data-combobox-option-index]").getByText(panelId === "source-control" ? "GitTree" : "GitTree Diff", { exact: true }).click();
+  }
+  else {
+    await page.getByTestId("workspace-new-tab-button").first().click();
+    await page.getByRole("menuitem", { name: panelId === "source-control" ? "GitTree" : "GitTree Diff", exact: true }).click();
+  }
+}
+
+export async function showLogs(page: Page) {
+  const panel = page.getByTestId("gittree-panel");
+  const link = page.getByRole("button", { name: "View log", exact: true });
+  const modal = page.locator('[data-testid="gittree-conflict-editor"], [data-testid="gittree-resolution-review"], [data-testid="gittree-history-detail"]');
+  const modalLink = modal.getByRole("button", { name: "View log", exact: true });
+  if (await modal.count()) { await expect(modalLink.first()).toBeVisible(); await modalLink.first().click(); }
+  else if (await link.count() && !await panel.isVisible()) await link.first().click();
+  else if (!await panel.isVisible()) await focusPluginPanel(page, "source-control");
+  const toggle = panel.getByTestId("gittree-log-toggle");
+  await expect(toggle).toBeVisible();
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  const content = panel.getByTestId("gittree-log-content");
+  await expect(content).toBeVisible();
+  return content;
+}
+export async function expectLog(page: Page, expected: string | RegExp) { const logs = await showLogs(page); await expect(logs).toContainText(expected); return logs; }
+export async function expectWorkflowCompleted(page: Page, workflow: Locator, repositoryPath: string) {
+  await expect(workflow.getByRole("button", { name: "Cancel Git operation", exact: true })).toHaveCount(0);
+  const logs = await showLogs(page);
+  await expect(logs.getByTestId("gittree-log-record").filter({ hasText: repositoryPath }).filter({ hasText: "Git workflow" }).first()).toContainText("Operation completed");
+}
+
+export async function waitForLayout(page: Page, wide: boolean) {
+  await expect.poll(async () => {
+    const source = await page.getByTestId("gittree-source-control").boundingBox();
+    const graph = await page.getByTestId("gittree-section-graph").boundingBox();
+    if (!source || !graph) return false;
+    return wide ? graph.x >= source.x + source.width - 1 : Math.abs(graph.x - source.x) <= 1 && graph.y > source.y + 36;
+  }).toBe(true);
 }

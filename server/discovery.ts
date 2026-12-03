@@ -49,6 +49,12 @@ export interface DiscoveryOptions {
   onProgress?: (progress: DiscoveryProgress) => void | Promise<void>;
   /** Filesystem capability injection also makes permission failures testable under privileged CI. */
   filesystem?: Partial<DiscoveryFileSystem>;
+  /** Untrusted location hints, checked with the same rules as normal traversal. */
+  priorityPaths?: readonly string[];
+  onlyTargets?: boolean;
+  /** Discover only these descendants, retaining the original workspace scope. */
+  subtrees?: readonly string[];
+  onDirectory?: (path: string) => void;
 }
 
 const filesystem: DiscoveryFileSystem = {
@@ -188,7 +194,7 @@ export async function discoverRepositories(root: string, options: DiscoveryOptio
       if (isAbsolute(value) && within(state.root, path)) return path;
       throw new Error("Excluded paths must remain inside the workspace scan root.");
     }))];
-    pending.push(state.root);
+    if (!options.subtrees) pending.push(state.root);
     await progress();
     check();
 
@@ -234,6 +240,38 @@ export async function discoverRepositories(root: string, options: DiscoveryOptio
       addIssue({ path: state.root, kind: error instanceof GitError ? "git" : "unreadable", message: message(error) });
     }
 
+    const checkedDirectory = async (hint: string) => {
+        check();
+        const path = resolve(hint);
+        if (!within(state.root, path) || excluded(path)) return null;
+        let current = state.root;
+        for (const segment of relative(state.root, path).split(sep).filter(Boolean)) {
+          if (segment.toLowerCase() === ".git") throw new Error("Repository hint enters Git metadata.");
+          current = join(current, segment);
+          const info = await fs.lstat(current);
+          if (info.isSymbolicLink() || !info.isDirectory() || await fs.realpath(current) !== current) throw new Error("Repository hint changed identity.");
+        }
+        if (state.repositories.some(repository => within(repository.gitDirectory, path) || within(repository.commonDirectory, path))) return null;
+        return path;
+    };
+    for (const hint of options.priorityPaths ?? []) {
+      try {
+        const path = await checkedDirectory(hint);
+        if (!path) continue;
+        await fs.lstat(join(path, ".git"));
+        await inspect(path, path === state.root ? "workspace" : "descendant", true);
+      } catch (error) { if (error instanceof ScanCancelled || error instanceof ProgressFailure) throw error; }
+    }
+    for (const subtree of options.subtrees ?? []) {
+      try {
+        const path = await checkedDirectory(subtree);
+        if (path) pending.push(path);
+      } catch (error) {
+        if (error instanceof ScanCancelled || error instanceof ProgressFailure) throw error;
+        addIssue({ path: subtree, kind: "unreadable", message: message(error) });
+      }
+    }
+    if (options.onlyTargets) pending.length = 0;
     // Queue index avoids recursive call-stack limits and repeated Array.shift on deep scans.
     while (nextDirectory < pending.length) {
       check();
@@ -252,6 +290,7 @@ export async function discoverRepositories(root: string, options: DiscoveryOptio
         entries = await fs.readDirectory(path);
         check();
         state.scannedDirectories++;
+        options.onDirectory?.(path);
       } catch (error) {
         if (error instanceof ScanCancelled) throw error;
         addIssue({ path, kind: "unreadable", message: message(error) });

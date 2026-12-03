@@ -4,6 +4,7 @@ import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Change, Repository } from "../shared/discovery.ts";
+import { previewSchema } from "../shared/workflow-data.ts";
 import type { WorkflowAction, WorkflowCatalog, WorkflowPreview, WorkflowResult } from "../shared/workflow-data.ts";
 import { catalogRpc, workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
 import { JobInteraction } from "./job-interaction.tsx";
@@ -11,6 +12,9 @@ import { useTrackedJob } from "./use-job.ts";
 import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
 import { ScmIconButton } from "./scm-controls.tsx";
 import { ActionMenu } from "./action-menu.tsx";
+import { useWorkflowCatalog } from "./use-workflow-catalog.ts";
+import { useSessionState } from "./session-context.tsx";
+import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 export interface WorkflowControlsProps {
@@ -33,20 +37,14 @@ const hasStaged = (change: Change) => change.kind !== "conflict" && change.kind 
 
 export function WorkflowControls({ workspaceId, repository, colors, language, touch = false, available = true, onOpenConflict, onSelectGraph, renderHeader, collapsed = false, children }: WorkflowControlsProps) {
   const t = language === "zh-CN" ? workflowChinese : workflowEnglish;
-  const readCatalog = useRpc(catalogRpc);
   const preview = useRpc(workflowPreviewRpc);
   const runWorkflow = useRpc(workflowRunRpc);
-  const job = useTrackedJob();
-  const [catalog, setCatalog] = useState<WorkflowCatalog | null>(null);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [revision, setRevision] = useState(0);
-  const [message, setMessage] = useState("");
+  const job = useTrackedJob(`workflow:${repository.id}`, "Git workflow", repository.path);
+  const [message, setMessage] = useSessionState(`commit-message:${repository.id}`, "");
   const [width, setWidth] = useState(380);
   const [pendingAfter, setPendingAfter] = useState<"push" | "sync" | null>(null);
   const [retryRemote, setRetryRemote] = useState<WorkflowAction | null>(null);
   const [section, setSection] = useState<Section | null>(null);
-  const [details, setDetails] = useState(false);
   const [branchRef, setBranchRef] = useState("");
   const [newBranchName, setNewBranchName] = useState("");
   const [renamedBranch, setRenamedBranch] = useState("");
@@ -62,46 +60,28 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const [review, setReview] = useState<ReviewedOperation | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notices, setNotices] = useState<string[]>([]);
+  const [readError, setReadError] = useState<string | null>(null);
   const [result, setResult] = useState<WorkflowResult | null>(null);
   const [activeAction, setActiveAction] = useState<WorkflowAction["kind"] | null>(null);
   const locked = useRef(false);
   const mounted = useRef(true);
-  const catalogEpoch = useRef(0);
   const readyCatalog = useRef<WorkflowCatalog | null>(null);
   const busy = preparing || job.busy;
-  const ready = available && !!repository.status && !!catalog && !loading && !catalogError;
+  const catalogQuery = useWorkflowCatalog(workspaceId, repository, available, section !== null || review !== null || result !== null || retryRemote !== null || !!repository.status?.operation || !!message.trim() || job.busy);
+  const { catalog, loading, error: catalogError, ready } = catalogQuery;
+  readyCatalog.current = ready ? catalog : null;
   const input = { workspaceId, repositoryId: repository.id };
-  // Older plugin servers have no reference hint; retain their object updates.
-  const referencesVersion = repository.status?.referencesFingerprint ?? repository;
-
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
   useEffect(() => {
-    // Discovery can deliver the identity before its first status/scope snapshot.
-    // Keep this component and its drafts mounted while that read completes.
-    if (!repository.status || !available) { readyCatalog.current = null; return; }
-    let current = true;
-    const request = ++catalogEpoch.current;
-    let resolved: WorkflowCatalog | null = null;
-    readyCatalog.current = null;
-    setLoading(true);
-    void readCatalog({ workspaceId, repositoryId: repository.id }).then((value) => {
-      if (!current || request !== catalogEpoch.current) return;
-      resolved = value;
-      setCatalog(value); setCatalogError(null);
-      setBranchRef((previous) => value.branches.some((branch) => branch.ref === previous) ? previous : value.branches.find((branch) => branch.current && !branch.remote)?.ref ?? "");
-      setStashOid((previous) => value.stashes.some((stash) => stash.oid === previous) ? previous : "");
-      setRemoteName((previous) => value.remotes.some((remote) => remote.name === previous) ? previous : "");
-    }, (reason) => { if (current && request === catalogEpoch.current) setCatalogError(String(reason instanceof Error ? reason.message : reason)); })
-      .finally(() => {
-        if (current && request === catalogEpoch.current) { readyCatalog.current = resolved; setLoading(false); }
-      });
-    return () => { current = false; if (request === catalogEpoch.current) readyCatalog.current = null; };
-  }, [readCatalog, workspaceId, repository.id, repository.path, repository.gitDirectory, repository.commonDirectory, repository.status?.fingerprint, referencesVersion, revision, available]);
+    if (!catalog) return;
+    setBranchRef(previous => catalog.branches.some(branch => branch.ref === previous) ? previous : catalog.branches.find(branch => branch.current && !branch.remote)?.ref ?? "");
+    setStashOid(previous => catalog.stashes.some(stash => stash.oid === previous) ? previous : "");
+    setRemoteName(previous => catalog.remotes.some(remote => remote.name === previous) ? previous : "");
+  }, [catalog]);
 
   useEffect(() => { setRemoteBranch(catalog?.branch ?? ""); }, [catalog?.branch]);
   useEffect(() => { if (section !== "remotes") setPendingAfter(null); }, [section]);
@@ -109,10 +89,26 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     if (job.busy && activeAction === "commit" && job.snapshot?.status === "running" && job.snapshot.progress?.steps.some(step => step.name === "commit" && step.state === "succeeded")) setMessage("");
   }, [job.busy, job.snapshot, activeAction]);
 
+  useEffect(() => {
+    const completed = job.snapshot?.result;
+    if (job.busy || completed?.type !== "workflow") return;
+    const value = completed.result;
+    setResult(value);
+    const previous = previewSchema.safeParse(job.metadata);
+    if (!previous.success) return;
+    const plan = previous.data;
+    const committed = !!value.committedOid || value.steps.some(step => step.name === "commit" && step.state === "succeeded");
+    if (committed || value.state === "succeeded" && plan.action.kind === "amend") setMessage("");
+    if (committed && value.state !== "succeeded" && plan.action.kind === "commit" && plan.action.after) {
+      const action = plan.action;
+      setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: plan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
+    }
+  }, [job.snapshot, job.busy]);
+
   const execute = async (plan: ReviewedOperation, confirmed: boolean) => {
     setSection(null); setReview(null); setError(null); setResult(null); setActiveAction(plan.action.kind);
     try {
-      const completed = await job.run(() => runWorkflow({ ...input, previewId: plan.previewId, confirmed }));
+      const completed = await job.run(() => runWorkflow({ ...input, previewId: plan.previewId, confirmed }), plan);
       if (!mounted.current) return;
       if (completed.result?.type !== "workflow") throw new Error(completed.error ?? "Git operation ended without a workflow result. Refresh to inspect the repository.");
       const value = completed.result.result;
@@ -123,34 +119,32 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
         const action = plan.action;
         setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: plan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
       }
-      if (value.error || completed.error) { setError(value.error ?? completed.error ?? null); setDetails(true); }
+      if (value.error || completed.error) setError(value.error ?? completed.error ?? null);
     } catch (reason) {
-      if (mounted.current) { setError(String(reason instanceof Error ? reason.message : reason)); setDetails(true); }
+      if (mounted.current) setError(String(reason instanceof Error ? reason.message : reason));
     } finally {
       // A completed operation invalidates the refs used by its old controls.
       // Block old event closures before unlocking, including any earlier read.
       readyCatalog.current = null;
-      catalogEpoch.current++;
-      if (mounted.current) setLoading(true);
       locked.current = false;
-      if (mounted.current) { setPreparing(false); setRevision((value) => value + 1); }
+      if (mounted.current) { setPreparing(false); catalogQuery.invalidate(); }
     }
   };
 
   const prepare = async (action: WorkflowAction, forceReview = false) => {
-    if (locked.current || busy || !ready || readyCatalog.current !== catalog) return;
-    locked.current = true; setPreparing(true); setError(null); setResult(null); setRetryRemote(null); setNotices([]); setDetails(false); setActiveAction(action.kind);
+    if (locked.current || busy || !available || !repository.status) return;
+    locked.current = true; setPreparing(true); setError(null); setReadError(null); setResult(null); setRetryRemote(null); setActiveAction(action.kind);
     try {
+      await catalogQuery.load();
       const plan = await preview({ ...input, action });
       if (!mounted.current) return;
-      setNotices(plan.warnings);
       if (plan.blockers.length || plan.confirmations.length || forceReview) {
         setSection(null); setReview(plan); setPreparing(false); locked.current = false;
       } else {
         await execute(plan, false);
       }
     } catch (reason) {
-      if (mounted.current) { setSection(null); setError(String(reason instanceof Error ? reason.message : reason)); setDetails(true); setPreparing(false); }
+      if (mounted.current) { const message = String(reason instanceof Error ? reason.message : reason); setSection(null); setError(message); setReadError(message); setPreparing(false); }
       locked.current = false;
     }
   };
@@ -161,17 +155,21 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     void execute(review, true);
   };
   const prepareCommit = (after: "push" | "sync") => {
-    if (!catalog?.upstream) { setPendingAfter(after); setSection("remotes"); return; }
-    void prepare({ kind: "commit", message, after });
+    void catalogQuery.load().then(value => {
+      if (!value.upstream) { setPendingAfter(after); setSection("remotes"); return; }
+      void prepare({ kind: "commit", message, after });
+    }).catch(reason => setError(String(reason instanceof Error ? reason.message : reason)));
   };
 
+  useDiagnostic(readError || catalogError, "Git workflow", repository.path);
   const selectedBranch = catalog?.branches.find((branch) => branch.ref === branchRef);
   const selectedStash = catalog?.stashes.find((stash) => stash.oid === stashOid);
   const selectedRemote = catalog?.remotes.find((remote) => remote.name === remoteName);
   const selectedLocal = selectedBranch && !selectedBranch.remote ? selectedBranch : undefined;
-  const status = catalog?.status ?? repository.status;
+  const status = repository.status ?? catalog?.status;
+  const conflicts = status?.changes.filter(change => change.kind === "conflict").map(change => change.path) ?? [];
+  const operation = status?.operation;
   const hasIndex = status?.changes.some(hasStaged) ?? false;
-  const steps = result?.steps ?? [];
   const text = { color: colors.foreground, fontSize: 12 };
   const muted = { color: colors.foregroundMuted, fontSize: 12 };
   const height = touch ? 44 : 28;
@@ -204,52 +202,40 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       default: return catalog?.upstream ?? "";
     }
   };
-  const operationButtons = () => catalog?.operation ? <View style={row}>
-    <Text style={muted}>{catalog.operation}</Text>
-    {button(t.actions.continue, () => { if (catalog.operation) void prepare({ kind: "continue", operation: catalog.operation }); }, !!catalog.conflicts.length)}
-    {button(t.actions.abort, () => { if (catalog.operation) void prepare({ kind: "abort", operation: catalog.operation }, true); })}
+  const operationButtons = () => operation ? <View style={row}>
+    <Text style={muted}>{operation}</Text>
+    {button(t.actions.continue, () => void prepare({ kind: "continue", operation }), !!conflicts.length)}
+    {button(t.actions.abort, () => void prepare({ kind: "abort", operation }, true))}
   </View> : null;
-  const visibleSteps = job.busy ? job.snapshot?.progress?.steps ?? [] : steps;
-  const hasDetails = !!(catalogError || error || notices.length || visibleSteps.length);
 
-  const refresh = () => { readyCatalog.current = null; catalogEpoch.current++; setLoading(true); setRevision(value => value + 1); };
-  const sync = () => catalog?.upstream ? void prepare({ kind: "sync" }) : setSection("remotes");
+  const refresh = () => { void catalogQuery.refresh().catch(() => {}); };
+  const sync = () => { void catalogQuery.load().then(value => value.upstream ? void prepare({ kind: "sync" }) : setSection("remotes")).catch(reason => setError(String(reason instanceof Error ? reason.message : reason))); };
   const toolbar = <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !ready} onPress={() => setSection("branches")} style={{ minHeight: height, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{catalog?.branch ?? repository.status?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></Pressable>
-    {width >= 360 ? <ScmIconButton colors={colors} icon={catalog?.upstream ? "RefreshCw" : "CloudUpload"} label={catalog?.upstream ? t.syncShort : t.publishShort} touch={touch} disabled={busy || !ready} onPress={sync} /> : null}
-    {width >= 550 ? <><ScmIconButton colors={colors} icon="Download" label={t.actions.fetch} touch={touch} disabled={busy || !ready || !catalog?.remotes.length} onPress={() => void prepare({ kind: "fetch" })} /><ScmIconButton colors={colors} icon="Check" label={t.commit} touch={touch} disabled={busy || !ready || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} /></> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: height, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></Pressable>
+    {width >= 360 ? <ScmIconButton colors={colors} icon={repository.status?.upstream ? "RefreshCw" : "CloudUpload"} label={repository.status?.upstream ? t.syncShort : t.publishShort} touch={touch} disabled={busy || !available} onPress={sync} /> : null}
+    {width >= 550 ? <><ScmIconButton colors={colors} icon="Download" label={t.actions.fetch} touch={touch} disabled={busy || !available} onPress={() => void prepare({ kind: "fetch" })} /><ScmIconButton colors={colors} icon="Check" label={t.commit} touch={touch} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} /></> : null}
     {width >= 460 ? <ScmIconButton colors={colors} icon="RefreshCw" label={t.refresh} touch={touch} disabled={busy || loading} onPress={refresh} /> : null}
-    <ScmIconButton colors={colors} icon="Ellipsis" label={t.more} touch={touch} disabled={busy || loading || !available} onPress={() => setSection("menu")} />
+    <ScmIconButton colors={colors} icon="Ellipsis" label={t.more} touch={touch} disabled={busy || !available} onPress={() => setSection("menu")} />
   </View>;
   return <View testID={`gittree-workflow-${repository.id}`} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     {renderHeader ? renderHeader(toolbar) : toolbar}
     <View style={{ display: collapsed ? "none" : "flex" }}>
-    <View testID={`gittree-commit-controls-${repository.id}`} style={{ gap: 4, paddingLeft: 20, paddingRight: 8, paddingVertical: 6 }}>
+    <View testID={`gittree-commit-controls-${repository.id}`} style={{ gap: 8, paddingLeft: 20, paddingRight: 8, paddingTop: 8, paddingBottom: 6 }}>
     <TextInput testID={`gittree-commit-message-${repository.id}`} accessibilityLabel={t.message} accessibilityHint={hasIndex ? t.stagedOnly : t.smartCommit} placeholder={t.message} placeholderTextColor={colors.foregroundMuted} multiline editable={!busy} value={message} onFocus={onSelectGraph} onPressIn={onSelectGraph} onChangeText={setMessage} style={{ ...fieldStyle, height: 48, minHeight: 48, maxHeight: 48, textAlignVertical: "top" }} />
     <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.accent, borderRadius: 4 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.commit} disabled={busy || !ready || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} style={{ flex: 1, minHeight: touch ? 44 : 30, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy || !ready || !message.trim() ? 0.4 : 1 }}><Icon name="Check" size={16} color={colors.accentForeground} /><Text style={{ ...text, color: colors.accentForeground }}>{t.commit}</Text></Pressable>
-      <ActionMenu colors={colors} touch={touch} label={t.commitOptions} disabled={busy || !ready || !message.trim()} items={[
+      <Pressable accessibilityRole="button" accessibilityLabel={t.commit} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} style={{ flex: 1, minHeight: touch ? 44 : 30, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy || !ready || !message.trim() ? 0.4 : 1 }}><Icon name="Check" size={16} color={colors.accentForeground} /><Text style={{ ...text, color: colors.accentForeground }}>{t.commit}</Text></Pressable>
+      <ActionMenu colors={colors} touch={touch} label={t.commitOptions} disabled={busy || !available || !repository.status || !message.trim()} items={[
         { label: t.commit, onPress: () => void prepare({ kind: "commit", message }) },
-        { label: t.commitAmend, onPress: () => void prepare({ kind: "amend", message }), disabled: !catalog?.head },
+        { label: t.commitAmend, onPress: () => void prepare({ kind: "amend", message }), disabled: !repository.status?.head },
         { label: t.commitPush, onPress: () => void prepareCommit("push") },
         { label: t.commitSync, onPress: () => void prepareCommit("sync") },
       ]} />
     </View>
-    {catalogError || error ? <Text accessibilityRole="alert" selectable numberOfLines={details ? undefined : 2} style={{ ...text, color: colors.statusDanger }}>{error ?? catalogError}</Text> : null}
+    <LogNotice error={catalogError || error} colors={colors} language={language} />
     <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} />
-    {preparing ? <Text accessibilityLiveRegion="polite" style={muted}>{t.running}{activeAction ? `: ${t.actions[activeAction]}` : "…"}</Text> : null}
-    {result || hasDetails ? <View style={row}>
-      {result ? <Text accessibilityLiveRegion="polite" style={{ ...text, flexShrink: 1, color: result.state === "succeeded" ? colors.statusSuccess : result.state === "needs-resolution" ? colors.statusWarning : colors.statusDanger }}>{t.resultStates[result.state]}</Text> : null}
-      {hasDetails ? <Pressable accessibilityRole="button" accessibilityLabel={details ? t.hideDetails : t.showDetails} onPress={() => setDetails(value => !value)} style={{ minHeight: height, justifyContent: "center" }}><View style={row}><Icon name={details ? "ChevronUp" : "ChevronDown"} size={14} color={colors.foregroundMuted} /><Text style={muted}>{details ? t.hideDetails : t.showDetails}</Text></View></Pressable> : null}
-    </View> : null}
-    {result && result.state !== "succeeded" && result.steps.some(step => step.name === "commit" && step.state === "succeeded") ? <Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning }}>{t.committedRemoteFailed} {result.committedOid?.slice(0, 8)}</Text> : null}
     {retryRemote ? button(t.retryRemote, () => void prepare(retryRemote, retryRemote.kind === "publish")) : null}
-    {details ? <View style={{ gap: 4 }}>
-      {notices.map((notice, index) => <Text selectable key={`notice:${index}`} style={muted}>{notice}</Text>)}
-      {visibleSteps.length ? <View testID={`gittree-workflow-steps-${repository.id}`} style={{ gap: 3 }}>{visibleSteps.map((step, index) => <Text selectable key={`${index}:${step.name}`} style={step.state === "failed" ? { ...text, color: colors.statusDanger } : muted}>{t.stepStates[step.state]} · {step.name}{step.message ? `: ${step.message}` : ""}</Text>)}</View> : null}
-    </View> : null}
     {operationButtons()}
-    {catalog?.conflicts.length ? <Pressable accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {catalog.conflicts.length}</Text></Pressable> : null}
+    {conflicts.length ? <Pressable accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></Pressable> : null}
     </View>
     <View style={{ paddingLeft: 20 }}>{children}</View>
     </View>
@@ -257,9 +243,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section !== null} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
       <Modal.Content contentContainerStyle={{ padding: 16, gap: 10 }}>
         <View testID={`gittree-workflow-menu-${repository.id}`} style={{ gap: 10 }}>
-          {!available ? <Text accessibilityLiveRegion="polite" style={muted}>{t.reconnecting}</Text> : null}
           {section !== "menu" ? <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={() => setSection("menu")} style={{ minHeight: height, ...row }}><Icon name="ArrowLeft" size={15} color={colors.foregroundMuted} /><Text style={muted}>{t.back}</Text></Pressable> : null}
-          {loading ? <Text style={muted}>{t.loading}</Text> : null}
           {section === "menu" ? <>{([
             ["branches", "GitBranch", t.branches], ["stash", "Archive", t.stash], ["integration", "GitMerge", t.integrationMenu], ["remotes", "ArrowDownUp", t.remoteOperations], ["commit", "GitCommitHorizontal", t.commitOptions],
           ] as const).map(([destination, icon, label]) => <Pressable key={destination} accessibilityRole="button" accessibilityLabel={label} onPress={() => setSection(destination)} style={{ ...buttonStyle, ...row, paddingHorizontal: 10 }}><Icon name={icon} size={16} color={colors.foregroundMuted} /><Text style={{ ...text, flex: 1 }}>{label}</Text><Icon name="ChevronRight" size={14} color={colors.foregroundMuted} /></Pressable>)}<View style={row}>{button(catalog?.upstream ? t.syncShort : t.publishShort, sync)}{button(t.actions.fetch, () => void prepare({ kind: "fetch" }), !catalog?.remotes.length)}<Pressable accessibilityRole="button" disabled={busy || loading} style={buttonStyle} onPress={() => { setSection(null); refresh(); }}><Text style={text}>{t.refresh}</Text></Pressable></View></> : null}
@@ -299,7 +283,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
 
           {section === "integration" && catalog ? <>
             {operationButtons()}
-            {catalog.conflicts.length ? <><Text style={muted}>{t.resolveFirst}</Text>{catalog.conflicts.map(path => <Pressable key={path} accessibilityRole="button" accessibilityLabel={`${t.editConflict}: ${path}`} disabled={busy} style={buttonStyle} onPress={() => { setSection(null); onOpenConflict(path); }}><Text style={text}>{path}</Text></Pressable>)}</> : null}
+            {conflicts.length ? <><Text style={muted}>{t.resolveFirst}</Text>{conflicts.map(path => <Pressable key={path} accessibilityRole="button" accessibilityLabel={`${t.editConflict}: ${path}`} disabled={busy} style={buttonStyle} onPress={() => { setSection(null); onOpenConflict(path); }}><Text style={text}>{path}</Text></Pressable>)}</> : null}
             {branchChoices()}
             <View style={row}>
               {button(t.actions.merge, () => { if (selectedBranch) void prepare({ kind: "merge", commitOid: selectedBranch.oid }); }, !selectedBranch)}

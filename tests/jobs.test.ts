@@ -14,6 +14,27 @@ function deferred<T>() {
 
 const selection: JobResult = { type: "selection", applied: true };
 
+test("reading a retained task cannot own or expose an authentication prompt", async () => {
+  const service = new JobService();
+  const controller = new AbortController();
+  const work = deferred<JobResult>();
+  const ticket = service.start(() => work.promise);
+  const watch = service.watch(ticket, async () => {}, controller.signal);
+  try {
+    await immediate();
+    service.setPrompt(ticket, { id: randomUUID(), kind: "password", message: "Interactive authentication", expiresAt: Date.now() + 1000 });
+    assert.equal(service.read(ticket).authPrompt, null);
+    assert.ok(service.get(ticket).authPrompt);
+    controller.abort(); await watch;
+    assert.equal(service.isObserved(ticket), false);
+    assert.equal(service.read(ticket).authPrompt, null);
+    assert.throws(() => service.read({ ...ticket, key: "x".repeat(43) }), /access is denied/);
+    work.resolve(selection); await immediate();
+    assert.equal(service.read(ticket).status, "succeeded");
+    assert.equal(service.isObserved(ticket), false);
+  } finally { controller.abort(); service.close(); }
+});
+
 test("start returns a capability immediately and a subscribed operation can run beyond thirty seconds", async (context) => {
   context.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000 });
   const service = new JobService();

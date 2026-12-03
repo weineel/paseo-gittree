@@ -1,0 +1,12 @@
+{
+  "command": "npm run check",
+  "typecheck": "passed",
+  "clientBuild": "passed",
+  "serverBuild": "passed",
+  "tests": 242,
+  "pass": 242,
+  "fail": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "duration_ms": 170204.667542
+}

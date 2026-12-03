@@ -42,6 +42,8 @@ export const jobWatch = defineSubscription({
   event: jobSnapshotSchema,
 });
 export const jobCancelRpc = defineRpc({ name: "jobs.cancel", input: jobTicketSchema, output: jobSnapshotSchema });
+/** Read progress without claiming an interactive authentication observer. */
+export const jobReadRpc = defineRpc({ name: "jobs.read", input: jobTicketSchema, output: jobSnapshotSchema });
 export type JobTicket = z.infer<typeof jobTicketSchema>;
 export type JobResult = z.infer<typeof jobResultSchema>;
 export type JobSnapshot = z.infer<typeof jobSnapshotSchema>;

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { authPromptSchema, jobCancelRpc, jobProgressSchema, jobResultSchema, jobWatch, type AuthPrompt, type JobProgress, type JobResult, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
+import { authPromptSchema, jobCancelRpc, jobReadRpc, jobProgressSchema, jobResultSchema, jobWatch, type AuthPrompt, type JobProgress, type JobResult, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
 import { redactGitDiagnostic } from "./git-process.ts";
 
 interface Job {
@@ -99,6 +99,10 @@ export class JobService {
 
   get(ticket: JobTicket): JobSnapshot {
     return structuredClone(this.authorize(ticket).snapshot);
+  }
+
+  read(ticket: JobTicket): JobSnapshot {
+    return { ...this.get(ticket), authPrompt: null };
   }
 
   isObserved(ticket: JobTicket): boolean { return this.authorize(ticket).listeners.size > 0; }
@@ -235,5 +239,6 @@ export class JobService {
 export function registerJobHandlers(server: PluginServerContext, service: JobService): () => void {
   server.handle(jobWatch, async ({ ticket }, { push, signal }) => { if (ticket) await service.watch(ticket, push, signal); });
   server.handle(jobCancelRpc, async (ticket) => service.cancel(ticket));
+  server.handle(jobReadRpc, async ticket => service.read(ticket));
   return () => service.close();
 }

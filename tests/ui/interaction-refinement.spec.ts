@@ -1,3 +1,5 @@
+import { waitForLayout } from "./host-helpers.ts";
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -89,6 +91,7 @@ test("narrow graph is a persistent bottom group selected by titles and commit in
   const { alpha, beta } = fixture.repositories;
   const panel = await openRealGitTree(page, fixture);
   await page.setViewportSize({ width: 600, height: 900 });
+      await waitForLayout(page, false);
   const graph = panel.getByTestId("gittree-graph-toggle");
   if (await graph.getAttribute("aria-expanded") === "true") await graph.click();
   await expect(graph).toHaveAttribute("aria-expanded", "false");
@@ -144,13 +147,13 @@ test("Commit & Push keeps a successful commit after rejection and retries only t
   await workflow.getByRole("button", { name: "Commit options", exact: true }).click();
   await page.getByRole("menuitem", { name: "Commit & Push", exact: true }).click();
   await page.getByTestId(`gittree-workflow-review-${repository.id}`).getByRole("button", { name: "Confirm operation", exact: true }).click();
-  await expect(workflow.getByText(/Commit succeeded; remote steps did not complete/)).toBeVisible();
+  await expectLog(page, /Commit .*succeeded; remote step incomplete/);
   await expect(message).toHaveValue("");
   const committed = (await git("rev-parse", "HEAD")).trim();
   expect((await git("rev-list", "--count", "HEAD")).trim()).toBe("2");
   await rm(hook);
   await workflow.getByRole("button", { name: "Retry remote steps only", exact: true }).click();
-  await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
+  await expectWorkflowCompleted(page, workflow, repository.path);
   expect((await git("rev-parse", "HEAD")).trim()).toBe(committed);
   expect((await gitInFixture(fixture, remote, "rev-parse", "main")).trim()).toBe(committed);
   expect((await git("rev-list", "--count", "HEAD")).trim()).toBe("2");

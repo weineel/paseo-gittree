@@ -1,3 +1,4 @@
+import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -113,7 +114,7 @@ test("real trusted TLS Git publish authenticates only its owner and leaves no pe
       await enterAnswer(transport.password());
       await expect(auth).toHaveCount(0);
       await expect.poll(async () => (await gitInFixture(fixture, transport.remote, "for-each-ref", "--format=%(objectname)", "refs/heads/main")).trim()).toBe(expected);
-      await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
+      await expectWorkflowCompleted(page, workflow, repository.path);
       expect((await git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")).trim()).toBe("tls-fixture/main");
       expect(transport.counts.challenges > 0 && transport.counts.authenticated > 0).toBe(true);
       expect(transport.counts.backendErrors).toBe(0);

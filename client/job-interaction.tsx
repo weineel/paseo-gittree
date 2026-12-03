@@ -3,23 +3,20 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { AuthPrompt } from "../shared/auth.ts";
 import type { useTrackedJob } from "./use-job.ts";
+import { LogNotice } from "./diagnostics.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type TrackedJob = ReturnType<typeof useTrackedJob>;
-type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; touch?: boolean };
+type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; touch?: boolean; beforeOpenLog?(): void };
 
-export function JobInteraction({ job, colors, language, repositoryPath, compact = false, touch = true }: Props) {
+export function JobInteraction({ job, colors, language, repositoryPath, touch = true, beforeOpenLog }: Props) {
   const zh = language === "zh-CN";
   const text = { color: colors.foreground };
   const button = { minHeight: touch ? 44 : 28, paddingHorizontal: 8, paddingVertical: touch ? 10 : 4, borderWidth: 1, borderColor: colors.border, borderRadius: 4 };
   return <View style={{ gap: 8 }}>
-    {job.busy && job.snapshot?.progress ? <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-      <Text style={text}>{job.snapshot.progress.phase}</Text>
-      {!compact ? job.snapshot.progress.steps.map((step, index) => <Text selectable key={`${step.name}:${index}`} style={text}>{step.state === "succeeded" ? "✓" : step.state === "failed" ? "✗" : step.state === "running" ? "…" : "·"} {step.name}{step.message ? `: ${step.message}` : ""}</Text>) : null}
-    </View> : null}
     {job.busy && job.canCancel ? <Pressable accessibilityRole="button" style={button} onPress={() => void job.cancel()}><Text style={text}>{zh ? "取消 Git 操作" : "Cancel Git operation"}</Text></Pressable> : null}
-    {job.busy && job.snapshot?.cancelRequested ? <Text style={text}>{zh ? "已请求取消，等待进程停止并核对实际结果…" : "Cancellation requested; waiting for the process and its actual result…"}</Text> : null}
-    {job.connectionError || job.cancelError ? <View><Text accessibilityRole="alert" style={text}>{job.cancelError ?? job.connectionError}</Text><Pressable accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></Pressable></View> : null}
+    <LogNotice error={job.connectionError || job.cancelError} colors={colors} language={language} beforeOpen={beforeOpenLog} />
+    {job.connectionError ? <Pressable accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></Pressable> : null}
     {job.snapshot?.authPrompt && job.busy ? <AuthDialog key={job.snapshot.authPrompt.id} prompt={job.snapshot.authPrompt} job={job} colors={colors} language={language} repositoryPath={repositoryPath} /> : null}
   </View>;
 }

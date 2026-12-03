@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { diffRpc, selectionRpc, type FileDiff } from "../shared/changes.ts";
 import { useTrackedJob } from "./use-job.ts";
+import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
-export interface DiffRequest { workspaceId: string; repositoryId: string; path: string; group: "index" | "worktree" }
+export interface DiffRequest { workspaceId: string; repositoryId: string; path: string; group: "index" | "worktree"; repositoryPath?: string }
 export function DiffPanel({ request, colors, language, onClose, onFileAction, touch = false, available = true, onBusyChange, externalBusy = false, refreshRevision = 0 }: {
   request: DiffRequest; colors: PluginTheme["colors"]; language: "en" | "zh-CN";
   onClose(): void; onFileAction(action: "stage" | "unstage" | "discard", paths: string[], expectedDiff: { path: string; fingerprint: string }): void;
@@ -17,20 +18,23 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
   const zh = language === "zh-CN";
   const read = useRpc(diffRpc);
   const apply = useRpc(selectionRpc);
-  const job = useTrackedJob();
+  const job = useTrackedJob(`diff-selection:${request.repositoryId}:${request.group}:${request.path}`, `Diff selection · ${request.path}`, request.repositoryPath ?? request.repositoryId);
   const [diff, setDiff] = useState<FileDiff | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<{ hunkIds?: string[]; lineIds?: string[] } | null>(null);
+  useDiagnostic(readError, "File diff", request.repositoryPath ?? request.repositoryId);
+  useDiagnostic(busy && !job.busy ? "Reading diff" : null, "File diff", request.repositoryPath ?? request.repositoryId, "info");
   const blocked = busy || job.busy || externalBusy || !available;
   useEffect(() => { onBusyChange?.(job.busy); return () => onBusyChange?.(false); }, [job.busy, onBusyChange]);
   useEffect(() => {
     let live = true;
-    setBusy(true); setDiff(null); setError(null); setSelected([]); setConfirm(null);
-    if (!available) { setBusy(false); setError(zh ? "连接恢复后将重新读取实际差异。" : "The actual diff will be read again after reconnection."); return; }
-    void read(request).then(value => { if (live) setDiff(value); }, reason => { if (live) setError(String(reason?.message ?? reason)); }).finally(() => { if (live) setBusy(false); });
+    setBusy(true); setError(null); setReadError(null); setSelected([]); setConfirm(null);
+    if (!available) { setBusy(false); return; }
+    void read(request).then(value => { if (live) setDiff(value); }, reason => { if (live) { const message = String(reason?.message ?? reason); setError(message); setReadError(message); } }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [read, request.workspaceId, request.repositoryId, request.path, request.group, revision, refreshRevision, available]);
   const button = { minHeight: touch ? 44 : 28, paddingHorizontal: 8, paddingVertical: touch ? 10 : 4, borderWidth: 1, borderColor: colors.border, borderRadius: 4 };
@@ -52,14 +56,13 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <Text selectable style={{ ...text, flexGrow: 1, fontWeight: "600" }}>{request.path}</Text>
         <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => setRevision(value => value + 1)}><Text style={text}>{zh ? "刷新 diff" : "Refresh diff"}</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={job.busy} style={button} onPress={onClose}><Text style={text}>{zh ? "关闭 diff" : "Close diff"}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={job.busy || externalBusy} style={button} onPress={onClose}><Text style={text}>{zh ? "关闭 diff" : "Close diff"}</Text></Pressable>
       </View>
       <Text style={{ color: colors.foregroundMuted }}>{request.group === "index" ? "HEAD → Index" : "Index → Working tree"}</Text>
-      {error ? <Text selectable accessibilityRole="alert" style={text}>{error}</Text> : null}
-      {busy ? <Text accessibilityLiveRegion="polite" style={text}>{zh ? "正在读取或应用变更…" : "Reading or applying changes…"}</Text> : null}
+      <LogNotice error={error} colors={colors} language={language} />
       {job.busy && job.canCancel ? <Pressable accessibilityRole="button" style={button} onPress={() => void job.cancel()}><Text style={text}>{zh ? "取消 Git 操作" : "Cancel Git operation"}</Text></Pressable> : null}
-      {job.snapshot?.cancelRequested && job.busy ? <Text style={text}>{zh ? "已请求取消，等待进程停止并核对结果…" : "Cancellation requested; waiting for the process and its actual result…"}</Text> : null}
-      {job.cancelError || job.connectionError ? <View><Text accessibilityRole="alert" style={text}>{job.cancelError ?? job.connectionError}</Text><Pressable accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></Pressable></View> : null}
+      <LogNotice error={job.cancelError || job.connectionError} colors={colors} language={language} />
+      {job.connectionError ? <Pressable accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></Pressable> : null}
       {diff ? <>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Pressable accessibilityRole="button" disabled={blocked} style={button} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })}><Text style={text}>{actionLabel} {zh ? "文件" : "file"}</Text></Pressable>

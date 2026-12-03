@@ -17,6 +17,7 @@ export const repositorySchema = z.object({
   id: z.string(), path: z.string(), gitDirectory: z.string(), commonDirectory: z.string(),
   source: z.enum(["workspace", "descendant", "parent"]), kind: z.enum(["repository", "worktree", "submodule"]),
   status: statusSchema.nullable(), statusError: z.string().nullable(),
+  ready: z.boolean().optional(),
 });
 export const issueSchema = z.object({ path: z.string(), kind: z.string(), message: z.string() });
 export const scanStateSchema = z.object({
@@ -26,7 +27,7 @@ export const scanStateSchema = z.object({
 });
 export const scanWatch = defineSubscription({
   name: "workspace.watch",
-  input: z.object({ workspaceId: z.string().min(1), exclusions: z.array(z.string()), revision: z.number() }),
+  input: z.object({ workspaceId: z.string().min(1), exclusions: z.array(z.string()), revision: z.number(), target: z.object({ id: z.string(), path: z.string().optional() }).optional(), discover: z.boolean().optional() }),
   event: scanStateSchema,
 });
 export type ScanState = z.infer<typeof scanStateSchema>;

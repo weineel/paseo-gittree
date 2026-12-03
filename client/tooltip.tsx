@@ -5,7 +5,7 @@ import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type Anchor = { measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void };
 type Tip = { owner: object; text: string; x: number; y: number; width: number; interactive: boolean };
-const TipContext = createContext<{ colors: PluginTheme["colors"]; show(owner: object, anchor: Anchor | null, text: string, interactive: boolean): void; hide(owner?: object): void; cancelHide(): void } | null>(null);
+const TipContext = createContext<{ colors: PluginTheme["colors"]; show(owner: object, anchor: Anchor | null, text: string, interactive: boolean): void; hide(owner?: object): void; dismiss(): void; cancelHide(): void } | null>(null);
 
 /** Render above the scroll content, rather than inside a row's stacking context. */
 export function TooltipHost({ colors, children }: { colors: PluginTheme["colors"]; children: ReactNode }) {
@@ -22,7 +22,7 @@ export function TooltipHost({ colors, children }: { colors: PluginTheme["colors"
     timer.current = setTimeout(() => { pendingOwner.current = null; setTip(null); }, 100);
   };
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return <TipContext.Provider value={{ colors, cancelHide, hide, show(owner, anchor, text, interactive) {
+  return <TipContext.Provider value={{ colors, cancelHide, hide, dismiss() { cancelHide(); epoch.current++; pendingOwner.current = null; setTip(null); }, show(owner, anchor, text, interactive) {
     cancelHide(); pendingOwner.current = owner; const request = ++epoch.current;
     anchor?.measureInWindow((x, y, width, height) => root.current?.measureInWindow((rx, ry) => {
       if (request !== epoch.current) return;
@@ -52,7 +52,7 @@ export function useTooltip(text: string, interactive = false) {
   return { anchor, show: () => tips?.show(owner.current, anchor.current, text, interactive), hide: () => tips?.hide(owner.current) };
 }
 
-export function useTooltipDismiss() { return useContext(TipContext)?.hide; }
+export function useTooltipDismiss() { return useContext(TipContext)?.dismiss; }
 
 /** Web supplies focus-visible; native focus continues to use the platform event. */
 export function hasVisibleFocus(target: unknown): boolean {

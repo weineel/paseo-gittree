@@ -1,0 +1,74 @@
+import { expect, test, type Page, type Locator } from "@playwright/test";
+import { join } from "node:path";
+import { loadFixture } from "./fixture.ts";
+import { openRealGitTree, showLogs, waitForLayout } from "./host-helpers.ts";
+
+async function drag(page: Page, handle: Locator, delta: number) {
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + delta, { steps: 8 });
+  await page.mouse.up();
+}
+
+test("four top-level regions resize and restore independently in wide and narrow layouts", async ({ page }) => {
+  const fixture = loadFixture();
+  const panel = await openRealGitTree(page, fixture);
+  await waitForLayout(page, true);
+  const logContent = await showLogs(page);
+  await expect(logContent).toContainText("Watching local changes");
+  const repos = panel.getByTestId("gittree-section-repositories");
+  const changes = panel.getByTestId("gittree-section-changes");
+  const graph = panel.getByTestId("gittree-section-graph");
+  const logs = panel.getByTestId("gittree-section-logs");
+  const picker = panel.getByRole("button", { name: "Repositories", exact: true });
+  await picker.click();
+  const repositoryHeight = (await repos.boundingBox())!.height;
+  await drag(page, panel.getByTestId("gittree-resize-repositories"), 30);
+  await expect.poll(async () => (await repos.boundingBox())!.height).toBeGreaterThan(repositoryHeight + 20);
+  await expect(repos).toHaveAttribute("aria-busy", "false");
+  await picker.click();
+  const changesBefore = (await changes.boundingBox())!.height;
+  const logsBefore = (await logs.boundingBox())!.height;
+  await drag(page, panel.getByTestId("gittree-resize-changes"), -40);
+  await expect.poll(async () => (await changes.boundingBox())!.height).toBeLessThan(changesBefore - 30);
+  await expect.poll(async () => (await logs.boundingBox())!.height).toBeGreaterThan(logsBefore + 30);
+  await expect(changes).toHaveAttribute("aria-busy", "false");
+  const graphBefore = (await graph.boundingBox())!.height;
+  await drag(page, panel.getByTestId("gittree-resize-graph"), -120);
+  await expect.poll(async () => (await graph.boundingBox())!.height).toBeLessThan(graphBefore - 100);
+  await expect(changes).toHaveAttribute("aria-busy", "false");
+  const wideGraph = (await graph.boundingBox())!.height;
+  const wideLogs = (await logs.boundingBox())!.height;
+  await page.reload();
+  await waitForLayout(page, true);
+  await expect(panel.getByTestId("gittree-log-toggle")).toHaveAttribute("aria-expanded", "false");
+  await showLogs(page);
+  await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo(wideGraph, 0);
+  await expect.poll(async () => (await logs.boundingBox())!.height).toBeCloseTo(wideLogs, 0);
+  await expect(graph.getByRole("button", { name: /^Inspect commit:/ }).first()).toBeVisible();
+  await panel.screenshot({ path: join(fixture.output, "resized-wide-groups.png"), animations: "disabled" });
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  await waitForLayout(page, false);
+  const graphToggle = panel.getByTestId("gittree-graph-toggle");
+  if (await graphToggle.getAttribute("aria-expanded") !== "true") await graphToggle.click();
+  const narrowGraph = (await graph.boundingBox())!.height;
+  const narrowLogs = (await logs.boundingBox())!.height;
+  await drag(page, panel.getByTestId("gittree-resize-graph"), 25);
+  await expect.poll(async () => (await graph.boundingBox())!.height).toBeGreaterThan(narrowGraph + 15);
+  await expect.poll(async () => (await logs.boundingBox())!.height).toBeLessThan(narrowLogs - 15);
+  await expect(changes).toHaveAttribute("aria-busy", "false");
+  const expectedNarrow = (await graph.boundingBox())!.height;
+  await page.reload();
+  await waitForLayout(page, false);
+  await showLogs(page);
+  await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo(expectedNarrow, 0);
+  await expect(panel.getByTestId("gittree-log-toggle")).toBeInViewport();
+  await expect(graphToggle).toBeInViewport();
+  await expect(graph.getByRole("button", { name: /^Inspect commit:/ }).first()).toBeVisible();
+  await panel.screenshot({ path: join(fixture.output, "resized-narrow-groups.png"), animations: "disabled" });
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await waitForLayout(page, true);
+  await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo(wideGraph, 0);
+});

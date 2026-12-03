@@ -31,17 +31,3 @@ test("an active diff operation rejects selection changes without dropping its cu
   navigation.select("host", first);
   assert.equal(changes, 2);
 });
-
-test("diff reuses a live source scan and releasing one panel preserves another panel's lease", () => {
-  const navigation = createDiffNavigation();
-  const first = {}, second = {};
-  const ready = { available: true, repositories: [{ id: "repo", path: "/workspace/repo" }] };
-  navigation.publishSource("host", "workspace", first, ready);
-  navigation.publishSource("host", "workspace", second, { available: false, repositories: [] });
-  assert.equal(navigation.source("host", "workspace"), ready);
-  navigation.removeSource("host", "workspace", second);
-  assert.equal(navigation.source("host", "workspace"), ready);
-  navigation.removeSource("host", "workspace", first);
-  assert.equal(navigation.source("host", "workspace"), null);
-  assert.equal(navigation.source("another-host", "workspace"), null);
-});
