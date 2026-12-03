@@ -1,0 +1,37 @@
+{
+  "commit": "70426a04dfc6c28499dcc37095c652f5848cfa80",
+  "media": [
+    {
+      "path": "assets/source-control.png",
+      "url": "https://raw.githubusercontent.com/weineel/paseo-gittree/70426a04dfc6c28499dcc37095c652f5848cfa80/assets/source-control.png",
+      "status": 200,
+      "contentType": "image/png",
+      "sha256": "202cb62b9735433e5403be40a0cd25336f3e0e2cce52ee8b8073eeb739011636",
+      "bytes": 276191
+    },
+    {
+      "path": "assets/full-file-diff.png",
+      "url": "https://raw.githubusercontent.com/weineel/paseo-gittree/70426a04dfc6c28499dcc37095c652f5848cfa80/assets/full-file-diff.png",
+      "status": 200,
+      "contentType": "image/png",
+      "sha256": "af4241963a7b40e1305c8089beb13660b897aa01d87b11cf9642a030407bc4d2",
+      "bytes": 216786
+    },
+    {
+      "path": "assets/history-graph.png",
+      "url": "https://raw.githubusercontent.com/weineel/paseo-gittree/70426a04dfc6c28499dcc37095c652f5848cfa80/assets/history-graph.png",
+      "status": 200,
+      "contentType": "image/png",
+      "sha256": "6afe2b13a10c1cba2826b622b4b5ae9445c6bee0c4037a8803414cd8839ae564",
+      "bytes": 323988
+    },
+    {
+      "path": "assets/merge-conflict.png",
+      "url": "https://raw.githubusercontent.com/weineel/paseo-gittree/70426a04dfc6c28499dcc37095c652f5848cfa80/assets/merge-conflict.png",
+      "status": 200,
+      "contentType": "image/png",
+      "sha256": "5e4952cdf7fcc7cef894b8ec89a8ffe670245fc88d9801debe21e84b145dadb4",
+      "bytes": 169034
+    }
+  ]
+}

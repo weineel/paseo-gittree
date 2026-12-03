@@ -1,0 +1,62 @@
+{
+  "observedAt": "2026-12-03T11:17:09.601941+00:00",
+  "version": "0.2.0",
+  "artifact": {
+    "commit": "70426a04dfc6c28499dcc37095c652f5848cfa80",
+    "tree": "a61d1c01a4420463cf6c86341528ef47f1154cc8",
+    "tag": "v0.2.0",
+    "sourceFingerprint": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4"
+  },
+  "githubRelease": {
+    "isDraft": false,
+    "isPrerelease": false,
+    "name": "Paseo GitTree v0.2.0",
+    "publishedAt": "2026-12-03T11:13:29Z",
+    "tagName": "v0.2.0",
+    "url": "https://github.com/weineel/paseo-gittree/releases/tag/v0.2.0"
+  },
+  "marketplace": {
+    "registryId": "weineel/paseo-gittree",
+    "currentApprovedCommit": "b477d36d590c3df2abe12cdf1cf4a427c979d652",
+    "currentImageCount": 2,
+    "issue": "https://github.com/getpaseo/plugins/issues/4265",
+    "reviewPullRequest": "https://github.com/getpaseo/plugins/pull/4266",
+    "reviewState": "OPEN",
+    "reviewHead": "2befab101d3825001c63a5d5b712342cab0b12d7",
+    "submission": {
+      "issue": 4265,
+      "title": "Paseo GitTree v0.2.0 update",
+      "submittedBy": "weineel",
+      "source": {
+        "kind": "git",
+        "source": "https://github.com/weineel/paseo-gittree",
+        "ref": "70426a04dfc6c28499dcc37095c652f5848cfa80"
+      },
+      "categories": [
+        "git",
+        "workspaces"
+      ]
+    },
+    "intake": {
+      "url": "https://github.com/getpaseo/plugins/actions/runs/47093782440",
+      "conclusion": "success"
+    },
+    "validation": {
+      "url": "https://github.com/getpaseo/plugins/actions/runs/47093967065",
+      "conclusion": "action_required",
+      "reason": "This workflow is awaiting approval from a maintainer in #4266"
+    },
+    "authorPermissions": {
+      "admin": false,
+      "maintain": false,
+      "push": false,
+      "pull": true
+    },
+    "pending": [
+      "Maintainer approval to run Validate",
+      "Artifact review and registry merge",
+      "Catalog publication of the new pin and four media URLs",
+      "Marketplace fresh installation and update verification"
+    ]
+  }
+}

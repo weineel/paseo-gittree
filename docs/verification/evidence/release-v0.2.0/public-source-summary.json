@@ -1,0 +1,41 @@
+{
+  "remote": "https://github.com/weineel/paseo-gittree.git",
+  "commit": "70426a04dfc6c28499dcc37095c652f5848cfa80",
+  "fetchedCommit": "70426a04dfc6c28499dcc37095c652f5848cfa80",
+  "fetchedTree": "a61d1c01a4420463cf6c86341528ef47f1154cc8",
+  "before": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "fetchedFingerprint": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "installedBefore": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "after": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "installedAfter": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "fetchedAfter": "fb360e4a2c31b33e4e14119dfa57512ce309452b7210f1fb4682fb2dd734b4e4",
+  "unchanged": true,
+  "runtimeFiles": 74,
+  "anonymousFetch": true,
+  "cleanCheckoutsWithoutNodeModules": true,
+  "developmentPluginPrewarmed": false,
+  "sourceKind": "direct fixed Git source, not a marketplace installation",
+  "hostVersion": "0.18.2",
+  "uiExit": 0,
+  "uiSignal": null,
+  "passed": true,
+  "cases": [
+    {
+      "title": "real Paseo workspace tree, preferences and safe Git interactions",
+      "expectedStatus": "passed",
+      "status": "passed",
+      "attempts": 1
+    },
+    {
+      "title": "compact workflow keeps the tree visible and reveals one action category at a time",
+      "expectedStatus": "passed",
+      "status": "passed",
+      "attempts": 1
+    }
+  ],
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  }
+}

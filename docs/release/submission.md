@@ -1,5 +1,7 @@
 # Paseo GitTree 市场提交记录
 
+本页保留 2026-12-02 的首次申请与恢复记录。首次审核已于当日合并，最新 v0.2.0 的公开制品、验证和更新申请见 [v0.2.0 发布记录](v0.2.0.md)。
+
 状态：**已提交，等待审核**。官方issue [#4121](https://github.com/getpaseo/plugins/issues/4121)，精确发送正文见[market-submission-body.md](market-submission-body.md)。cde 候选已通过最终223项检查、真实Web全套、原生Desktop六项核心及独立自动恢复、无开发预热的干净安装。公开仓库和固定Source已交付，匿名获取与首次直接Git安装2/2通过。此文件不代表官方审核或上架。提交者使用已核实的 **weineel** GitHub 身份。
 
 规则基准：[官方 REVIEW](https://github.com/getpaseo/plugins/blob/ebf5d53c0fa9dac47a1c0f506b66441757336eb6/REVIEW.md)、[官方表单](https://github.com/getpaseo/plugins/issues/new?template=submit-plugin.yml)、[本项目复核](../research/market-publication.md)。实际提交前再核对当时规则。
