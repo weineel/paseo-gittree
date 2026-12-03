@@ -19,3 +19,9 @@ export function resizeSections(sizes: readonly number[], expanded: readonly bool
   next[index] += change; next[following] -= change;
   return next;
 }
+
+/** A boundary can move only when its two expanded neighbours have content space. */
+export function canResizeSections(sizes: readonly number[], expanded: readonly boolean[], index: number, header: number) {
+  const following = expanded.findIndex((value, position) => position > index && value);
+  return expanded[index] && following >= 0 && sizes[index] + sizes[following] > 2 * header;
+}

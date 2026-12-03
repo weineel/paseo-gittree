@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-03",
+  "host": "Paseo 0.18.2 Web",
+  "check": {
+    "typecheck": "passed",
+    "tests": 247,
+    "passed": 247,
+    "failed": 0,
+    "clientBuild": "passed",
+    "serverBuild": "passed"
+  },
+  "ui": {
+    "total": 27,
+    "passed": 25,
+    "skipped": 2,
+    "failed": 0,
+    "newRegressionCases": 8,
+    "duration": "5.0m",
+    "skippedCases": [
+      {
+        "file": "tests/ui/performance.spec.ts",
+        "reason": "Requires explicit GITTREE_PERFORMANCE=1; separate performance run was not requested."
+      },
+      {
+        "file": "tests/ui/remote.spec.ts",
+        "reason": "No authorized remote fixture; existing pause preserved."
+      }
+    ]
+  },
+  "review": {
+    "standards": "passed",
+    "spec": "passed after fixing two P2 findings"
+  },
+  "sourceVerification": {
+    "before": "0c7a5f248d1ace01b217e55932f7fd374414984143a3f99dce09fe2aaf3d392c",
+    "after": "0c7a5f248d1ace01b217e55932f7fd374414984143a3f99dce09fe2aaf3d392c",
+    "unchanged": true
+  },
+  "cleanup": {
+    "localDaemon": "stopped",
+    "pid": null,
+    "listen": null
+  },
+  "fixtureRoot": "/private/tmp/paseo-gittree-ui-twYv26"
+}

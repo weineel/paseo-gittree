@@ -25,7 +25,6 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detailOid, setDetailOid] = useState<string | null>(null);
-  const [width, setWidth] = useState(500);
   const graph = useRef(createGraphState());
   const list = useRef<NativeFlatList<HistoryGraphRow>>(null), scrollOffset = useRef(0);
   const latest = useRef<HistoryPage | null>(null);
@@ -88,10 +87,9 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
   useDiagnostic(error, "History", repository.path);
   useDiagnostic(page?.warnings.join("\n"), "History warnings", repository.path, "warning");
   const graphWidth = Math.max(50, ...rows.map(row => (Math.max(row.inputLanes.length, row.outputLanes.length, row.nodeLane + 1) + 1) * 18));
-  const contentWidth = Math.max(width, graphWidth + 330);
   const changed = page?.historyChanged || !!page && page.head !== repository.status?.head;
 
-  const content = <View testID={`gittree-history-${repository.id}`} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
+  const content = <View testID={`gittree-history-${repository.id}`} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 36, paddingHorizontal: 10, borderBottomWidth: 1, borderColor: colors.border }}>
       <Icon name="GitGraph" size={16} color={colors.foregroundMuted} />
       <Text numberOfLines={1} style={{ ...text, fontWeight: "600", flex: 1, marginLeft: 7 }}>{repository.path.split("/").at(-1)} · {zh ? "提交图" : "Graph"}</Text>
@@ -104,8 +102,8 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     <Text style={{ ...muted, paddingHorizontal: 10, paddingBottom: 5 }}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>
     {changed ? <Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning, padding: 8 }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text> : null}
     {error ? <View style={{ padding: 8, gap: 5 }}><LogNotice error={error} colors={colors} language={language} /><Pressable accessibilityRole="button" style={button} disabled={busy || !available} onPress={() => void refresh()}><Text style={text}>{zh ? "重新加载历史" : "Reload history"}</Text></Pressable></View> : null}
-    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: contentWidth, minHeight: "100%" }}>
-      <FlatList ref={list} style={{ flex: 1, width: contentWidth }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: graphWidth + 330, minHeight: "100%" }}>
+      <FlatList ref={list} style={{ flex: 1, minWidth: 0 }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
         onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} onLayout={() => { list.current?.scrollToOffset({ offset: scrollOffset.current, animated: false }); }}
         renderItem={({ item }) => <Pressable testID={`gittree-history-commit-${item.oid}`} accessibilityRole="button" accessibilityLabel={`${zh ? "查看提交" : "Inspect commit"}: ${visibleGitText(item.subject)} · ${item.oid}`} onPress={() => setDetailOid(item.oid)} style={({ pressed }) => ({ height, flexDirection: "row", alignItems: "center", paddingRight: 10, backgroundColor: pressed || item.oid === detailOid ? colors.surface1 : colors.surface0 })}>
           <GraphCell row={item} colors={colors} width={graphWidth} height={height} />

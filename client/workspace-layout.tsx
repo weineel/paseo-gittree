@@ -1,16 +1,25 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useSettings } from "@getpaseo/plugin/client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PanResponder, View } from "react-native";
+import { PanResponder, Platform, View, type ViewStyle } from "react-native";
 import { layoutPreferences } from "../shared/preferences.ts";
-import { fitSections, resizeSections } from "./layout-model.ts";
+import { canResizeSections, fitSections, resizeSections } from "./layout-model.ts";
 import { useWorkspaceSession } from "./session-context.tsx";
 
 export interface WorkspaceSection { id: string; expanded: boolean; header: ReactNode; content: ReactNode }
-function Handle({ id, colors, touch, onStart, onMove, onEnd }: { id: string; colors: PluginTheme["colors"]; touch: boolean; onStart(): void; onMove(delta: number): void; onEnd(): void }) {
+// React Native's cursor type only includes native cursors; React Native Web accepts CSS cursors.
+const resizeCursor = (Platform.OS === "web" ? { cursor: "ns-resize" } : {}) as ViewStyle;
+const dragOverlay = { ...resizeCursor, position: "fixed", inset: 0, zIndex: 2000 } as unknown as ViewStyle;
+function Handle({ id, colors, touch, enabled, active, onStart, onMove, onEnd }: { id: string; colors: PluginTheme["colors"]; touch: boolean; enabled: boolean; active: boolean; onStart(): void; onMove(delta: number): void; onEnd(): void }) {
+  const [hovered, setHovered] = useState(false);
   const callbacks = useRef({ onStart, onMove, onEnd }); callbacks.current = { onStart, onMove, onEnd };
   const responder = useMemo(() => PanResponder.create({ onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false, onPanResponderGrant: () => callbacks.current.onStart(), onPanResponderMove: (_, gesture) => callbacks.current.onMove(gesture.dy), onPanResponderRelease: () => callbacks.current.onEnd(), onPanResponderTerminate: () => callbacks.current.onEnd() }), []);
-  return <View testID={id} accessibilityLabel="Resize section" {...responder.panHandlers} style={{ height: touch ? 12 : 6, justifyContent: "center", backgroundColor: colors.surface0 }}><View style={{ height: 1, backgroundColor: colors.border }} /></View>;
+  const highlighted = enabled && (hovered || active);
+  return <View testID={id} accessibilityLabel="Resize section" accessibilityState={{ disabled: !enabled }}
+    {...(enabled ? responder.panHandlers : {})} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
+    style={[{ height: touch ? 12 : 8, justifyContent: "center", backgroundColor: colors.surface0 }, enabled ? resizeCursor : undefined]}>
+    <View testID="gittree-resize-highlight" pointerEvents="none" style={{ height: highlighted ? 3 : 1, backgroundColor: highlighted ? colors.accent : colors.border }} />
+  </View>;
 }
 export function WorkspaceLayout({ header, sections, wide, touch, colors }: { header: ReactNode; sections: WorkspaceSection[]; wide: boolean; touch: boolean; colors: PluginTheme["colors"] }) {
   const { hostId, workspaceId, session } = useWorkspaceSession();
@@ -33,17 +42,19 @@ export function WorkspaceLayout({ header, sections, wide, touch, colors }: { hea
       if (!ok) session.record({ source: "Layout", title: "Could not save section sizes", level: "error" });
     });
   }, [pending, settings.status, settings.status === "ready" ? settings.revision : "", settings.saving]);
-  const row = touch ? 44 : 28, separator = touch ? 12 : 6;
+  const [resizing, setResizing] = useState<string | null>(null);
+  const row = touch ? 44 : 28, separator = touch ? 12 : 8;
   const visible = wide ? sections.filter(section => section.id !== "graph") : sections;
   const sizes = fitSections(Math.max(0, height - (touch ? 48 : 36)), row, separator, visible.map(section => ({ ...section, desired: desired[section.id] })));
+  const resizable = (index: number) => canResizeSections(sizes.map(size => size.height), visible.map(section => section.expanded), index, row);
   const left = sections.filter(section => section.id !== "graph");
   const drag = useRef<number[]>([]), current = useRef<Record<string, number>>({});
   const change = (values: Record<string, number>) => { current.current = { ...desired, ...values }; setEdits(previous => ({ ...previous, [key]: current.current })); };
-  const finish = () => { intent.current++; setPending(true); };
+  const finish = () => { setResizing(null); intent.current++; setPending(true); };
   const graph = sections.find(section => section.id === "graph");
   const graphIndex = visible.findIndex(section => section.id === "graph");
   const graphTop = wide ? 0 : (touch ? 48 : 36) + sizes.slice(0, graphIndex).reduce((total, section) => total + section.height + separator, 0);
-  const graphHeight = wide ? Math.max(row, Math.min(desired.graph ?? height, height)) : sizes[graphIndex]?.height ?? row;
+  const graphHeight = wide ? graph?.expanded ? Math.max(row, Math.min(desired.graph ?? height, height)) : row : sizes[graphIndex]?.height ?? row;
   const adjust = (index: number, delta: number) => {
     const next = resizeSections(drag.current, visible.map(section => section.expanded), index, delta, row);
     change(Object.fromEntries(visible.filter(section => section.expanded).map(section => [section.id, next[visible.indexOf(section)]])));
@@ -59,14 +70,15 @@ export function WorkspaceLayout({ header, sections, wide, touch, colors }: { hea
             <View style={{ height: row }}>{section.header}</View>
             <View style={{ flex: 1, minHeight: 0, display: section.expanded ? "flex" : "none" }}>{section.content}</View>
           </View>
-          {index < sizes.length - 1 ? <Handle id={`gittree-resize-${section.id}`} colors={colors} touch={touch} onStart={() => { drag.current = sizes.map(size => size.height); }} onMove={delta => adjust(index, delta)} onEnd={finish} /> : null}
+          {index < sizes.length - 1 ? <Handle id={`gittree-resize-${section.id}`} colors={colors} touch={touch} enabled={resizable(index)} active={resizing === section.id} onStart={() => { setResizing(section.id); drag.current = sizes.map(size => size.height); }} onMove={delta => adjust(index, delta)} onEnd={finish} /> : null}
           {!wide && section.id === "changes" ? <View style={{ height: graphHeight + separator }} /> : null}
         </View>;
       })}
     </View>
     {graph ? <View style={{ position: "absolute", left: wide ? 380 : 0, top: graphTop, width: wide ? Math.max(0, width - 380) : width, height: graphHeight + separator }}>
       <View testID="gittree-section-graph" style={{ height: Math.max(row, graphHeight - (wide ? separator : 0)), minHeight: row }}><View style={{ height: row }}>{graph.header}</View><View style={{ flex: 1, minHeight: 0, display: graph.expanded ? "flex" : "none" }}>{graph.content}</View></View>
-      <Handle id="gittree-resize-graph" colors={colors} touch={touch} onStart={() => { drag.current = wide ? [graphHeight] : sizes.map(size => size.height); }} onMove={delta => { if (wide) change({ graph: Math.max(row + 60, Math.min(height, drag.current[0] + delta)) }); else adjust(graphIndex, delta); }} onEnd={finish} />
+      <Handle id="gittree-resize-graph" colors={colors} touch={touch} enabled={wide ? graph.expanded && height > row + 60 : resizable(graphIndex)} active={resizing === "graph"} onStart={() => { setResizing("graph"); drag.current = wide ? [graphHeight] : sizes.map(size => size.height); }} onMove={delta => { if (wide) change({ graph: Math.max(row + 60, Math.min(height, drag.current[0] + delta)) }); else adjust(graphIndex, delta); }} onEnd={finish} />
     </View> : null}
+    {resizing && Platform.OS === "web" ? <View testID="gittree-resize-overlay" style={dragOverlay} /> : null}
   </View>;
 }
