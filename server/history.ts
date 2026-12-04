@@ -3,6 +3,7 @@ import { mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import type { HistoryDetail, HistoryFile, HistoryFileEntry, HistoryFilter, HistoryIdentity, HistoryPage, HistoryRef, HistoryRow } from "../shared/history.ts";
+import { patchArgs } from "../shared/diff-hunks.ts";
 import { historyFilterSchema } from "../shared/history.ts";
 import { GitError, GitProcess, type GitResult } from "./git-process.ts";
 import { imageFormat, IMAGE_MAX_BYTES } from "../shared/images.ts";
@@ -244,10 +245,25 @@ export class HistoryService {
   }
   private async traversal(session: Session, count: number, signal: AbortSignal): Promise<Traversal[]> {
     if (!session.roots.length) return [];
-    const result = await this.run(session.path, ["rev-list", "--topo-order", "--parents", `--max-count=${count}`, "--stdin"], signal, { input: session.roots.join("\n") + "\n" });
-    const rows = result.stdout.toString("ascii").split("\n").filter(Boolean).map(line => {
-      const [value, ...parents] = line.split(" "); return { oid: oid(value!, session.state.format), parents: parents.map(parent => oid(parent, session.state.format)) };
-    });
+    const { author, message, sha } = session.filter;
+    const args = ["rev-list", "--topo-order", "--parents", "--fixed-strings", "--regexp-ignore-case"];
+    if (author) args.push(`--author=${author}`);
+    if (message) args.push(`--grep=${message}`);
+    const prefix = sha?.toLowerCase();
+    const batch = prefix ? Math.max(count, 8192) : count;
+    const rows: Traversal[] = [];
+    const input = session.roots.join("\n") + "\n";
+    for (let skip = 0; rows.length < count; skip += batch) {
+      const result = await this.run(session.path, [...args, `--skip=${skip}`, `--max-count=${batch}`, "--stdin"], signal, { input });
+      const lines = result.stdout.toString("ascii").trimEnd().split("\n").filter(Boolean);
+      for (const line of lines) {
+        if (prefix && !line.startsWith(prefix)) continue;
+        const [value, ...parents] = line.split(" ");
+        rows.push({ oid: oid(value!, session.state.format), parents: parents.map(parent => oid(parent, session.state.format)) });
+        if (rows.length === count) break;
+      }
+      if (lines.length < batch) break;
+    }
     if (new Set(rows.map(row => row.oid)).size !== rows.length) fail("INVALID_OBJECT", "Git traversal returned duplicate commits.");
     return rows;
   }
@@ -461,7 +477,7 @@ export class HistoryService {
         await Promise.all([writeFile(before, oldBytes, { signal }), writeFile(after, newBytes, { signal })]);
         let patch: Buffer;
         try {
-          patch = (await this.run(session.path, ["diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=3", "--", before, after], signal, { allowedExitCodes: [0, 1], maxOutputBytes: MiB + 4096 })).stdout;
+          patch = (await this.run(session.path, [...patchArgs, "--no-index", "--", before, after], signal, { allowedExitCodes: [0, 1], maxOutputBytes: MiB + 4096 })).stdout;
         } catch (error) { if (error instanceof GitError && error.code === "OUTPUT_LIMIT") return { ...result, kind: "large", reason: "Historical patch exceeds the 1 MiB display limit.", old: { ...result.old, text: null }, new: { ...result.new, text: null } }; throw error; }
         const index = patch.indexOf(Buffer.from("\n@@ "));
         const hunks = index < 0 ? Buffer.alloc(0) : patch.subarray(index + 1);

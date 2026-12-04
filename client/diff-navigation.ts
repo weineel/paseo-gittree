@@ -1,4 +1,15 @@
-import type { DiffRequest } from "./diff-panel.tsx";
+import { z } from "zod";
+
+const target = z.object({ workspaceId: z.string(), repositoryId: z.string(), path: z.string().min(1), repositoryPath: z.string().optional() });
+export const diffRequestSchema = z.discriminatedUnion("group", [
+  target.extend({ group: z.enum(["index", "worktree"]) }),
+  target.extend({ group: z.literal("history"), oid: z.string(), parent: z.string().nullable(), snapshotId: z.string(), fileToken: z.string() }),
+]);
+export type DiffRequest = z.infer<typeof diffRequestSchema>;
+export type HistoryDiffRequest = Extract<DiffRequest, { group: "history" }>;
+const sameTarget = (a: DiffRequest, b: DiffRequest) => a.workspaceId === b.workspaceId && a.repositoryId === b.repositoryId && a.path === b.path && a.group === b.group
+  && (a.group !== "history" || b.group === "history" && a.fileToken === b.fileToken && a.snapshotId === b.snapshotId);
+export { sameTarget };
 
 /** The public SDK opens a contribution, while this store selects its file. */
 export function createDiffNavigation() {

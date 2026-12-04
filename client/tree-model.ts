@@ -1,3 +1,4 @@
+import { buildPathTree, type PathNode } from "./path-tree.ts";
 import type { Change, Repository } from "../shared/discovery.ts";
 
 export type ChangeGroup = "index" | "worktree" | "conflict";
@@ -76,21 +77,6 @@ function fileNode(repositoryId: string, group: ChangeGroup, change: Change, name
   };
 }
 
-function compareNodes(left: ChangeTreeNode, right: ChangeTreeNode): number {
-  if (left.kind !== right.kind) return left.kind === "directory" ? -1 : 1;
-  return left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
-}
-
-function finishDirectory(directory: ChangeDirectoryNode, compactFolders: boolean): ChangeDirectoryNode {
-  directory.children = directory.children.map((child) => child.kind === "directory" ? finishDirectory(child, compactFolders) : child).sort(compareNodes);
-  directory.count = directory.children.reduce((count, child) => count + child.count, 0);
-  if (compactFolders && directory.children.length === 1 && directory.children[0].kind === "directory") {
-    const child = directory.children[0];
-    return { ...child, name: `${directory.name}/${child.name}` };
-  }
-  return directory;
-}
-
 /**
  * Builds one repository and one group's visible changes. Searching limits both
  * the displayed leaves and directory actions; collapsed leaves stay in scope.
@@ -100,32 +86,13 @@ export function buildChangeTree(repository: Repository, group: ChangeGroup, opti
   const query = (options.search ?? "").toLowerCase();
   const changes = groupChanges(repository.status?.changes ?? [])[group]
     .filter((change) => !query || change.path.toLowerCase().includes(query) || change.originalPath?.toLowerCase().includes(query));
-  if (options.view === "list") return changes.map((change) => fileNode(repository.id, group, change, change.path)).sort(compareNodes);
-
-  const roots: ChangeTreeNode[] = [];
-  const directories = new Map<string, ChangeDirectoryNode>();
-  for (const change of changes) {
-    const segments = change.path.split("/");
-    // Git can report an untracked embedded repository as "nested/". Keep it
-    // as a leaf with its original path, not a directory to expand or scan.
-    if (segments.length > 1 && segments.at(-1) === "") {
-      segments.pop();
-      segments[segments.length - 1] += "/";
-    }
-    let children = roots;
-    for (let index = 0; index < segments.length - 1; index++) {
-      const path = segments.slice(0, index + 1).join("/");
-      let directory = directories.get(path);
-      if (!directory) {
-        directory = { id: changeNodeId(repository.id, group, "directory", path), repositoryId: repository.id, group, path, name: segments[index], count: 0, kind: "directory", children: [] };
-        directories.set(path, directory);
-        children.push(directory);
-      }
-      children = directory.children;
-    }
-    children.push(fileNode(repository.id, group, change, segments.at(-1) ?? change.path));
+  function scoped(node: PathNode<Change>): ChangeTreeNode {
+    if (node.kind === "file") return fileNode(repository.id, group, node.entry, node.name);
+    const children = node.children.map(scoped);
+    return { id: changeNodeId(repository.id, group, "directory", node.path), repositoryId: repository.id, group,
+      kind: "directory", path: node.path, name: node.name, children, count: children.reduce((total, child) => total + child.count, 0) };
   }
-  return roots.map((node) => node.kind === "directory" ? finishDirectory(node, options.compactFolders ?? true) : node).sort(compareNodes);
+  return buildPathTree(changes, options.view === "list", options.compactFolders ?? true).map(scoped);
 }
 
 export function changeLabel(change: Change, name: string = change.path): string {

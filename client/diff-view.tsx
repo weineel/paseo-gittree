@@ -2,12 +2,12 @@ import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useRpc, useSettings, useTabState } from "@getpaseo/plugin/client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Text, View } from "react-native";
-import { z } from "zod";
+import { HistoryDiffPanel } from "./history-diff.tsx";
 import { applyChangesRpc, previewChangesRpc, type ChangePreview } from "../shared/changes.ts";
 import { preferences } from "../shared/preferences.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { DiffPanel } from "./diff-panel.tsx";
-import type { createDiffNavigation } from "./diff-navigation.ts";
+import { diffRequestSchema, sameTarget, type createDiffNavigation } from "./diff-navigation.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
 import { useDiagnostic } from "./diagnostics.tsx";
@@ -15,7 +15,7 @@ import { useRepositories } from "./use-repositories.ts";
 import { useControlDensity } from "./button.tsx";
 import { TooltipHost } from "./tooltip.tsx";
 
-const requestSchema = z.object({ workspaceId: z.string(), repositoryId: z.string(), path: z.string().min(1), group: z.enum(["index", "worktree"]), repositoryPath: z.string().optional() }).nullable();
+const requestSchema = diffRequestSchema.nullable();
 
 export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelProps & { requests: ReturnType<typeof createDiffNavigation>; onBack(): void }) {
   const { workspaceId, host, theme, layout, tab } = props;
@@ -27,7 +27,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   const pending = useSyncExternalStore(requests.subscribe, () => requests.get(host.id, workspaceId));
   const [saved, save] = useTabState(tab, requestSchema, null);
   const request = pending ?? (saved?.workspaceId === workspaceId ? saved : null);
-  useEffect(() => { if (pending && (saved?.workspaceId !== pending.workspaceId || saved.repositoryId !== pending.repositoryId || saved.path !== pending.path || saved.group !== pending.group)) save(pending); }, [pending, saved, save]);
+  useEffect(() => { if (pending && (!saved || !sameTarget(saved, pending))) save(pending); }, [pending, saved, save]);
   const preview = useRpc(previewChangesRpc), apply = useRpc(applyChangesRpc);
   const job = useTrackedJob(`diff-files:${request?.repositoryId}:${request?.group}:${request?.path}`, "Diff file changes", request?.repositoryPath ?? request?.repositoryId);
   const [revision, setRevision] = useState(0);
@@ -39,7 +39,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   useEffect(() => { setError(null); setReadError(null); setReview(null); }, [pending]);
   useDiagnostic(readError, "Diff file result", request?.repositoryPath ?? request?.repositoryId);
   const exclusions = settings.status === "ready" ? settings.values.workspaces[workspaceId]?.exclusions ?? [] : [];
-  const { state: scan, ready } = useRepositories(workspaceId, exclusions, request ? { id: request.repositoryId, path: request.repositoryPath, file: request.path, group: request.group } : undefined, false, { summary: true });
+  const { state: scan, ready } = useRepositories(workspaceId, exclusions, request ? { id: request.repositoryId, path: request.repositoryPath, ...(request.group === "history" ? {} : { file: request.path, group: request.group }) } : undefined, false, { summary: true });
   const repository = scan?.repositories.find(repository => repository.id === request?.repositoryId);
   const available = !!repository && ready(repository);
   const busy = job.busy || selectionBusy || preparing;
@@ -63,7 +63,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
       <Text selectable numberOfLines={1} style={{ flex: 1, color: colors.foregroundMuted, fontSize: 12 }}>{repository?.path ?? request.repositoryPath ?? ""}</Text>
       <JobInteraction inline job={job} error={error} colors={colors} language={language} touch={touch} />
     </View>
-    <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} language={language} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={JSON.stringify([revision, requests.revision(host.id, workspaceId), scan?.diffVersion])} onBusyChange={setSelectionBusy} onClose={onBack}
+    {request.group === "history" ? <HistoryDiffPanel key={request.fileToken} request={request} colors={colors} language={language} touch={touch} available={available} onBack={onBack} /> : <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} language={language} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={JSON.stringify([revision, requests.revision(host.id, workspaceId), scan?.diffVersion])} onBusyChange={setSelectionBusy} onClose={onBack}
       onFileAction={async (action, paths, expectedDiff) => {
         if (busy || !available) return;
         setPreparing(true); setError(null); setReadError(null);
@@ -72,7 +72,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
           if (action === "discard") setReview(plan); else await execute(plan);
         } catch (reason) { const message = String(reason instanceof Error ? reason.message : reason); setError(message); setReadError(message); }
         finally { setPreparing(false); }
-      }} />
+      }} />}
     {review ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃未暂存更改" : "Confirm discard unstaged changes"} confirmLabel={zh ? "确认丢弃这些文件" : "Confirm discard these files"} cancelLabel={zh ? "取消" : "Cancel"} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} disabled={!available || !review.targets.length} testID="gittree-discard-review">
       <Text style={{ color: colors.foreground }}>{zh ? "已暂存内容会保留，列出的未跟踪文件将被删除。" : "Staged content is preserved. Listed untracked files will be deleted."}</Text>
       {review.targets.map(target => <Text selectable key={target.path} style={{ color: colors.foreground }}>{target.deleteUntracked ? zh ? "删除未跟踪文件: " : "Delete untracked file: " : ""}{target.path}</Text>)}

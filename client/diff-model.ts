@@ -1,11 +1,13 @@
 import type { FileDiff } from "../shared/changes.ts";
 
+export type DisplayDiff = Pick<FileDiff, "path" | "originalPath" | "baseText" | "hunks"> & { group: FileDiff["group"] | "history" };
+
 type Hunk = FileDiff["hunks"][number];
 export type DiffLine = Hunk["lines"][number];
 export type DiffRow = { kind: "hunk"; id: string; hunk: Hunk } | { kind: "line"; id: string; line: DiffLine; hunkId?: string };
 
 /** Display context is reconstructed independently from the server's actionable hunks. */
-export function fullDiffRows(diff: FileDiff): DiffRow[] {
+export function fullDiffRows(diff: DisplayDiff): DiffRow[] {
   const base = (diff.baseText?.match(/[^\n]*\n|[^\n]+$/g) ?? []).map(raw => ({
     text: raw.endsWith("\r\n") ? raw.slice(0, -2) : raw.endsWith("\n") ? raw.slice(0, -1) : raw,
     ending: raw.endsWith("\r\n") ? "crlf" as const : raw.endsWith("\n") ? "lf" as const : "none" as const,

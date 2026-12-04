@@ -6,14 +6,14 @@ import { ScrollView, Text, TextInput, View } from "react-native";
 import { preferences, workspacePreferencesSchema, type WorkspacePreferences } from "../shared/preferences.ts";
 import type { Repository } from "../shared/discovery.ts";
 import { chinese, english } from "./messages.ts";
-import type { DiffRequest } from "./diff-panel.tsx";
+import type { DiffRequest } from "./diff-navigation.ts";
 import { WorkflowControls } from "./workflow-controls.tsx";
 import { ConflictEditor, type ConflictRequest } from "./conflict-editor.tsx";
 import { ResolutionReviewPanel, type ResolutionRequest } from "./resolution-review.tsx";
 import { SourceControlOptions } from "./source-control-options.tsx";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { ScmCheckbox, ScmCount, ScmIconButton } from "./scm-controls.tsx";
-import { HistoryPanel } from "./history-panel.tsx";
+import { HistoryPanel, type HistoryRecall } from "./history-panel.tsx";
 import { TitleInfo, TooltipHost, useTooltipDismiss } from "./tooltip.tsx";
 import { useRepositories } from "./use-repositories.ts";
 import { useLogSnapshot, useWorkspaceSession } from "./session-context.tsx";
@@ -73,6 +73,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const inFlightPreference = useRef<{ revision: string; acknowledged: boolean } | null>(null);
   const [settledPreference, setSettledPreference] = useState(0);
   const markGraphDirty = () => { preferenceIntent.current++; setGraphDirty(true); };
+  const historyRecall = useRef(new Map<string, HistoryRecall>());
   const [openedHistories, setOpenedHistories] = useState<string[]>([]);
   const [conflictRequest, setConflictRequest] = useState<ConflictRequest | null>(null);
   const [resolutionRequest, setResolutionRequest] = useState<ResolutionRequest | null>(null);
@@ -173,7 +174,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const showDiff = (request: DiffRequest) => { if (!onOpenDiff(request)) session.record({ source: "Diff", title: language === "zh-CN" ? "差异视图中有操作正在运行，请等待完成后切换文件。" : "An operation is running in the diff view. Wait for it to finish before changing files.", level: "warning" }); };
   const openHistory = (id: string) => { dismissTooltip?.(); setHistoryRepositoryId(id); setShowGraph(true); markGraphDirty(); };
   const histories = (state?.repositories ?? []).filter(repository => openedHistories.includes(repository.id));
-  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} modal={false} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
+  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} recall={historyRecall.current} view={prefs.view} compactFolders={prefs.compactFolders} onOpenDiff={showDiff} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
   const toolbar = (<View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 36, paddingHorizontal: 10, borderBottomWidth: 1, borderColor: colors.border }}>
       <Text style={{ ...text, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, flex: 1 }}>{language === "zh-CN" ? "源代码管理" : "SOURCE CONTROL"}</Text>
       <ScmIconButton colors={colors} touch={touch} icon="ListTree" label={t.tree} active={prefs.view === "tree"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "tree" })} />

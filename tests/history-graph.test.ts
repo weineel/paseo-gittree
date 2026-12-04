@@ -33,8 +33,9 @@ function assertGraph(rows: readonly HistoryRow[], graph: readonly HistoryGraphRo
     }
     if (source.parents.length) {
       const first = current.outputLanes.find(lane => lane.targetOid === source.parents[0]);
-      assert.equal(first?.id, current.laneId, "the first parent retains the current lane identity");
-      assert.equal(first?.colorIndex, current.colorIndex);
+      const joinedLane = current.inputLanes.slice(0, current.nodeLane).find(lane => lane.targetOid === source.parents[0]);
+      assert.equal(first?.id, joinedLane?.id ?? current.laneId, "rejoining a lane on the left preserves the main line");
+      assert.equal(first?.colorIndex, joinedLane?.colorIndex ?? current.colorIndex);
     }
     const expectedTargets = new Set([...current.inputLanes.map(lane => lane.targetOid).filter(target => target !== source.oid), ...source.parents]);
     assert.deepEqual(new Set(current.outputLanes.map(lane => lane.targetOid)), expectedTargets, "unrelated open parent chains are never lost");

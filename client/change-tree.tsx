@@ -1,3 +1,4 @@
+import { changeStatus } from "./change-status.ts";
 import { ChangeRow, changeRowIndent } from "./change-row.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useMemo, type ReactNode } from "react";
@@ -33,13 +34,11 @@ const labels = {
     groups: { index: "Staged Changes", worktree: "Changes", conflict: "Merge Changes" },
     stage: "Stage", unstage: "Unstage", discard: "Discard", resolve: "Mark resolved",
     files: "shown files", expand: "Expand folder", collapse: "Collapse folder", open: "Open diff", empty: "No changes", noMatches: "No matching changes",
-    statuses: { M: "Modified", A: "Added", D: "Deleted", R: "Renamed", C: "Copied", T: "Type changed", U: "Conflict", "?": "Untracked", ".": "Unchanged" },
   },
   "zh-CN": {
     groups: { index: "暂存的更改", worktree: "更改", conflict: "合并更改" },
     stage: "暂存", unstage: "取消暂存", discard: "丢弃", resolve: "标记已解决",
     files: "个显示的文件", expand: "展开文件夹", collapse: "折叠文件夹", open: "查看差异", empty: "没有更改", noMatches: "没有匹配的更改",
-    statuses: { M: "已修改", A: "新增", D: "已删除", R: "已重命名", C: "已复制", T: "类型已变更", U: "冲突", "?": "未跟踪", ".": "未变更" },
   },
 };
 
@@ -50,7 +49,6 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   const count = nodes.reduce((total, node) => total + node.count, 0);
   const total = groupChanges(repository.status?.changes ?? [])[group].length;
   const groupLabel = t.groups[group];
-  const statusLabels: Record<string, string> = t.statuses;
   const text = { color: colors.foreground };
   const muted = { color: colors.foregroundMuted };
   const actions: ChangeAction[] = group === "index" ? ["unstage"] : group === "conflict" ? ["stage"] : ["discard", "stage"];
@@ -81,8 +79,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
         {expanded ? node.children.map((child) => renderNode(child, depth + 1)) : null}
       </View>;
     }
-    const statusName = node.change.kind === "conflict" ? t.statuses.U : statusLabels[node.status] ?? node.status;
-    const statusColor = node.change.kind === "conflict" ? colors.statusWarning : node.status === "D" ? colors.statusDanger : node.status === "A" || node.status === "?" ? colors.statusSuccess : colors.foregroundMuted;
+    const { name: statusName, color: statusColor } = changeStatus(node.change.kind === "conflict" ? "U" : node.status, colors, language);
     return <ChangeRow row={[repository.id, group, "file", node.path]} key={node.id} testID={`gittree-file-${node.id}`} colors={colors} indent={indentation + 18}
       label={`${t.open}: ${repository.path} · ${groupLabel} · ${changeLabel(node.change)} · ${statusName}`}
       onPress={() => onOpenFile(node.change)} actions={buttons(node)}

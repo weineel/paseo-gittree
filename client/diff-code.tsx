@@ -1,8 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View } from "react-native";
-import type { FileDiff } from "../shared/changes.ts";
-import { changedRows, diffDocuments, fullDiffRows, type DiffRow } from "./diff-model.ts";
+import { changedRows, diffDocuments, fullDiffRows, type DiffRow, type DisplayDiff } from "./diff-model.ts";
 import { highlightLines, syntaxPalette } from "./syntax-highlight.ts";
 import { ScmIconButton } from "./scm-controls.tsx";
 import { useTooltipDismiss } from "./tooltip.tsx";
@@ -10,9 +9,9 @@ import { useDiffPosition } from "./use-diff-position.ts";
 import type { AppliedHunk } from "./diff-position.ts";
 
 export function DiffCode({ diff, full, colors, language, touch, blocked, onApply, onDiscard, appliedHunk }: {
-  diff: FileDiff; full: boolean; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; touch: boolean; blocked: boolean;
+  diff: DisplayDiff; full: boolean; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; touch: boolean; blocked: boolean;
   appliedHunk?: AppliedHunk;
-  onApply(hunkId: string): void; onDiscard(hunkId: string): void;
+  onApply?(hunkId: string): void; onDiscard?(hunkId: string): void;
 }) {
   const zh = language === "zh-CN";
   const horizontal = useRef<ScrollView>(null);
@@ -37,8 +36,8 @@ export function DiffCode({ diff, full, colors, language, touch, blocked, onApply
     if (item.kind === "hunk") return <View testID={`gittree-diff-hunk-${item.hunk.id}`} style={{ width: contentWidth, height: headerHeight, backgroundColor: colors.surface1, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, justifyContent: "center" }}>
       <View style={{ width: Math.max(0, width - 2), flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 4 }}>
         <Text numberOfLines={1} style={{ ...text, color: colors.foregroundMuted, flexShrink: 1 }}>@@ -{item.hunk.oldStart},{item.hunk.oldLines} +{item.hunk.newStart},{item.hunk.newLines} @@</Text>
-        <ScmIconButton colors={colors} touch={touch} icon={diff.group === "index" ? "Minus" : "Plus"} label={action} disabled={blocked} onPress={() => onApply(item.hunk.id)} />
-        {diff.group === "worktree" ? <ScmIconButton colors={colors} touch={touch} icon="Undo2" label={zh ? "丢弃此块…" : "Discard hunk…"} danger disabled={blocked} onPress={() => onDiscard(item.hunk.id)} /> : null}
+        {onApply && <ScmIconButton colors={colors} touch={touch} icon={diff.group === "index" ? "Minus" : "Plus"} label={action} disabled={blocked} onPress={() => onApply(item.hunk.id)} />}
+        {diff.group === "worktree" && onDiscard ? <ScmIconButton colors={colors} touch={touch} icon="Undo2" label={zh ? "丢弃此块…" : "Discard hunk…"} danger disabled={blocked} onPress={() => onDiscard(item.hunk.id)} /> : null}
         {navigation(position.layout.hunks.findIndex(entry => entry.hunk.id === item.hunk.id))}
       </View>
     </View>;

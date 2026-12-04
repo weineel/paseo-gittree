@@ -1,15 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FlatList, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import type { FileDiff } from "../shared/changes.ts";
-import type { DiffRow } from "./diff-model.ts";
+import type { DiffRow, DisplayDiff } from "./diff-model.ts";
 import { afterHunkOperation, currentHunk, diffLayout, readingPosition, restoreReadingPosition, type AppliedHunk } from "./diff-position.ts";
 
-export function useDiffPosition(diff: FileDiff, full: boolean, rows: readonly DiffRow[], headerHeight: number, applied?: AppliedHunk) {
+export function useDiffPosition(diff: DisplayDiff, full: boolean, rows: readonly DiffRow[], headerHeight: number, applied?: AppliedHunk) {
   const layout = useMemo(() => diffLayout(rows, headerHeight, 22), [rows, headerHeight]);
   const list = useRef<FlatList<DiffRow>>(null);
   const offset = useRef(0);
   const actualOffset = useRef(0);
-  const previous = useRef<{ diff: FileDiff; full: boolean; layout: typeof layout } | null>(null);
+  const previous = useRef<{ diff: DisplayDiff; full: boolean; layout: typeof layout } | null>(null);
   const consumed = useRef<AppliedHunk | undefined>(undefined);
   const pending = useRef<number | null>(null);
   const [current, setCurrent] = useState(0);

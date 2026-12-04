@@ -20,7 +20,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
   let moved = "", initialSnapshot = "", languageRestored = true, fullyLoadedRefProbe = false;
   const step = async (name: string, work: () => Promise<void>) => { console.log(`History step: ${name}`); await test.step(name, work); completed.push(name); };
   const history = page.getByTestId(`gittree-history-${data.repository.id}`);
-  const detail = page.getByTestId("gittree-history-detail");
+  const detail = history;
   const historicalFile = page.getByTestId("gittree-history-file");
   const row = (oid: string, area: Locator = history) => area.getByTestId(`gittree-history-commit-${oid}`);
   const initialState = await data.unchangedState();
@@ -108,7 +108,8 @@ test("real per-repository history paginates retained snapshots and reads merge-p
   };
   const selectFilter = async (mode: "All branches and tags" | "Current branch") => {
     await history.getByRole("button", { name: "Filter history references", exact: true }).click();
-    await page.getByRole("button", { name: mode, exact: true }).click();
+    await history.getByRole("button", { name: mode, exact: true }).click();
+    await history.getByRole("button", { name: "Apply", exact: true }).click();
     await expect(history.getByRole("button", { name: "Refresh history", exact: true })).toBeEnabled();
   };
 
@@ -133,48 +134,44 @@ test("real per-repository history paginates retained snapshots and reads merge-p
 
     await step("merge parent selection and file pagination read committed blobs without changing the live index or file", async () => {
       await row(data.merge).click();
-      await expect(detail).toContainText("History merge fixture");
+      await expect(row(data.merge)).toHaveAttribute("aria-expanded", "true");
+      await detail.getByRole("button", { name: "Commit information", exact: true }).click();
+      await expect(detail.getByText(data.merge, { exact: true })).toBeVisible();
+      await detail.getByRole("button", { name: "Commit information", exact: true }).click();
       await expect(detail.getByRole("button", { name: `Compared with parent 1 · ${data.firstParent.slice(0, 8)}`, exact: true })).toHaveAttribute("aria-pressed", "true");
-      await expect(detail.getByRole("button", { name: "Inspect history file: side.txt", exact: true })).toHaveCount(0);
+      await detail.getByRole("button", { name: "Collapse folder: bulk", exact: true }).click();
+      await expect(detail.getByRole("button", { name: "Inspect history file: side.txt · Added", exact: true })).toHaveCount(0);
       await detail.getByRole("button", { name: "Load more files", exact: true }).click();
-      await expect(detail.getByRole("button", { name: /^Inspect history file:/ })).toHaveCount(131);
-      const sideFile = detail.getByRole("button", { name: "Inspect history file: side.txt", exact: true });
-      await sideFile.getByText("side.txt", { exact: true }).hover();
-      await expect(sideFile.getByText("side.txt", { exact: true })).toHaveCSS("cursor", "pointer");
-      await expect(sideFile.getByTestId("gittree-button-feedback")).toHaveCount(0);
-      await sideFile.click();
+      await detail.getByRole("button", { name: "Inspect history file: side.txt · Added", exact: true }).click();
       await expect(historicalFile).toContainText("Read-only commit comparison");
-      await expect(historicalFile).toContainText("+HISTORY_SIDE_CONTENT");
+      await expect(historicalFile).toContainText("HISTORY_SIDE_CONTENT");
       await expect(historicalFile).not.toContainText("LIVE_WORKTREE_NOT_HISTORICAL_BLOB");
-      await expect(historicalFile.getByRole("textbox")).toHaveCount(0);
       await expect(historicalFile.getByRole("button", { name: /Stage|Unstage|Discard|Save/ })).toHaveCount(0);
       expect(await data.unchangedState()).toEqual(initialState);
       await settledScreenshot(historicalFile, "history-readonly-parent-one.png");
+      await historicalFile.getByRole("button", { name: "Close diff" }).click();
+      await expect(row(data.merge)).toHaveAttribute("aria-expanded", "true");
       await detail.getByRole("button", { name: `Compared with parent 2 · ${data.side.slice(0, 8)}`, exact: true }).click();
-      await expect(detail.getByRole("button", { name: "Inspect history file: main.txt", exact: true })).toBeVisible();
-      await expect(detail.getByRole("button", { name: "Inspect history file: side.txt", exact: true })).toHaveCount(0);
-      await expect(historicalFile).toHaveCount(0);
-      await detail.getByRole("button", { name: "Inspect history file: main.txt", exact: true }).click();
-      await expect(historicalFile).toContainText("+HISTORY_MAIN_CONTENT");
+      await expect(detail.getByRole("button", { name: "Inspect history file: main.txt · Added", exact: true })).toBeVisible();
+      await expect(detail.getByRole("button", { name: "Inspect history file: side.txt · Added", exact: true })).toHaveCount(0);
+      await row(data.firstParent).click();
+      await expect(row(data.merge)).toHaveAttribute("aria-expanded", "true");
+      await expect(detail.getByRole("button", { name: "Inspect history file: main.txt · Added", exact: true })).toHaveCount(2);
+      await settledScreenshot(history, "history-inline-commits.png");
+      await row(data.firstParent).click();
+      await detail.getByRole("button", { name: "Inspect history file: main.txt · Added", exact: true }).click();
+      await expect(historicalFile).toContainText("HISTORY_MAIN_CONTENT");
       expect(await data.unchangedState()).toEqual(initialState);
       await expect.poll(async () => (await observeForeground(historicalFile, "wide-parent-two-file")).ownsForeground).toBe(true);
       await page.setViewportSize({ width: 600, height: 900 });
-      await waitForLayout(page, false);
-      await expect(detail).toBeVisible();
-      await expect(detail).toContainText(data.merge);
-      await expect(detail.getByRole("button", { name: `Compared with parent 2 · ${data.side.slice(0, 8)}`, exact: true })).toHaveAttribute("aria-pressed", "true");
-      await expect(historicalFile).toContainText("+HISTORY_MAIN_CONTENT");
       await expect.poll(async () => (await observeForeground(historicalFile, "narrow-parent-two-file")).ownsForeground).toBe(true);
       await page.setViewportSize({ width: 1440, height: 1100 });
-      await waitForLayout(page, true);
-      await expect(detail).toBeVisible();
-      await expect(detail.getByRole("button", { name: `Compared with parent 2 · ${data.side.slice(0, 8)}`, exact: true })).toHaveAttribute("aria-pressed", "true");
-      await expect(historicalFile).toContainText("+HISTORY_MAIN_CONTENT");
       await expect.poll(async () => (await observeForeground(historicalFile, "wide-return-parent-two-file")).ownsForeground).toBe(true);
-      await expect(page.getByTestId("gittree-editor").getByTestId(`gittree-history-${data.repository.id}`)).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(detail).toHaveCount(0);
-      await expect(history).toBeVisible();
+      await settledScreenshot(historicalFile, "history-readonly-parent-two.png");
+      await historicalFile.getByRole("button", { name: "Close diff" }).click();
+      await expect(detail.getByRole("button", { name: `Compared with parent 2 · ${data.side.slice(0, 8)}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+      await row(data.merge).click();
+      await expect(row(data.merge)).toHaveAttribute("aria-expanded", "false");
     });
 
     await step("moving an unrelated ref retains all old pages and refresh explicitly obtains a new graph", async () => {
@@ -197,6 +194,26 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       expect(oldPages.some(value => value.historyChanged)).toBe(true);
       expect(oldPages.flatMap(value => value.rows.map(item => item.oid)).sort()).toEqual([...data.originalOids].sort());
       expect(oldPages.flatMap(value => value.rows).some(value => value.oid === moved)).toBe(false);
+
+      // Returning from a text search must restore loaded pages and the reading position.
+      const scrollTop = () => graphRows.evaluate(element => element.scrollTop);
+      const beforeWheel = await scrollTop();
+      await historyWheel(history, -400);
+      await expect.poll(scrollTop).toBeCloseTo(Math.max(0, beforeWheel - 400), 0);
+      const savedOffset = await scrollTop();
+      expect(savedOffset).toBeGreaterThan(100);
+      const filterButton = history.getByRole("button", { name: "Filter history references", exact: true });
+      const form = history.getByTestId("gittree-history-filter");
+      await filterButton.click();
+      await form.getByRole("textbox", { name: "Commit message" }).fill("History root fixture");
+      await form.getByRole("button", { name: "Apply", exact: true }).click();
+      await expect(row(data.root)).toBeVisible();
+      await expect(row(data.merge)).toHaveCount(0);
+      await filterButton.click();
+      await form.getByRole("textbox", { name: "Commit message" }).fill("");
+      await form.getByRole("button", { name: "Apply", exact: true }).click();
+      await expect(history.getByText("125", { exact: true })).toBeVisible();
+      await expect.poll(scrollTop).toBeCloseTo(savedOffset, 0);
       await page.setViewportSize({ width: 600, height: 900 });
       await waitForLayout(page, false);
       if (await page.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await page.getByTestId("gittree-graph-toggle").click();
@@ -227,8 +244,9 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(row(data.merge)).toBeVisible();
       await expect(row(moved)).toHaveCount(0);
       await history.getByRole("button", { name: "Filter history references", exact: true }).click();
+      await history.getByRole("button", { name: "Selected references", exact: true }).click();
       await page.getByRole("checkbox", { name: "refs/heads/ui/history-unmerged", exact: true }).click();
-      await page.getByRole("button", { name: "Show selected references", exact: true }).click();
+      await page.getByRole("button", { name: "Apply", exact: true }).click();
       await expect(history.getByText("3", { exact: true })).toBeVisible();
       await expect(row(moved)).toBeVisible();
       await expect(row(data.unmerged)).toBeVisible();
@@ -258,13 +276,14 @@ test("real per-repository history paginates retained snapshots and reads merge-p
 
     await step("independent repositories retain distinct graphs even for the same commit OID and an unborn repository", async () => {
       const twin = await openHistory(data.twin);
-      await expect(twin.getByText(data.twin.path, { exact: true })).toBeVisible();
+      await twin.getByLabel(data.twin.path, { exact: true }).hover();
+      await expect(page.getByTestId("gittree-tooltip")).toHaveText(data.twin.path);
       await expect(row(data.twinHead, twin)).toBeVisible();
       await expect(row(data.merge, twin)).toBeVisible();
       await row(data.merge, twin).click();
-      await expect(detail).toContainText(data.merge);
-      await expect(detail).toContainText("History merge fixture");
-      await page.keyboard.press("Escape");
+      await twin.getByRole("button", { name: "Commit information" }).click();
+      await expect(twin.getByText(data.merge, { exact: true })).toBeVisible();
+      await row(data.merge, twin).click();
       const empty = await openHistory(data.empty);
       await expect(empty.getByText("No commits in the selected references.", { exact: true })).toBeVisible();
       await expect(empty.getByRole("alert")).toHaveCount(0);
@@ -273,14 +292,16 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await historyWheel(history, -20000);
       await expect(row(data.merge)).toBeVisible();
       await expect(row(data.twinHead)).toHaveCount(0);
-      await expect(history.getByText(data.repository.path, { exact: true })).toBeVisible();
+      await history.getByLabel(data.repository.path, { exact: true }).hover();
+      await expect(page.getByTestId("gittree-tooltip")).toHaveText(data.repository.path);
     });
 
     await step("a fully loaded single-page graph detects another non-HEAD ref moving without pagination or refresh", async () => {
       const twin = await openHistory(data.twin);
       await twin.getByRole("button", { name: "Filter history references", exact: true }).click();
+      await twin.getByRole("button", { name: "Selected references", exact: true }).click();
       await page.getByRole("checkbox", { name: "refs/heads/ui/twin-static", exact: true }).click();
-      await page.getByRole("button", { name: "Show selected references", exact: true }).click();
+      await page.getByRole("button", { name: "Apply", exact: true }).click();
       await expect(twin.getByText("1", { exact: true })).toBeVisible();
       await expect(row(data.root, twin)).toBeVisible();
       await expect(twin.getByRole("button", { name: "Load more commits", exact: true })).toHaveCount(0);
@@ -321,9 +342,10 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       expect(bounds?.height ?? 0).toBeGreaterThan(200);
       await settledScreenshot(history, "history-narrow-chinese.png");
       await row(data.merge).click();
+      await detail.getByRole("button", { name: "提交信息", exact: true }).click();
       await expect(detail).toContainText("作者:");
       await expect(detail.getByRole("button", { name: `相对父提交 2 · ${data.side.slice(0, 8)}`, exact: true })).toBeVisible();
-      await page.keyboard.press("Escape");
+      await row(data.merge).click();
       await history.getByRole("button", { name: "关闭历史", exact: true }).click();
       await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click();
       await page.getByRole("radio", { name: "English", exact: true }).click();

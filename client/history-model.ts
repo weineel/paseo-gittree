@@ -103,9 +103,13 @@ export function appendGraphRows(state: GraphState, rows: readonly HistoryRow[]):
     if (firstParent === undefined) {
       outputLanes = working.filter(lane => lane.id !== node.id);
     } else {
-      // Preserve this node's first-parent track. If another incoming track
-      // already targets that parent, join it here instead of duplicating it.
-      outputLanes = working.flatMap(lane => lane.id === node.id ? [{ ...node, targetOid: firstParent }] : lane.targetOid === firstParent ? [] : [lane]);
+      // Rejoining an older lane keeps its position and colour down the main line.
+      const existingParent = working.findIndex(lane => lane.targetOid === firstParent);
+      const joinsLeft = existingParent >= 0 && existingParent < nodeLane;
+      outputLanes = working.flatMap(lane => {
+        if (lane.id === node.id) return joinsLeft ? [] : [{ ...node, targetOid: firstParent }];
+        return !joinsLeft && lane.targetOid === firstParent ? [] : [lane];
+      });
       for (const parent of orderedParents.slice(1)) if (!outputLanes.some(lane => lane.targetOid === parent)) outputLanes.push(allocate(parent));
     }
     const edges: GraphEdge[] = [];
@@ -121,7 +125,7 @@ export function appendGraphRows(state: GraphState, rows: readonly HistoryRow[]):
     for (const parentOid of orderedParents) {
       const destination = outputLanes.findIndex(lane => lane.targetOid === parentOid);
       const parent = outputLanes[destination]!;
-      edges.push({ fromLane: nodeLane, fromY: 0.5, toLane: destination, toY: 1, colorIndex: parent.colorIndex, laneId: parent.id, kind: "parent", parentOid });
+      edges.push({ fromLane: nodeLane, fromY: 0.5, toLane: destination, toY: 1, colorIndex: parentOid === firstParent ? node.colorIndex : parent.colorIndex, laneId: parent.id, kind: "parent", parentOid });
     }
     // `parents` is the traversal parent list. In a shallow clone it can be
     // empty while the actual commit object still has parents. The stub must

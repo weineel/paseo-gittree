@@ -1,216 +1,164 @@
-import { FeedbackButton, textButtonStyle } from "./button.tsx";
-import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
-import { FlatList, Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
-import { useEffect, useRef, useState } from "react";
-import { Text, View, type FlatList as NativeFlatList } from "react-native";
+import { FlatList, Icon, ScrollView } from "@getpaseo/plugin/client/ui";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Pressable, Text, View, type FlatList as NativeFlatList } from "react-native";
 import type { Repository } from "../shared/discovery.ts";
-import { historyCheckRpc, historyDetailRpc, historyFileRpc, historyNextRpc, historyOpenRpc, type HistoryDetail, type HistoryFile, type HistoryFilter, type HistoryPage } from "../shared/history.ts";
-import { appendGraphRows, createGraphState, type HistoryGraphRow } from "./history-model.ts";
-import { ScmCheckbox, ScmCount, ScmIconButton } from "./scm-controls.tsx";
-import { FileImagePreview } from "./image-diff.tsx";
+import { hasCommitFilter, historyCheckRpc, historyNextRpc, historyOpenRpc, type HistoryFilter, type HistoryPage } from "../shared/history.ts";
+import { FeedbackButton, textButtonStyle } from "./button.tsx";
+import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
+import type { HistoryDiffRequest } from "./diff-navigation.ts";
+import { CommitChild, useCommitChanges, type Commit, type HistoryItem, type CommitRead } from "./history-changes.tsx";
+import { HistoryFilterForm } from "./history-filter.tsx";
+import { CommitRow } from "./history-graph.tsx";
+import { appendGraphRows, createGraphState, type GraphState } from "./history-model.ts";
+import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
+import { useTooltip } from "./tooltip.tsx";
 
-type Colors = PluginTheme["colors"];
-type Props = { workspaceId: string; repository: Repository; colors: Colors; language: "en" | "zh-CN"; active: boolean; available?: boolean; modal?: boolean; touch?: boolean; onClose(): void };
-const visibleGitText = (value: string) => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, character => `\\x${character.charCodeAt(0).toString(16).padStart(2, "0")}`);
-const displayDate = (timestamp: number) => { const date = new Date(timestamp * 1000); return Number.isFinite(date.getTime()) ? date.toISOString() : String(timestamp); };
+type Props = { workspaceId: string; repository: Repository; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; active: boolean; available?: boolean; touch?: boolean;
+  recall: Map<string, HistoryRecall>; view: "tree" | "list"; compactFolders: boolean; onOpenDiff(request: HistoryDiffRequest): void; onClose(): void };
+type History = { page: HistoryPage; commits: Commit[]; graph: GraphState; details: Map<string, CommitRead> };
+type ExpansionState = Pick<ReturnType<typeof useCommitChanges>, "expanded" | "selected">;
+export type HistoryRecall = ExpansionState & { filter: HistoryFilter; pages: number; offset: number };
+const refScope = (filter: HistoryFilter) => JSON.stringify([filter.mode, ...(filter.refs ?? [])]);
+const empty: Commit[] = [];
+function applyPage(page: HistoryPage, previous?: History): History {
+  let graph = previous?.graph ?? createGraphState(page.objectFormat);
+  let added: Commit[];
+  if (hasCommitFilter(page.filter)) added = page.rows.map(row => ({ row }));
+  else {
+    const plotted = appendGraphRows(graph, page.rows);
+    graph = plotted.state;
+    added = plotted.graphRows.map(tracks => ({ row: tracks, tracks }));
+  }
+  return { page, graph, details: previous?.details ?? new Map(), commits: previous ? [...previous.commits, ...added] : added };
+}
 
-export function HistoryPanel({ workspaceId, repository, colors, language, active, available = true, modal = false, touch = false, onClose }: Props) {
-  const zh = language === "zh-CN";
+export function HistoryPanel({ workspaceId, repository, colors, language, active, available = true, touch = false, view, compactFolders, recall, onOpenDiff, onClose }: Props) {
+  const zh = language === "zh-CN", scope = { workspaceId, repositoryId: repository.id };
   const open = useRpc(historyOpenRpc), next = useRpc(historyNextRpc), check = useRpc(historyCheckRpc);
-  const [page, setPage] = useState<HistoryPage | null>(null);
-  const [rows, setRows] = useState<HistoryGraphRow[]>([]);
-  const [filter, setFilter] = useState<HistoryFilter>({ mode: "all" });
+  const resume = useRef(recall.get(repository.id));
+  const [history, setHistory] = useState<History>();
+  const [changed, setChanged] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [selectedRefs, setSelectedRefs] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [detailOid, setDetailOid] = useState<string | null>(null);
-  const graph = useRef(createGraphState());
-  const list = useRef<NativeFlatList<HistoryGraphRow>>(null), scrollOffset = useRef(0);
-  const latest = useRef<HistoryPage | null>(null);
+  const [error, setError] = useState("");
+  const list = useRef<NativeFlatList<HistoryItem>>(null);
+  const offset = useRef(0), restore = useRef<number | null>(null);
+  const contentHeight = useRef(0), viewportHeight = useRef(0);
+  const bookmark = useRef<{ history: History; offset: number; expanded: ReturnType<typeof useCommitChanges>["expanded"]; selected?: string } | null>(null);
   const epoch = useRef(0), lock = useRef(false), initialized = useRef(false);
-  const input = { workspaceId, repositoryId: repository.id };
-  const text = { color: colors.foreground, fontSize: 12 };
-  const muted = { color: colors.foregroundMuted, fontSize: 11 };
-  const height = touch ? 44 : 32;
-  const button = textButtonStyle(colors, touch);
-
-  const refresh = async (selection: HistoryFilter = filter) => {
+  const page = history?.page, commits = history?.commits ?? empty;
+  const filter: HistoryFilter = page?.filter ?? resume.current?.filter ?? { mode: "all" };
+  const edits = useCommitChanges(workspaceId, repository.id, page?.snapshotId, history?.details, commits, active && available, view, compactFolders, resume.current);
+  const current = useRef<HistoryRecall | undefined>(resume.current);
+  useLayoutEffect(() => {
+    if (page) current.current = { expanded: edits.expanded, selected: edits.selected, filter: page.filter, pages: page.page + 1, offset: offset.current };
+  }, [page, edits.expanded, edits.selected]);
+  const tip = useTooltip(repository.path, true);
+  const height = touch ? 44 : 26;
+  const text = { color: colors.foreground, fontSize: 12 }, muted = { color: colors.foregroundMuted, fontSize: 11 };
+  const refresh = async (selection = filter, applying = false, previous?: HistoryRecall) => {
     if (!available) return;
     const request = ++epoch.current;
-    lock.current = true; initialized.current = true; setBusy(true); setError(null);
+    lock.current = true; initialized.current = true; setBusy(true); setError("");
     try {
-      const result = await open({ ...input, filter: selection, pageSize: 50 });
+      const saved = bookmark.current;
+      let value: History | undefined;
+      const restoring = applying && hasCommitFilter(filter) && !hasCommitFilter(selection) && saved && refScope(saved.history.page.filter) === refScope(selection) ? saved : null;
+      const destination = restoring?.offset ?? previous?.offset ?? 0;
+      const pages = restoring ? restoring.history.page.page + 1 : previous?.pages ?? 1;
+      if (restoring) {
+        // The earlier graph includes every page the user loaded before searching.
+        // Validate the snapshot before restoring its pagination and file tokens.
+        try {
+          const status = await check({ ...scope, snapshotId: restoring.history.page.snapshotId });
+          value = { ...restoring.history, page: { ...restoring.history.page, historyChanged: restoring.history.page.historyChanged || status.historyChanged } };
+        } catch { /* Rebuild expired pages from new tokens, retaining the user's view. */ }
+      }
+      value ??= applyPage(await open({ ...scope, filter: selection, pageSize: 50 }));
+      while (value.page.page + 1 < pages && value.page.cursor && request === epoch.current) {
+        value = applyPage(await next({ ...scope, cursor: value.page.cursor }), value);
+      }
       if (request !== epoch.current) return;
-      const plotted = appendGraphRows(createGraphState(result.objectFormat), result.rows);
-      graph.current = plotted.state; latest.current = result; scrollOffset.current = 0;
-      list.current?.scrollToOffset({ offset: 0, animated: false });
-      setPage(result); setRows(plotted.graphRows); setFilter(selection); setDetailOid(null);
+      if (restoring) edits.restoreExpansion(restoring.expanded, restoring.selected);
+      if (applying && history && !hasCommitFilter(filter) && hasCommitFilter(selection)) bookmark.current = { history, offset: offset.current, expanded: edits.expanded, selected: edits.selected };
+      if (!hasCommitFilter(selection)) bookmark.current = null;
+      restore.current = destination; offset.current = destination;
+      setHistory(value); setChanged(value.page.historyChanged); setFilterOpen(false);
     } catch (reason) { if (request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); }
     finally { if (request === epoch.current) { lock.current = false; setBusy(false); } }
   };
   const loadMore = async () => {
-    const current = latest.current;
-    if (lock.current || !current?.cursor || !available) return;
+    if (!history || !page?.cursor || lock.current || !available) return;
     const request = epoch.current;
-    lock.current = true; setBusy(true); setError(null);
+    lock.current = true; setBusy(true); setError("");
     try {
-      const result = await next({ ...input, cursor: current.cursor });
+      const result = await next({ ...scope, cursor: page.cursor });
       if (request !== epoch.current) return;
-      if (result.snapshotId !== current.snapshotId || result.page !== current.page + 1) throw new Error(zh ? "历史页已变化，请刷新。" : "History page changed; refresh the graph.");
-      const plotted = appendGraphRows(graph.current, result.rows);
-      const updated = { ...result, historyChanged: result.historyChanged || !!latest.current?.historyChanged };
-      graph.current = plotted.state; latest.current = updated;
-      setPage(updated); setRows(previous => [...previous, ...plotted.graphRows]);
+      if (result.snapshotId !== page.snapshotId || result.page !== page.page + 1) throw new Error(zh ? "历史页已变化，请刷新。" : "History page changed; refresh the graph.");
+      setHistory(applyPage(result, history));
+      if (result.historyChanged) setChanged(true);
     } catch (reason) { if (request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); }
     finally { if (request === epoch.current) { lock.current = false; setBusy(false); } }
   };
   useEffect(() => {
     if (!available) { epoch.current++; initialized.current = false; lock.current = false; setBusy(false); return; }
-    if (active && !initialized.current) void refresh();
+    if (active && !initialized.current) { void refresh(filter, false, resume.current); resume.current = undefined; }
+    if (!active) setFilterOpen(false);
   }, [active, available]);
-  useEffect(() => { if (!active) { setDetailOid(null); setFilterOpen(false); } }, [active]);
   useEffect(() => {
     if (!active || !page || !available) return;
     let live = true;
-    const request = epoch.current, snapshotId = page.snapshotId;
+    const request = epoch.current;
     const timer = setTimeout(() => {
-      void check({ ...input, snapshotId }).then(value => {
-        if (!live || request !== epoch.current || latest.current?.snapshotId !== snapshotId || !value.historyChanged) return;
-        latest.current = { ...latest.current, historyChanged: true };
-        setPage(previous => previous?.snapshotId === snapshotId ? { ...previous, historyChanged: true } : previous);
+      void check({ ...scope, snapshotId: page.snapshotId }).then(value => {
+        if (live && request === epoch.current && value.historyChanged) setChanged(true);
       }, reason => { if (live && request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); });
     }, 150);
     return () => { live = false; clearTimeout(timer); };
   }, [active, check, repository.id, repository.status?.referencesFingerprint ?? repository, page?.snapshotId, available]);
-  useEffect(() => () => { epoch.current++; }, []);
+  useEffect(() => () => {
+    epoch.current++;
+    if (current.current) recall.set(repository.id, { ...current.current, offset: offset.current });
+  }, [recall, repository.id]);
   useDiagnostic(error, "History", repository.path);
   useDiagnostic(page?.warnings.join("\n"), "History warnings", repository.path, "warning");
-  const graphWidth = Math.max(50, ...rows.map(row => (Math.max(row.inputLanes.length, row.outputLanes.length, row.nodeLane + 1) + 1) * 18));
-  const changed = page?.historyChanged || !!page && page.head !== repository.status?.head;
-
-  const content = <View testID={`gittree-history-${repository.id}`} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 36, paddingHorizontal: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-      <Icon name="GitGraph" size={16} color={colors.foregroundMuted} />
-      <Text numberOfLines={1} style={{ ...text, fontWeight: "600", flex: 1, marginLeft: 7 }}>{repository.path.split("/").at(-1)} · {zh ? "提交图" : "Graph"}</Text>
-      <ScmCount colors={colors} count={rows.length} />
-      <ScmIconButton colors={colors} touch={touch} icon="Filter" label={zh ? "筛选历史引用" : "Filter history references"} onPress={() => setFilterOpen(true)} />
+  const scrollBack = () => {
+    if (!active || restore.current === null) return;
+    const target = restore.current;
+    list.current?.scrollToOffset({ offset: target, animated: false });
+    if (target === 0 || viewportHeight.current > 0 && contentHeight.current - viewportHeight.current >= target) restore.current = null;
+  };
+  useLayoutEffect(() => { if (active) { restore.current = offset.current; scrollBack(); } }, [active, page?.snapshotId]);
+  const range = filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : (filter.refs?.length ?? 0) + (zh ? " 个引用" : " references");
+  const summary = [range, filter.author, filter.message, filter.sha, page?.shallow ? zh ? "浅仓库" : "Shallow repository" : null].filter(Boolean).join(" · ");
+  return <View testID={`gittree-history-${repository.id}`} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 32, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: colors.border }}>
+      <Pressable ref={tip.anchor} focusable accessibilityLabel={repository.path} onHoverIn={tip.show} onHoverOut={tip.hide} onFocus={tip.show} onBlur={tip.hide} onLongPress={tip.show}
+        style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: 6, alignItems: "center" }}>
+        <Icon name="GitGraph" size={16} color={colors.foregroundMuted} />
+        <Text numberOfLines={1} style={{ ...text, flexShrink: 1, fontWeight: "600" }}>{repository.path.split("/").at(-1)} · {zh ? "提交图" : "Graph"}</Text>
+      </Pressable>
+      <ScmCount colors={colors} count={commits.length} />
+      <ScmIconButton colors={colors} touch={touch} icon="Filter" label={zh ? "筛选历史引用" : "Filter history references"} active={filterOpen || hasCommitFilter(filter) || filter.mode !== "all"} onPress={() => setFilterOpen(value => !value)} />
       <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "刷新历史" : "Refresh history"} disabled={busy || !available} onPress={() => void refresh()} />
       <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭历史" : "Close history"} onPress={onClose} />
     </View>
-    <Text selectable numberOfLines={1} style={{ ...muted, paddingHorizontal: 10, paddingVertical: 5 }}>{repository.path}</Text>
-    <View style={{ height: touch ? 44 : 32, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Text numberOfLines={1} style={{ ...muted, maxWidth: "48%" }}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>
+    {filterOpen && <HistoryFilterForm applied={filter} refs={page?.refs ?? []} colors={colors} zh={zh} busy={busy || !available} touch={touch} onCancel={() => setFilterOpen(false)} onApply={value => void refresh(value, true)} />}
+    <View style={{ minHeight: 23, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <Text numberOfLines={1} style={{ ...muted, flexShrink: 1 }}>{summary}</Text>
       {error ? <><LogNotice iconOnly error={error} colors={colors} language={language} /><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "重新加载历史" : "Reload history"} disabled={busy || !available} onPress={() => void refresh()} /></> :
-        changed ? <ScrollView style={{ flex: 1, maxHeight: "100%" }}><Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text></ScrollView> : null}
+        (changed || !!page && page.head !== repository.status?.head) && <Text accessibilityLiveRegion="polite" style={{ ...muted, flex: 1, color: colors.statusWarning }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text>}
     </View>
-    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: graphWidth + 330, minHeight: "100%" }}>
-      <FlatList testID="gittree-history-rows" ref={list} style={{ flex: 1, minWidth: 0 }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
-        onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} onLayout={() => { list.current?.scrollToOffset({ offset: scrollOffset.current, animated: false }); }}
-        renderItem={({ item }) => <FeedbackButton colors={colors} testID={`gittree-history-commit-${item.oid}`} accessibilityRole="button" accessibilityLabel={`${zh ? "查看提交" : "Inspect commit"}: ${visibleGitText(item.subject)} · ${item.oid}`} onPress={() => setDetailOid(item.oid)} aria-pressed={item.oid === detailOid} style={{ height, flexDirection: "row", alignItems: "center", paddingRight: 10 }}>
-          <GraphCell row={item} colors={colors} width={graphWidth} height={height} />
-          <Text numberOfLines={1} style={{ ...text, flex: 1 }}>{visibleGitText(item.subject) || (item.metadataState === "ready" ? zh ? "（无标题）" : "(no subject)" : zh ? "提交信息不可显示" : "Commit metadata unavailable")}</Text>
-          {item.refs.slice(0, 3).map(ref => <Text numberOfLines={1} key={ref.name} style={{ ...muted, maxWidth: 120, marginLeft: 6, paddingHorizontal: 5, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }}>{ref.name.replace(/^refs\/(heads|remotes|tags)\//, "")}</Text>)}
-          <Text numberOfLines={1} style={{ ...muted, width: 100, paddingLeft: 12 }}>{visibleGitText(item.author?.name ?? "")}</Text><Text style={{ ...muted, width: 68, textAlign: "right", fontFamily: "monospace" }}>{item.oid.slice(0, 8)}</Text>
-        </FeedbackButton>}
-        ListEmptyComponent={<Text style={{ ...muted, padding: 20 }}>{page ? zh ? "所选引用没有提交。" : "No commits in the selected references." : ""}</Text>}
-        ListFooterComponent={<View style={{ padding: 10, gap: 8 }}>
-          {page?.hasMore ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !available} style={button} onPress={() => void loadMore()}><Text style={text}>{zh ? "加载更多提交" : "Load more commits"}</Text></FeedbackButton> : rows.length ? <Text style={muted}>{zh ? "已到快照末尾" : "End of snapshot"}</Text> : null}
-        </View>} />
+    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: Math.max(200, (history?.graph.maxLaneCount ?? 0) * 13 + 160), minHeight: "100%" }}>
+      <FlatList ref={list} testID="gittree-history-rows" style={{ flex: 1, minWidth: 0 }} data={edits.items} keyExtractor={item => item.key} initialNumToRender={32}
+        onScroll={event => { if (!active) return; const y = event.nativeEvent.contentOffset.y; if (restore.current !== null && Math.abs(y - restore.current) < 2) restore.current = null; if (restore.current === null) offset.current = y; }}
+        onScrollBeginDrag={() => { restore.current = null; }} onTouchStart={() => { restore.current = null; }} onContentSizeChange={(_, height) => { contentHeight.current = height; scrollBack(); }} onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; scrollBack(); }} scrollEventThrottle={16}
+        renderItem={({ item }) => item.child ? <CommitChild item={item} changes={edits} scope={{ ...scope, repositoryPath: repository.path }} colors={colors} zh={zh} touch={touch} openFile={onOpenDiff} />
+          : <CommitRow row={item.row} tracks={item.tracks} head={page?.head === item.row.oid} expanded={!!item.expansion} selected={edits.selected === item.row.oid} information={!!item.expansion?.info} colors={colors} height={height} touch={touch} zh={zh} toggle={() => edits.toggle(item.row.oid)} toggleInfo={() => edits.toggleInfo(item.row.oid)} />}
+        ListEmptyComponent={<Text style={{ ...muted, padding: 12 }}>{page ? hasCommitFilter(filter) ? zh ? "没有匹配的提交。" : "No matching commits." : zh ? "所选引用没有提交。" : "No commits in the selected references." : ""}</Text>}
+        ListFooterComponent={<View style={{ padding: 8 }}>{page?.hasMore ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !available} style={textButtonStyle(colors, touch)} onPress={() => void loadMore()}><Text style={text}>{zh ? "加载更多提交" : "Load more commits"}</Text></FeedbackButton> : commits.length ? <Text style={muted}>{zh ? "已到快照末尾" : "End of snapshot"}</Text> : null}</View>} />
     </ScrollView>
   </View>;
-  const dialogs = <>
-    <Modal open={filterOpen} title={zh ? "历史引用" : "History references"} onOpenChange={setFilterOpen}><Modal.Content>
-      <View style={{ gap: 8 }}>
-        {(["all", "current"] as const).map(mode => <FeedbackButton colors={colors} key={mode} accessibilityRole="button" style={button} onPress={() => { setFilterOpen(false); void refresh({ mode }); }}><Text style={text}>{mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : zh ? "当前分支" : "Current branch"}</Text></FeedbackButton>)}
-        {page?.refs.filter(ref => ref.kind !== "head").map(ref => <ScmCheckbox key={ref.name} colors={colors} label={ref.name} checked={selectedRefs.includes(ref.name)}
-          onPress={() => setSelectedRefs(values => values.includes(ref.name) ? values.filter(value => value !== ref.name) : [...values, ref.name])} style={{ paddingHorizontal: 0, gap: 7 }} />)}
-        <FeedbackButton colors={colors} accessibilityRole="button" disabled={!selectedRefs.length} style={button} onPress={() => { setFilterOpen(false); void refresh({ mode: "refs", refs: selectedRefs }); }}><Text style={text}>{zh ? "显示所选引用" : "Show selected references"}</Text></FeedbackButton>
-      </View>
-    </Modal.Content></Modal>
-    {detailOid && page ? <CommitDetail input={input} snapshotId={page.snapshotId} oid={detailOid} colors={colors} language={language} touch={touch} onClose={() => setDetailOid(null)} /> : null}
-  </>;
-  // A newly presented compact graph sheet must not cover a detail/filter sheet
-  // that was already open before a resize. Their data stays in these stable hooks.
-  const graphSheetOpen = active && detailOid === null && !filterOpen;
-  return <>{modal ? <Modal open={graphSheetOpen} title={zh ? "提交图" : "Source Control Graph"} onOpenChange={open => { if (!open && graphSheetOpen) onClose(); }}><Modal.Content scrollable={false} contentContainerStyle={{ padding: 0, gap: 0 }} style={{ flex: 1, minHeight: 0 }}>{content}</Modal.Content></Modal> : content}{dialogs}</>;
-}
-
-function GraphCell({ row, colors, width, height }: { row: HistoryGraphRow; colors: Colors; width: number; height: number }) {
-  const palette = [colors.accent, colors.statusWarning, colors.statusDanger, colors.foregroundMuted, colors.statusSuccess];
-  const x = (lane: number) => 14 + lane * 18;
-  return <View accessible={false} pointerEvents="none" style={{ width, height }}>
-    {row.edges.map((edge, index) => {
-      const x1 = x(edge.fromLane), x2 = x(edge.toLane), y1 = edge.fromY * height, y2 = edge.toY * height;
-      const length = Math.hypot(x2 - x1, y2 - y1);
-      return <View key={index} style={{ position: "absolute", left: (x1 + x2) / 2 - length / 2, top: (y1 + y2) / 2 - 1, width: length, height: 2, backgroundColor: palette[edge.colorIndex % palette.length], transform: [{ rotate: `${Math.atan2(y2 - y1, x2 - x1)}rad` }] }} />;
-    })}
-    <View style={{ position: "absolute", left: x(row.nodeLane) - 4, top: height / 2 - 4, width: 8, height: 8, borderRadius: row.termination === "boundary" ? 1 : 4, borderWidth: 2, borderColor: palette[row.colorIndex % palette.length], backgroundColor: row.termination === "boundary" ? colors.surface0 : palette[row.colorIndex % palette.length] }} />
-  </View>;
-}
-
-function CommitDetail({ input, snapshotId, oid, colors, language, touch, onClose }: { input: { workspaceId: string; repositoryId: string }; snapshotId: string; oid: string; colors: Colors; language: "en" | "zh-CN"; touch: boolean; onClose(): void }) {
-  const zh = language === "zh-CN";
-  const read = useRpc(historyDetailRpc), readFile = useRpc(historyFileRpc);
-  const [detail, setDetail] = useState<HistoryDetail | null>(null);
-  const [file, setFile] = useState<HistoryFile | null>(null);
-  const [parent, setParent] = useState<string | undefined>(undefined);
-  const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
-  const epoch = useRef(0), locked = useRef(false);
-  const text = { color: colors.foreground, fontSize: 12 }, muted = { color: colors.foregroundMuted, fontSize: 11 };
-  const button = textButtonStyle(colors, touch);
-  useEffect(() => {
-    const request = ++epoch.current;
-    setBusy(true); setError(null); setFile(null);
-    void read({ ...input, snapshotId, oid, ...(parent ? { parent } : {}) }).then(value => { if (epoch.current === request) setDetail(value); }, reason => { if (epoch.current === request) setError(String(reason instanceof Error ? reason.message : reason)); }).finally(() => { if (epoch.current === request) setBusy(false); });
-    return () => { epoch.current++; };
-  }, [read, input.workspaceId, input.repositoryId, snapshotId, oid, parent]);
-  const files = async () => {
-    if (locked.current || busy || !detail?.filesCursor) return;
-    locked.current = true; setBusy(true); setError(null);
-    const request = epoch.current;
-    try {
-      const value = await read({ ...input, snapshotId, oid, ...(parent ? { parent } : {}), filesCursor: detail.filesCursor });
-      if (request === epoch.current) setDetail(previous => previous ? { ...value, files: [...previous.files, ...value.files.filter(entry => !previous.files.some(old => old.token === entry.token))] } : value);
-    } catch (reason) { if (request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); }
-    finally { locked.current = false; if (request === epoch.current) setBusy(false); }
-  };
-  const showFile = async (fileToken: string) => {
-    if (locked.current || busy) return;
-    locked.current = true; setBusy(true); setError(null);
-    const request = epoch.current;
-    try { const value = await readFile({ ...input, snapshotId, fileToken }); if (request === epoch.current) setFile(value); }
-    catch (reason) { if (request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); }
-    finally { locked.current = false; if (request === epoch.current) setBusy(false); }
-  };
-  useDiagnostic(error, "Commit details", input.repositoryId);
-  useDiagnostic([...(detail?.warnings ?? []), ...(file?.warnings ?? [])].join("\n"), "Commit warnings", input.repositoryId, "warning");
-  return <Modal open title={zh ? "提交详情" : "Commit details"} onOpenChange={open => { if (!open) onClose(); }}><Modal.Content contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <View testID="gittree-history-detail" style={{ gap: 10 }}>
-      <Text selectable style={{ ...text, fontFamily: "monospace" }}>{oid}</Text>
-      {error ? <LogNotice error={error} colors={colors} language={language} beforeOpen={onClose} /> : null}
-      {detail ? <>
-        <Text selectable style={{ ...text, fontSize: 15, fontWeight: "600" }}>{visibleGitText(detail.subject)}</Text>
-        <Text selectable style={muted}>{zh ? "作者" : "Author"}: {detail.author ? `${visibleGitText(detail.author.name)} <${visibleGitText(detail.author.email)}> · ${displayDate(detail.author.timestamp)} (${detail.author.timezone})` : zh ? "不可用" : "Unavailable"}</Text>
-        <Text selectable style={muted}>{zh ? "提交者" : "Committer"}: {detail.committer ? `${visibleGitText(detail.committer.name)} <${visibleGitText(detail.committer.email)}>` : zh ? "不可用" : "Unavailable"}</Text>
-        {detail.body ? <Text selectable style={text}>{visibleGitText(detail.body)}</Text> : null}
-        {detail.encodingWarning ? <Text style={{ ...text, color: colors.statusWarning }}>{zh ? "提交编码无法完整显示。" : "The commit encoding could not be displayed exactly."}</Text> : null}
-        {detail.objectParents.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{detail.objectParents.map((value, index) => <FeedbackButton colors={colors} key={value} accessibilityRole="button" disabled={busy} aria-pressed={detail.selectedParent === value} style={{ ...button, borderColor: colors.border }} onPress={() => setParent(value)}><Text style={{ ...text, color: detail.selectedParent === value ? colors.accent : colors.foreground }}>{zh ? "相对父提交" : "Compared with parent"} {index + 1} · {value.slice(0, 8)}</Text></FeedbackButton>)}</View> : <Text style={muted}>{detail.boundary ? zh ? "浅历史边界，父对象可能不可用" : "Shallow boundary; parent objects may be unavailable" : zh ? "根提交" : "Root commit"}</Text>}
-        <Text style={{ ...text, fontWeight: "600" }}>{zh ? "文件更改" : "Changed files"}{detail.totalFiles === null ? "" : ` (${detail.totalFiles})`}</Text>
-        {detail.filesState !== "ready" ? <Text style={muted}>{zh ? "无法完整列出此次提交的文件更改。" : "The changed files could not be enumerated completely."}</Text> : null}
-        {detail.files.map(entry => <FeedbackButton colors={colors} variant="navigation" key={entry.token} accessibilityRole="button" accessibilityLabel={`${zh ? "查看历史文件" : "Inspect history file"}: ${entry.path}`} disabled={busy} onPress={() => void showFile(entry.token)} style={{ minHeight: touch ? 44 : 28, flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name="FileText" size={15} color={colors.foregroundMuted} /><Text selectable style={{ ...text, flex: 1 }}>{entry.originalPath ? `${entry.originalPath} → ` : ""}{entry.path}</Text><Text style={muted}>{entry.status}</Text></FeedbackButton>)}
-        {detail.filesCursor ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy} style={button} onPress={() => void files()}><Text style={text}>{zh ? "加载更多文件" : "Load more files"}</Text></FeedbackButton> : null}
-      </> : null}
-      {file ? <View testID="gittree-history-file" style={{ gap: 8, borderTopWidth: 1, borderColor: colors.border, paddingTop: 10 }}>
-        <Text selectable style={{ ...text, fontWeight: "600" }}>{file.entry.originalPath ? `${file.entry.originalPath} → ` : ""}{file.entry.path}</Text>
-        <Text style={muted}>{zh ? "只读提交比较" : "Read-only commit comparison"} · {file.old.mode} → {file.new.mode} · {file.old.size ?? "?"} → {file.new.size ?? "?"} bytes</Text>
-        <FileImagePreview key={file.entry.token} image={file.image} scope={input} colors={colors} language={language} touch={touch} embedded>
-        {file.reason ? <Text selectable style={muted}>{file.reason}</Text> : null}
-        <ScrollView horizontal><Text selectable style={{ ...text, fontFamily: "monospace", fontSize: 12 }}>{visibleGitText(file.patch ?? (file.kind === "text" ? `${file.old.text ?? ""}\n→\n${file.new.text ?? ""}` : `${file.old.oid ?? "∅"}\n→\n${file.new.oid ?? "∅"}`))}</Text></ScrollView>
-        </FileImagePreview>
-      </View> : null}
-    </View>
-  </Modal.Content></Modal>;
 }

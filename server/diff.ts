@@ -5,11 +5,13 @@ import { join } from "node:path";
 import { runGit, withRepositoryWrite, type ScopedGit } from "./git-process.ts";
 import { assertSnapshot, removeWorktreeFile, snapshotFile, writeWorktreeFile, type FileSnapshot } from "./changes.ts";
 import { readStatus } from "./status.ts";
+import { parseHunks, DiffError, patchArgs } from "../shared/diff-hunks.ts";
 import { IMAGE_MAX_BYTES, imageFormat, type ImageComparison } from "../shared/images.ts";
 import { imagePreviews } from "./images.ts";
 
 export type DiffGroup = "index" | "worktree";
 export type DiffAction = "stage" | "unstage" | "discard";
+
 export interface DiffLine {
   id: string;
   type: "context" | "add" | "delete";
@@ -47,12 +49,7 @@ export interface DiffSnapshot {
 export interface DiffOptions { signal?: AbortSignal; maxBytes?: number }
 export interface DiffSelection { hunkIds?: readonly string[]; lineIds?: readonly string[] }
 
-export class DiffError extends Error {
-  constructor(readonly code: "STALE_PREVIEW" | "INVALID_SELECTION" | "UNSUPPORTED_DIFF", message: string) {
-    super(message);
-    this.name = "DiffError";
-  }
-}
+export { DiffError } from "../shared/diff-hunks.ts";
 
 interface LoadedDiff {
   view: DiffSnapshot;
@@ -94,53 +91,6 @@ function fullHunk(value: string, type: "add" | "delete"): DiffHunk[] {
       newLine: type === "add" ? index + 1 : null,
     })),
   }];
-}
-
-/** Parses only Git's hunk body; filenames and patch headers never become action paths. */
-function parseHunks(patch: Buffer): DiffHunk[] {
-  const result: DiffHunk[] = [];
-  let hunk: DiffHunk | undefined;
-  let oldLine = 0;
-  let newLine = 0;
-  for (const line of text(patch).split("\n")) {
-    const header = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (header) {
-      hunk = {
-        id: `h${result.length}`, oldStart: Number(header[1]), oldLines: Number(header[2] ?? 1),
-        newStart: Number(header[3]), newLines: Number(header[4] ?? 1), lines: [],
-      };
-      oldLine = hunk.oldStart;
-      newLine = hunk.newStart;
-      result.push(hunk);
-      continue;
-    }
-    if (!hunk) continue;
-    if (line.startsWith("\\ ")) {
-      const previous = hunk.lines.at(-1);
-      if (!previous) throw new DiffError("UNSUPPORTED_DIFF", "Git returned an invalid final-line marker.");
-      if (previous.ending === "crlf") previous.text += "\r";
-      previous.ending = "none";
-      continue;
-    }
-    const prefix = line[0];
-    if (prefix !== " " && prefix !== "+" && prefix !== "-") continue;
-    const content = line.slice(1);
-    const type = prefix === " " ? "context" : prefix === "+" ? "add" : "delete";
-    hunk.lines.push({
-      id: `${hunk.id}:l${hunk.lines.length}`, type,
-      text: content.endsWith("\r") ? content.slice(0, -1) : content,
-      ending: content.endsWith("\r") ? "crlf" : "lf",
-      oldLine: type === "add" ? null : oldLine++,
-      newLine: type === "delete" ? null : newLine++,
-    });
-  }
-  for (const item of result) {
-    if (item.lines.filter((line) => line.type !== "add").length !== item.oldLines ||
-      item.lines.filter((line) => line.type !== "delete").length !== item.newLines) {
-      throw new DiffError("UNSUPPORTED_DIFF", "Git returned an incomplete text hunk; refresh before changing it.");
-    }
-  }
-  return result;
 }
 
 /** Applies exactly the chosen additions/deletions to the reviewed base, preserving all others. */
@@ -282,12 +232,12 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
       // Git applies repository clean filters, EOL rules, attributes and its configured diff
       // algorithm. Reconstructing its target from the patch avoids re-running clean filters on
       // already canonical index content or writing blobs merely to read a diff.
-      const args = ["-c", "diff.suppressBlankEmpty=false", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--unified=3", "--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= "];
+      const args = [...patchArgs];
       if (group === "index") args.push(oldEntry!.oid, newEntry!.oid);
       else args.push("--", path);
       const patch = await git(args, { signal: options.signal, maxOutputBytes: maxBytes * 4 + 65_536, allowedExitCodes: [0, 1] });
       if (/^(?:Binary files |GIT binary patch)/m.test(patch.stdout.toString("utf8"))) return unavailable("binary", "Git treats this file as binary; file-level Git operations remain available.");
-      view.hunks = parseHunks(patch.stdout);
+      view.hunks = parseHunks(text(patch.stdout));
       const canonicalTarget = compose(result.base, view.hunks, () => true);
       view.newBytes = Buffer.byteLength(canonicalTarget);
       if (view.newBytes > maxBytes) return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`);

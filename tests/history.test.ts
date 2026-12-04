@@ -80,6 +80,45 @@ test("branch, nested annotated tag and current filters use exact refs and retain
   } finally { service.close(); }
 }));
 
+test("historical text retains blank context lines with a repository's custom diff formatting", () => fixture(async root => {
+  const path = join(root, "blank-lines"), service = new HistoryService();
+  try {
+    await repository(path);
+    await runGit(path, ["config", "diff.suppressBlankEmpty", "true"]);
+    await writeFile(join(path, "notes.txt"), "first\n\nold\n");
+    await commit(path, "Before");
+    await writeFile(join(path, "notes.txt"), "first\n\nnew\n");
+    const oid = await commit(path, "After");
+    const page = await service.open(path);
+    const detail = await service.detail(path, page.snapshotId, oid);
+    const file = await service.file(path, page.snapshotId, detail.files[0]!.token);
+    assert.match(file.patch!, / first\n \n-old\n\+new\n/);
+  } finally { service.close(); }
+}));
+
+test("author, full message and SHA filters intersect before pagination across the selected history", () => fixture(async root => {
+  const path = join(root, "filtered"), service = new HistoryService();
+  try {
+    await repository(path);
+    const first = await commit(path, "first\n\nBody [ticket.42]");
+    const second = await commit(path, "second [TICKET.42]");
+    await commit(path, "unrelated");
+    await runGit(path, ["config", "user.name", "Other"]);
+    await runGit(path, ["config", "user.email", "other@example.invalid"]);
+    await commit(path, "third [ticket.42]");
+    for (const author of ["HISTORY FIX", "History@Example"]) {
+      const match = await service.open(path, { pageSize: 1, filter: { mode: "all", author, message: "[ticket.42]" } });
+      assert.deepEqual((await all(service, path, match)).map(row => row.oid), [second, first]);
+    }
+    const selected = await service.open(path, { pageSize: 1, filter: { mode: "current", author: "fixture", message: "[ticket.42]", sha: first.slice(0, 8).toUpperCase() } });
+    assert.deepEqual(selected.rows.map(row => row.oid), [first]);
+    assert.equal((await service.detail(path, selected.snapshotId, first)).objectParents.length, 0);
+    const none = await service.open(path, { filter: { mode: "all", author: "other", sha: first } });
+    assert.equal(none.rows.length, 0);
+    await assert.rejects(service.open(path, { filter: { mode: "all", sha: "not-hex" } }));
+  } finally { service.close(); }
+}));
+
 test("pinned pagination survives refs moving and concurrent retries return one immutable page", () => fixture(async root => {
   const path = join(root, "repo"), service = new HistoryService();
   try {

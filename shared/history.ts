@@ -3,7 +3,12 @@ import { z } from "zod";
 import { repositoryInput } from "./changes.ts";
 import { imageComparisonSchema } from "./images.ts";
 
-export const historyFilterSchema = z.object({ mode: z.enum(["all", "current", "refs"]), refs: z.array(z.string().min(1)).max(10_000).optional() });
+const historyTextFilter = z.string().trim().max(512).regex(/^[^\0\r\n]*$/).optional();
+export const historyFilterSchema = z.object({
+  mode: z.enum(["all", "current", "refs"]), refs: z.array(z.string().min(1)).max(10_000).optional(),
+  author: historyTextFilter, message: historyTextFilter, sha: z.string().trim().regex(/^[a-f\d]{0,64}$/i).optional(),
+});
+export function hasCommitFilter(filter: HistoryFilter) { return Boolean(filter.author || filter.message || filter.sha); }
 export const historyIdentitySchema = z.object({ name: z.string(), email: z.string(), timestamp: z.number(), timezone: z.string() });
 export const historyRefSchema = z.object({ name: z.string(), oid: z.string(), kind: z.enum(["local", "remote", "tag", "head"]), symbolic: z.string().optional() });
 const metadataState = z.enum(["ready", "tooLarge", "unavailable", "invalid"]);
