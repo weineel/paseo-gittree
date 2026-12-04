@@ -1,23 +1,23 @@
 # Marketplace screenshots
 
-These screenshots show the English GitTree interface in Paseo's built-in **Midnight** theme. A local Paseo 0.18.2 daemon loaded a clean copy of commit `4b91ea2a34ac1db68cf183435c7ba6091d781575`. The Atlas Studio sample workspace contains two Git repositories. Each PNG is a 2304 × 1296 crop of the rendered Web client at its original resolution.
+These screenshots show the English GitTree interface in Paseo's built-in **Midnight** theme. An isolated Paseo 0.18.2 daemon loaded GitTree at commit `65243e6f1cae7e62854e2e4dabf8f248bfbacd63` and opened the Atlas Studio sample workspace with two local Git repositories. Each image is cropped to the real plugin area in the Web client at 2× pixel density.
 
-| Listing order | Image | Visible features |
-| --- | --- | --- |
-| 1 · Card thumbnail | [Source Control](source-control.png) | Two selected repositories, a commit draft and a change tree alongside GitTree Diff in a second workspace pane. |
-| 2 | [Full-file diff](full-file-diff.png) | A TypeScript change with syntax highlighting, unchanged context, old and new line numbers, and hunk actions. |
-| 3 | [History graph](history-graph.png) | Branch lanes, three merges and release tags in an 18-commit history. |
-| 4 | [Merge conflict](merge-conflict.png) | Both sides of a Git merge conflict in the editor, with separate save and resolution actions. |
+| Listing order | Image | Size | Visible features |
+| --- | --- | --- | --- |
+| 1 · Card thumbnail | [Wide Source Control](source-control.png) | 2304 × 1296 | Two repositories, a commit draft, and a staged and unstaged change tree alongside GitTree Diff in a second pane. |
+| 2 | [Narrow Source Control](source-control-narrow.png) | 860 × 1672 | Commit controls and the change tree stack above the collapsible Graph group in a 430 CSS-pixel-wide viewport. |
+| 3 | [Wide full-file diff](full-file-diff.png) | 2304 × 1296 | A TypeScript file with syntax highlighting, unchanged context, paired line numbers, and hunk actions. |
+| 4 | [History graph](history-graph.png) | 2304 × 1296 | Branch lanes and tags, with a merge commit expanded to show parent comparisons and its changed files. |
 
 For the next release, update the registry's `listing.media` array in the order above. Use `https://raw.githubusercontent.com/weineel/paseo-gittree/<release-commit>/assets/<filename>` with the public commit containing these PNGs. The [registry record](https://github.com/getpaseo/plugins/blob/main/plugins/weineel/paseo-gittree.json) pins its media independently of the plugin version.
 
 ## Capture checksums
 
-The plugin source fingerprint at capture was `0c7a5f248d1ace01b217e55932f7fd374414984143a3f99dce09fe2aaf3d392c`. SHA-256 sums below are for the four PNGs. The [previous release's capture notes](https://github.com/weineel/paseo-gittree/blob/b477d36d590c3df2abe12cdf1cf4a427c979d652/assets/README.md) preserve its source and checksums.
+The plugin source fingerprint at capture was `1fb3c384a83e19de56d94b1aa10bb4160a263c374c01ede1aa6b2466475ceb7c`. The [v0.2.0 capture notes](https://github.com/weineel/paseo-gittree/blob/70426a04dfc6c28499dcc37095c652f5848cfa80/assets/README.md) preserve the source and checksums for the historical release.
 
 ```text
-202cb62b9735433e5403be40a0cd25336f3e0e2cce52ee8b8073eeb739011636  source-control.png
-af4241963a7b40e1305c8089beb13660b897aa01d87b11cf9642a030407bc4d2  full-file-diff.png
-6afe2b13a10c1cba2826b622b4b5ae9445c6bee0c4037a8803414cd8839ae564  history-graph.png
-5e4952cdf7fcc7cef894b8ec89a8ffe670245fc88d9801debe21e84b145dadb4  merge-conflict.png
+367203c102b073e43b66e984c2b83f2832508f1faf472f5e18a3b6e1c4c8f113  source-control.png
+f5b86c8878dce29cb51c83df4437b24211990e46543482f2d8ccd1ff77b51b6e  source-control-narrow.png
+044ee0e89c30ebb2967e488c07d93baff34aea8e0d9fc705fcca3742c227b759  full-file-diff.png
+dd17e611261acc5431085b686131fe5857b0adf580ee217747aea6dbfc04f9f8  history-graph.png
 ```

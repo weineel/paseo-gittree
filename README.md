@@ -4,7 +4,7 @@
 
 Tree-first source control for multiple Git repositories inside a Paseo workspace. Minimum host and client version: **Paseo 0.18.2**.
 
-GitTree is listed in the [official marketplace](https://paseo.sh/plugins/weineel/paseo-gittree). This checkout contains v0.2.0. The marketplace follows its reviewed Git commit, with each update reviewed separately. The release goal and exact acceptance status are tracked in [GOAL.md](GOAL.md) and [execution records](docs/execution.md).
+GitTree is listed in the [official marketplace](https://paseo.sh/plugins/weineel/paseo-gittree). This checkout contains v0.3.0. The marketplace follows its reviewed Git commit, with each update reviewed separately. See the [execution records](docs/execution.md) for verification history.
 
 GitTree uses the workspace's own directory, scans every descendant directory without implicit hidden/ignored-folder exclusions, and additionally shows the nearest containing repository. Separate worktrees remain separate repositories. Directory symlinks are not followed. Bare repositories produce notices. Configure literal exclusions explicitly.
 
@@ -16,7 +16,7 @@ The Source Control layout follows the pinned VS Code reference: repository toolb
 
 ![Narrow-screen GitTree source control with history in a collapsible bottom group](assets/source-control-narrow.png)
 
-[Wide-screen full-file diff](assets/full-file-diff.png) · [Narrow-screen full-file diff](assets/full-file-diff-narrow.png) · [History graph](assets/history-graph.png)
+[Full-file diff](assets/full-file-diff.png) · [History graph](assets/history-graph.png)
 
 [Real Web Light/Dark appearance checks](docs/verification/evidence/phase-7/web-theme-cde/README.md) verified Source Control, five diff rows and a basic history graph through the host Appearance settings; these are separate from native Desktop theme acceptance.
 
@@ -31,7 +31,7 @@ paseo plugin update paseo-gittree --check
 paseo plugin update paseo-gittree
 ```
 
-For a direct Git installation, use the exact **40-hex commit** and commands on the [v0.2.0 release page](https://github.com/weineel/paseo-gittree/releases/tag/v0.2.0). Review the selected commit before running `update --ref`, which applies it without another prompt. The [initial marketplace review](https://github.com/getpaseo/plugins/pull/4122) approved the earlier C1 commit.
+For a direct Git installation, use the exact **40-hex commit** and commands on the [v0.3.0 release page](https://github.com/weineel/paseo-gittree/releases/tag/v0.3.0). Review the selected commit before running `update --ref`, which applies it without another prompt. The [initial marketplace review](https://github.com/getpaseo/plugins/pull/4122) approved the earlier C1 commit.
 
 For local development:
 
@@ -41,7 +41,7 @@ npm run check
 paseo plugin add /absolute/path/to/paseo-gittree
 ```
 
-Plugin code is trusted and runs with the daemon user's permissions. Install it only from a source you trust. Open a workspace, select **New tab → GitTree**, or use Command Center **Open GitTree**. Explorer is also supported. The UI offers English and Simplified Chinese; use the language button in the panel.
+Plugin code is trusted and runs with the daemon user's permissions. Install it only from a source you trust. Open a workspace, select **New tab → GitTree**, or use Command Center **Open GitTree**. Explorer is also supported. Use Source Control options to choose English, Simplified Chinese, or Traditional Chinese.
 
 Paseo compiles the shipped TypeScript entries; `npm run build` verifies both bundles locally. Host modules are development dependencies because Paseo provides their runtime instances. Do not copy a development `dist` directory into the plugin or change the minimum host version without checking the actual released APIs.
 

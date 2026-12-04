@@ -4,7 +4,7 @@
 
 在 Paseo 工作区中发现并管理多个 Git 仓库，默认用文件树展示变更。客户端和 daemon 的最低版本均为 **Paseo 0.18.2**。
 
-GitTree 已收录于[官方市场](https://paseo.sh/plugins/weineel/paseo-gittree)，当前源码版本为 v0.2.0。市场按已审核的 Git 提交分发，每次更新单独审核。完整交付目标和验收状态见 [GOAL.md](GOAL.md) 与[执行记录](docs/execution.md)。
+GitTree 已收录于[官方市场](https://paseo.sh/plugins/weineel/paseo-gittree)，当前源码版本为 v0.3.0。市场按已审核的 Git 提交分发，每次更新单独审核。历次验收见[执行记录](docs/execution.md)。
 
 扫描以工作区自身目录为起点，递归所有后代目录，不因隐藏、ignored 或常见目录名默认排除；额外展示包含工作区的最近父仓库。不同 worktree 分别展示，不跟随目录符号链接，裸仓库仅提示。可以显式配置实际路径排除项。
 
@@ -16,7 +16,7 @@ GitTree 已收录于[官方市场](https://paseo.sh/plugins/weineel/paseo-gittre
 
 ![GitTree 窄屏源代码管理，历史图位于可折叠的底部分组](assets/source-control-narrow.png)
 
-[宽屏完整文件差异](assets/full-file-diff.png) · [窄屏完整文件差异](assets/full-file-diff-narrow.png) · [提交图](assets/history-graph.png)
+[完整文件差异](assets/full-file-diff.png) · [提交图](assets/history-graph.png)
 
 v0.2.0 候选已通过类型检查、262 项自动化测试和双端构建。真实 Paseo 0.18.2 Web 的 27 项 UI 用例通过，两项按原运行条件跳过。无开发依赖、无插件预热的干净目录安装通过两个核心 UI 用例，全部使用同一组 74 个运行文件。证据与覆盖范围见[发布记录](docs/release/v0.2.0.md)。前一刷新候选的原生 Desktop 与性能验收单独记录在[刷新专项验收](docs/verification/workspace-refresh.md)。
 
@@ -29,7 +29,7 @@ paseo plugin update paseo-gittree --check
 paseo plugin update paseo-gittree
 ```
 
-直接 Git 安装所需的精确 **40 位提交**和命令见 [v0.2.0 发布页](https://github.com/weineel/paseo-gittree/releases/tag/v0.2.0)。先核对所选提交再运行 `update --ref`，该命令会直接应用所选提交。[首次市场审核](https://github.com/getpaseo/plugins/pull/4122)批准的是此前的 C1 提交。
+直接 Git 安装所需的精确 **40 位提交**和命令见 [v0.3.0 发布页](https://github.com/weineel/paseo-gittree/releases/tag/v0.3.0)。先核对所选提交再运行 `update --ref`，该命令会直接应用所选提交。[首次市场审核](https://github.com/getpaseo/plugins/pull/4122)批准的是此前的 C1 提交。
 
 本地开发安装：
 
@@ -39,7 +39,7 @@ npm run check
 paseo plugin add /absolute/path/to/paseo-gittree
 ```
 
-插件代码受信任，以 daemon 用户权限运行，只安装可信来源。打开工作区，从 **New tab → GitTree** 或 Command Center 的 **Open GitTree** 进入，也可放入 Explorer。在面板中切换英文和简体中文。
+插件代码受信任，以 daemon 用户权限运行，只安装可信来源。打开工作区，从 **New tab → GitTree** 或 Command Center 的 **Open GitTree** 进入，也可放入 Explorer。在源代码管理选项中可切换英文、简体中文和繁体中文。
 
 Paseo 自行编译分开的 TypeScript 入口；`npm run build` 在本地验证双端打包。宿主模块只作为开发依赖，运行时由 Paseo 提供。修改最低版本前必须核对实际已发布接口。
 
