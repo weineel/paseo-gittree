@@ -2,7 +2,7 @@ import { FeedbackButton, textButtonStyle } from "./button.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { Change, Repository } from "../shared/discovery.ts";
 import { previewSchema } from "../shared/workflow-data.ts";
@@ -47,6 +47,8 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const preview = useRpc(workflowPreviewRpc);
   const runWorkflow = useRpc(workflowRunRpc);
   const job = useTrackedJob(`workflow:${repository.id}`, "Git workflow", repository.path);
+  const trackedPlan = useMemo(() => previewSchema.safeParse(job.metadata).data, [job.metadata]);
+  const localCommit = trackedPlan?.action.kind === "commit" && trackedPlan.action.after === undefined;
   const [message, setMessage] = useSessionState(`commit-message:${repository.id}`, "");
   const [width, setWidth] = useState(380);
   const [pendingAfter, setPendingAfter] = useState<"push" | "sync" | null>(null);
@@ -106,16 +108,14 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     if (job.busy || completed?.type !== "workflow") return;
     const value = completed.result;
     setResult(value);
-    const previous = previewSchema.safeParse(job.metadata);
-    if (!previous.success) return;
-    const plan = previous.data;
+    if (!trackedPlan) return;
     const committed = !!value.committedOid || value.steps.some(step => step.name === "commit" && step.state === "succeeded");
-    if (committed || value.state === "succeeded" && plan.action.kind === "amend") setMessage("");
-    if (committed && value.state !== "succeeded" && plan.action.kind === "commit" && plan.action.after) {
-      const action = plan.action;
-      setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: plan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
+    if (committed || value.state === "succeeded" && trackedPlan.action.kind === "amend") setMessage("");
+    if (committed && value.state !== "succeeded" && trackedPlan.action.kind === "commit" && trackedPlan.action.after) {
+      const action = trackedPlan.action;
+      setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: trackedPlan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
     }
-  }, [job.snapshot, job.busy]);
+  }, [job.snapshot, job.busy, trackedPlan]);
 
   const execute = async (plan: ReviewedOperation, confirmed: boolean) => {
     if (plan.action.kind !== "stash.drop") setSection(null);
@@ -259,7 +259,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       ]} />
     </View>
     <LogNotice error={catalogError || error} colors={colors} language={language} />
-    <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} />
+    <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} showCancel={!localCommit} />
     {retryRemote ? button(t.retryRemote, () => void prepare(retryRemote, retryRemote.kind === "publish")) : null}
     {operationButtons()}
     {conflicts.length ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></FeedbackButton> : null}

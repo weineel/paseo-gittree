@@ -41,6 +41,53 @@ test("compact workflow keeps the tree visible and reveals one action category at
   }, null, 2));
 });
 
+test("local commit keeps the change list still while Git is running", async ({ page }) => {
+  const fixture = loadFixture();
+  const repo = await createUiRepository(fixture, "local-commit-layout");
+  const git = (...args: string[]) => gitInFixture(fixture, repo.path, ...args);
+  const file = join(repo.path, "change.txt");
+  const started = join(repo.path, ".git", "ui-commit-started");
+  const release = join(repo.path, ".git", "ui-commit-release");
+  await writeFile(file, "base\n");
+  await git("add", "--", "change.txt");
+  await git("commit", "-qm", "Local commit base");
+  await writeFile(file, "staged\n");
+  await git("add", "--", "change.txt");
+  await writeFile(join(repo.path, ".git", "hooks", "pre-commit"), `#!/bin/sh
+touch .git/ui-commit-started
+attempt=0
+while test "$attempt" -lt 150; do
+  test ! -f .git/ui-commit-release || exit 0
+  attempt=$((attempt + 1))
+  sleep 0.1
+done
+exit 1
+`, { mode: 0o755 });
+
+  await openRealGitTree(page, fixture);
+  const card = await selectUiRepository(page, repo);
+  const controls = card.getByTestId(`gittree-commit-controls-${repo.id}`);
+  const staged = card.getByTestId("gittree-change-tree-index");
+  const commit = controls.getByRole("button", { name: "Commit", exact: true });
+  const message = controls.getByRole("textbox", { name: "Commit message", exact: true });
+  const stagedOffset = async () => (await staged.boundingBox())!.y - (await controls.boundingBox())!.y;
+  const subject = "Local commit without a cancel button";
+  await message.fill(subject);
+  await expect(staged).toBeVisible();
+  const before = await stagedOffset();
+  try {
+    await commit.click();
+    await expect.poll(() => readFile(started).then(() => true, () => false)).toBe(true);
+    await expect(commit).toBeDisabled();
+    expect(await controls.getByRole("button", { name: "Cancel Git operation", exact: true }).count()).toBe(0);
+    expect(await stagedOffset()).toBeCloseTo(before, 0);
+  } finally {
+    await writeFile(release, "");
+  }
+  await expect(message).toHaveValue("");
+  expect((await git("log", "-1", "--format=%s")).trim()).toBe(subject);
+});
+
 test("stash selection, cancellation, duplicate OIDs and an empty list keep the dialog still", async ({ page }) => {
   const fixture = loadFixture();
   const repo = await createUiRepository(fixture, "stash-layout");

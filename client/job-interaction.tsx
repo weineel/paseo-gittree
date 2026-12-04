@@ -9,9 +9,9 @@ import { ScmIconButton } from "./scm-controls.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type TrackedJob = ReturnType<typeof useTrackedJob>;
-type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; inline?: boolean; error?: string | null; touch?: boolean; beforeOpenLog?(): void };
+type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; inline?: boolean; error?: string | null; touch?: boolean; showCancel?: boolean; beforeOpenLog?(): void };
 
-export function JobInteraction({ job, colors, language, repositoryPath, touch: touchOverride, beforeOpenLog, inline, error }: Props) {
+export function JobInteraction({ job, colors, language, repositoryPath, touch: touchOverride, showCancel = true, beforeOpenLog, inline, error }: Props) {
   const zh = language === "zh-CN";
   const text = { color: colors.foreground };
   const layoutTouch = useTouchControls();
@@ -21,7 +21,7 @@ export function JobInteraction({ job, colors, language, repositoryPath, touch: t
     ? <ScmIconButton colors={colors} touch={touch} label={label} icon={icon} onPress={press} />
     : <FeedbackButton colors={colors} accessibilityRole="button" style={button} onPress={press}><Text style={text}>{label}</Text></FeedbackButton>;
   return <View style={inline ? { flexDirection: "row", alignItems: "center" } : { gap: 8 }}>
-    {job.busy && job.canCancel ? action(zh ? "取消 Git 操作" : "Cancel Git operation", "Square", () => void job.cancel()) : null}
+    {showCancel && job.busy && job.canCancel ? action(zh ? "取消 Git 操作" : "Cancel Git operation", "Square", () => void job.cancel()) : null}
     <LogNotice iconOnly={inline} error={error || job.connectionError || job.cancelError} colors={colors} language={language} beforeOpen={beforeOpenLog} />
     {job.connectionError ? action(zh ? "重新连接操作" : "Reconnect operation", "RefreshCw", job.retry) : null}
     {job.snapshot?.authPrompt && job.busy ? <AuthDialog key={job.snapshot.authPrompt.id} prompt={job.snapshot.authPrompt} job={job} colors={colors} language={language} repositoryPath={repositoryPath} /> : null}
