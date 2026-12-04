@@ -39,8 +39,8 @@ export function SaveStashDialog({ colors, language, repositoryName, testID, busy
 }
 
 type Selection = { selector: string; oid: string; listToken: string };
-export function ManageStashesDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction, catalog, visible, readError, running, cancelJob }: Props & {
-  catalog: WorkflowCatalog | null; visible: boolean; readError: string | null; running: boolean; cancelJob?: () => void;
+export function ManageStashesDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction, catalog, visible, readError, retry, running, cancelJob }: Props & {
+  catalog: WorkflowCatalog | null; visible: boolean; readError: string | null; retry(): void; running: boolean; cancelJob?: () => void;
 }) {
   const zh = language === "zh-CN";
   const t = zh ? workflowChinese : workflowEnglish;
@@ -80,12 +80,15 @@ export function ManageStashesDialog({ colors, language, repositoryName, testID, 
             <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontSize: 13, color: checked ? colors.accent : colors.foreground }}>{stash.subject}</Text>
           </FeedbackButton>;
         })}
-        {!catalog?.stashes.length ? <Text style={{ color: colors.foregroundMuted, fontSize: 13, padding: 8 }}>{readError || (ready ? t.noStashes : t.loading)}</Text> : null}
+        {!catalog?.stashes.length && !readError ? <Text style={{ color: colors.foregroundMuted, fontSize: 13, padding: 8 }}>{ready ? t.noStashes : t.loading}</Text> : null}
       </ScrollView>
       <View testID="gittree-stash-detail" style={{ height: 92, paddingHorizontal: 12, paddingVertical: 7, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.surface0, gap: 3 }}>
-        {selected ? <>
+        {readError ? <>
+          <ScrollView style={{ flex: 1, minHeight: 0 }}><Text selectable accessibilityRole="alert" style={{ fontSize: 12, color: colors.statusDanger }}>{readError}</Text></ScrollView>
+          <View style={{ alignItems: "flex-start" }}><DialogButton colors={colors} label={t.retry} onPress={retry} disabled={busy} /></View>
+        </> : selected ? <>
           <Text selectable style={{ color: colors.foreground, fontSize: 12, fontFamily: "monospace", fontWeight: "600" }}>{selected.selector}</Text>
-          <ScrollView key={selected.selector + selected.oid} style={{ flex: 1, minHeight: 0 }}><Text selectable style={{ color: colors.foreground, fontSize: 13 }}>{selected.subject}</Text></ScrollView>
+          <ScrollView testID="gittree-stash-subject" key={selected.selector + selected.oid} style={{ flex: 1, minHeight: 0 }}><Text selectable style={{ color: colors.foreground, fontSize: 13 }}>{selected.subject}</Text></ScrollView>
           <Text selectable style={{ color: colors.foregroundMuted, fontFamily: "monospace", fontSize: 11, lineHeight: 15 }}>{selected.oid}</Text>
         </> : <Text style={{ color: colors.foregroundMuted, fontSize: 13 }}>{zh ? "选择一条 Stash 查看详情" : "Select a stash to view its details"}</Text>}
       </View>

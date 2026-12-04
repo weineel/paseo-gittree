@@ -323,7 +323,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     </Modal>
 
     {section === "stashSave" ? <SaveStashDialog {...stashProps} /> : null}
-    {section === "stashManage" ? <ManageStashesDialog {...stashProps} catalog={catalog} readError={catalogError} visible={!review} running={job.busy} cancelJob={job.busy && job.canCancel ? () => void job.cancel() : undefined} /> : null}
+    {section === "stashManage" ? <ManageStashesDialog {...stashProps} catalog={catalog} readError={catalogError} retry={() => { void catalogQuery.refresh().catch(() => {}); }} visible={!review} running={job.busy} cancelJob={job.busy && job.canCancel ? () => void job.cancel() : undefined} /> : null}
     {review ? <ConfirmDialog colors={colors} title={t.review} confirmLabel={t.confirm} cancelLabel={t.cancel} onConfirm={confirm} onCancel={() => setReview(null)} busy={busy} disabled={!ready || staleStash || readyCatalog.current !== catalog || !!review.blockers.length} testID={`gittree-workflow-review-${repository.id}`}>
           <Text selectable style={muted}>{repository.path}</Text>
           <Text style={{ ...text, fontWeight: "600" }}>{actionName(review.action)}</Text>

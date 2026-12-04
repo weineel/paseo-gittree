@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadFixture, repositoryId } from "./fixture.ts";
 import { createUiRepository, gitInFixture, openRealGitTree, openWorkflowMenu, selectUiRepository, waitForLayout } from "./host-helpers.ts";
@@ -95,6 +95,10 @@ test("stash selection, cancellation, duplicate OIDs and an empty list keep the d
     const [shift] = await Promise.all([sampleFrames(), list.getByRole("radio").nth(0).click()]);
     expect(shift).toBe(0);
     await expect(detail).toContainText(oids[1]!);
+    const subject = detail.getByTestId("gittree-stash-subject");
+    await subject.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    expect(await subject.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    await expect(detail.getByText("stash@{0}", { exact: true })).toBeInViewport();
     expect(await geometry()).toEqual(current);
     const entry = list.getByRole("radio").nth(13);
     await entry.click();
@@ -120,6 +124,20 @@ test("stash selection, cancellation, duplicate OIDs and an empty list keep the d
   await expect(list.getByRole("radio")).toHaveCount(19);
   expect((await git("reflog", "show", "--format=%H %gs", "refs/stash")).trimEnd().split("\n")).toEqual(beforeDrop.filter((_, index) => index !== 13));
   await expect(restore).toBeDisabled();
+  // Git can store a reflog message with bytes the UTF-8 catalog cannot read.
+  const logPath = join(repo.path, ".git", "logs", "refs", "stash");
+  const reflog = await readFile(logPath);
+  const unreadable = Buffer.from(reflog);
+  unreadable[unreadable.length - 2] = 0xff;
+  await writeFile(logPath, unreadable);
+  try {
+    await git("branch", "refresh-stash-catalog", "HEAD");
+    await expect(detail.getByRole("alert")).toBeVisible();
+    await expect(list.getByRole("radio")).toHaveCount(19);
+    expect(await geometry()).toEqual(current);
+  } finally { await writeFile(logPath, reflog); }
+  await detail.getByRole("button", { name: "Retry" }).click();
+  await expect(detail.getByRole("alert")).toHaveCount(0);
   await list.getByRole("radio").nth(1).click();
   await git("stash", "clear");
   await expect(list).toContainText("No stashes");
