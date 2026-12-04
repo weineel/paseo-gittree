@@ -11,6 +11,7 @@ import { workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
 import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
+import { changeRowIndent } from "./change-row.tsx";
 import { ScmCheckbox, ScmIconButton } from "./scm-controls.tsx";
 import { ActionMenu } from "./action-menu.tsx";
 import { refreshRepositoryRpc } from "../shared/rpc.ts";
@@ -246,7 +247,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   return <View testID={`gittree-workflow-${repository.id}`} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     {renderHeader ? renderHeader(toolbar) : toolbar}
     <View style={{ display: collapsed ? "none" : "flex" }}>
-    <View testID={`gittree-commit-controls-${repository.id}`} style={{ gap: 8, paddingLeft: 20, paddingRight: 8, paddingTop: 8, paddingBottom: 6 }}>
+    <View testID={`gittree-commit-controls-${repository.id}`} style={{ gap: 8, paddingLeft: changeRowIndent(2), paddingRight: 8, paddingTop: 8, paddingBottom: 6 }}>
     <TextInput testID={`gittree-commit-message-${repository.id}`} accessibilityLabel={t.message} accessibilityHint={hasIndex ? t.stagedOnly : t.smartCommit} placeholder={t.message} placeholderTextColor={colors.foregroundMuted} multiline editable={!busy} value={message} onFocus={onSelectGraph} onPressIn={onSelectGraph} onChangeText={setMessage} style={{ ...fieldStyle, height: 48, minHeight: 48, maxHeight: 48, textAlignVertical: "top" }} />
     <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.accent, borderRadius: 4 }}>
       <FeedbackButton colors={colors} primary accessibilityRole="button" accessibilityLabel={t.commit} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} style={{ flex: 1, minHeight: touch ? 44 : 30, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, opacity: busy || !available || !repository.status || !message.trim() ? 0.4 : 1 }}><Icon name="Check" size={16} color={colors.accentForeground} /><Text style={{ ...text, color: colors.accentForeground }}>{t.commit}</Text></FeedbackButton>

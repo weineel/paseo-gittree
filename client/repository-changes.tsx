@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import type { Repository } from "../shared/discovery.ts";
 import { applyChangesRpc, previewChangesRpc, type ChangePreview } from "../shared/changes.ts";
+import { changeRowIndent } from "./change-row.tsx";
 import { ChangeTree, type ChangeAction, type PendingFileAction } from "./change-tree.tsx";
 import { useSessionState } from "./session-context.tsx";
 import { groupChanges, type ChangeGroup } from "./tree-model.ts";
@@ -47,7 +48,7 @@ export function RepositoryChanges({ workspaceId, repository, colors, language, t
     } catch (reason) { setPending(null); const message = String(reason instanceof Error ? reason.message : reason); setError(message); setReadError(message); }
   };
   return <View testID={`gittree-file-actions-${repository.id}`} aria-busy={busy}>
-    {!repository.status ? null : !repository.status.changes.length ? <Text style={{ color: colors.foregroundMuted, fontSize: 12, padding: 10 }}>{zh ? "没有本地变更" : "No local changes"}</Text> : (["conflict", "index", "worktree"] as const).filter(group => groupChanges(repository.status?.changes ?? [])[group].length).map(group => <ChangeTree key={group} colors={colors} repository={repository} disabled={busy || !available} pending={pending} touch={touch} group={group} view={preferences.view} compactFolders={preferences.compactFolders} collapsed={collapsed} search={search} language={language} onToggleCollapse={onToggleCollapse} onOpenFile={change => group === "conflict" ? onOpenConflict([change.path]) : onOpenDiff({ workspaceId, repositoryId: repository.id, repositoryPath: repository.path, path: change.path, group })} onAction={(operation, paths, scope) => void action(group, operation, paths, scope)} />)}
+    {!repository.status ? null : !repository.status.changes.length ? <Text style={{ color: colors.foregroundMuted, fontSize: 12, padding: 10, paddingLeft: changeRowIndent(2) }}>{zh ? "没有本地变更" : "No local changes"}</Text> : (["conflict", "index", "worktree"] as const).filter(group => groupChanges(repository.status?.changes ?? [])[group].length).map(group => <ChangeTree key={group} colors={colors} repository={repository} disabled={busy || !available} pending={pending} touch={touch} group={group} view={preferences.view} compactFolders={preferences.compactFolders} collapsed={collapsed} search={search} language={language} onToggleCollapse={onToggleCollapse} onOpenFile={change => group === "conflict" ? onOpenConflict([change.path]) : onOpenDiff({ workspaceId, repositoryId: repository.id, repositoryPath: repository.path, path: change.path, group })} onAction={(operation, paths, scope) => void action(group, operation, paths, scope)} />)}
     <LogNotice error={error} colors={colors} language={language} />
     <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} />
     {review ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃未暂存更改" : "Confirm discard unstaged changes"} confirmLabel={zh ? "确认丢弃这些文件" : "Confirm discard these files"} cancelLabel={zh ? "取消" : "Cancel"} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} busy={busy} disabled={!available || !review.targets.length} testID="gittree-discard-review">

@@ -1,4 +1,4 @@
-import { ChangeRow } from "./change-row.tsx";
+import { ChangeRow, changeRowIndent } from "./change-row.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useMemo, type ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -68,7 +68,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   });
 
   const renderNode = (node: ChangeTreeNode, depth: number): ReactNode => {
-    const indentation = 32 + depth * 12;
+    const indentation = changeRowIndent(3 + depth);
     if (node.kind === "directory") {
       const expanded = !collapsedIds.has(node.id);
       return <View key={node.id} testID={`gittree-directory-${node.id}`}>
@@ -95,11 +95,11 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   const countBadge = (value: string | number) => <View style={{ width: statusWidth, alignItems: "center" }}><ScmCount count={value} colors={colors} /></View>;
   const groupActions = count ? actions.map(action => <ScmIconButton key={action} colors={colors} touch={touch} disabled={disabled} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"} label={`${actionLabel(action)}: ${repository.path} · ${groupLabel} (${count} ${t.files})`} danger={action === "discard"} onPress={() => onAction(action, nodes.flatMap(pathsForNode), { directory: "." })} />) : null;
   return <View testID={`gittree-change-tree-${group}`}>
-    <ChangeRow row={[repository.id, group, "group"]} colors={colors} indent={20} expanded={expandedGroup} label={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`}
+    <ChangeRow row={[repository.id, group, "group"]} colors={colors} indent={changeRowIndent(2)} expanded={expandedGroup} label={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`}
       onPress={() => onToggleCollapse(groupId)} actions={groupActions} trailing={countBadge(search ? `${count}/${total}` : count)}>
       <Icon name={expandedGroup ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
       <Text style={{ ...text, fontSize: 12, fontWeight: "600" }}>{groupLabel}</Text>
     </ChangeRow>
-    {expandedGroup ? nodes.length ? nodes.map((node) => renderNode(node, 0)) : <Text style={{ ...muted, fontSize: 12, padding: 8, paddingLeft: 32 }}>{search ? t.noMatches : t.empty}</Text> : null}
+    {expandedGroup ? nodes.length ? nodes.map((node) => renderNode(node, 0)) : <Text style={{ ...muted, fontSize: 12, padding: 8, paddingLeft: changeRowIndent(3) }}>{search ? t.noMatches : t.empty}</Text> : null}
   </View>;
 }

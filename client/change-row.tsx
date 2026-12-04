@@ -7,6 +7,11 @@ import type { ChangeRowKey } from "./tree-model.ts";
 
 export const ChangeRowSelection = createContext<{ selectedId: string | null; select(row: ChangeRowKey): void } | null>(null);
 
+/** CHANGES is depth zero, followed by repository, change group, then tree nodes. */
+export function changeRowIndent(depth: number) {
+  return 8 + 12 * depth;
+}
+
 type TitleEvents = Parameters<ComponentProps<typeof TitleInfo>["children"]>[0];
 
 interface ChangeRowProps {

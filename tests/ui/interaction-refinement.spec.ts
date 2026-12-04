@@ -267,11 +267,17 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   const group = card.getByTestId("gittree-change-tree-worktree");
   const repositoryToggle = card.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
-  const bounds = await Promise.all([
-    card.getByTestId(`gittree-repository-header-${id}`), group, group.getByTestId(folderId(alpha, "worktree", "src/deep")),
-  ].map(row => row.getByTestId("gittree-row-content").first().locator("svg").first().boundingBox()));
-  expect(bounds[1]!.x).toBeGreaterThan(bounds[0]!.x + 8);
-  expect(bounds[2]!.x).toBeGreaterThan(bounds[1]!.x + 8);
+  const section = panel.getByRole("button", { name: "Repository changes", exact: true });
+  const header = card.getByTestId(`gittree-repository-header-${id}`);
+  const folder = group.getByTestId(folderId(alpha, "worktree", "src/deep"));
+  const [sectionX, repositoryX, groupX, folderX] = await Promise.all([
+    section, ...[header, group, folder].map(row => row.getByTestId("gittree-row-content").first()),
+  ].map(row => row.locator("svg").first().evaluate(icon => icon.getBoundingClientRect().x)));
+  expect(repositoryX - sectionX).toBe(12);
+  expect(groupX - repositoryX).toBe(12);
+  expect(folderX - groupX).toBe(12);
+  expect((await workflow.getByRole("textbox", { name: "Commit message" }).boundingBox())!.x).toBe(groupX);
+  expect((await header.boundingBox())!.x).toBe((await group.boundingBox())!.x);
   const stageXs = await Promise.all([
     group.getByRole("button", { name: `Stage: ${alpha.path} · Changes (4 shown files)`, exact: true }),
     group.getByRole("button", { name: `Stage: ${alpha.path} · Changes · src/deep (2 shown files)`, exact: true }),
