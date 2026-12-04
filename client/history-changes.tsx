@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { historyDetailRpc, type HistoryDetail, type HistoryFileEntry, type HistoryRow } from "../shared/history.ts";
 import { changeStatus } from "./change-status.ts";
 import { FeedbackButton, textButtonStyle } from "./button.tsx";
@@ -66,13 +66,17 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
       const base = { ...commit, expansion, read: data };
       result.push({ ...base, key: oid });
       if (!expansion) continue;
-      const append = (child: Child, id: string) => result.push({ ...base, child, key: key(oid, expansion.parent) + "/" + id });
+      const comparison = key(oid, data?.detail?.selectedParent ?? expansion.parent);
+      const append = (child: Child, id: string) => result.push({ ...base, child, key: comparison + "/" + id });
       if (expansion.info && data?.detail) append({ kind: "info" }, "info");
       const detail = data?.detail;
       if (detail && detail.objectParents.length > 1) append({ kind: "parents" }, "parents");
       if (detail) {
         const visit = (node: PathNode<HistoryFileEntry>, depth: number) => {
-          append({ kind: "path", node, depth }, node.kind === "file" ? "f/" + node.entry.token : "d/" + node.path);
+          // Display paths with decoding errors can collide. Keep those rows bound to their file token.
+          const id = node.kind === "directory" ? "d/" + node.path
+            : node.entry.pathEncodingWarning ? "raw/" + node.entry.token : "f/" + node.path;
+          append({ kind: "path", node, depth }, id);
           if (node.kind === "directory" && !expansion.collapsed?.includes(node.path)) node.children.forEach(child => visit(child, depth + 1));
         };
         buildPathTree(detail.files, view === "list", compact).forEach(node => visit(node, 0));
@@ -83,8 +87,8 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
     return result;
   }, [commits, expanded, cache, view, compact, revision]);
   const change = (oid: string, transform: (state: Expansion) => Expansion) => setExpanded(all => ({ ...all, [oid]: transform(all[oid] ?? {}) }));
-  return { items, selected, expanded,
-    restoreExpansion(previous: typeof expanded, oid?: string) { setExpanded(previous); setSelected(oid); },
+  return { items, selected, expanded, selectFile: setSelected,
+    restoreExpansion(previous: typeof expanded, selection?: string) { setExpanded(previous); setSelected(selection); },
     toggle(oid: string) { setSelected(oid); setExpanded(all => { const next = { ...all }; if (next[oid]) delete next[oid]; else next[oid] = {}; return next; }); },
     toggleInfo(oid: string) { change(oid, state => ({ ...state, info: !state.info })); },
     parent(oid: string, parent: string) { change(oid, state => ({ ...state, parent, collapsed: [] })); },
@@ -109,9 +113,15 @@ export function CommitChild({ item, changes, scope, colors, zh, touch, openFile 
     const entry = node.kind === "file" ? node.entry : null;
     const label = entry ? (zh ? "查看历史文件" : "Inspect history file") : collapsed ? (zh ? "展开目录" : "Expand folder") : (zh ? "折叠目录" : "Collapse folder");
     const status = entry && changeStatus(entry.status, colors, zh ? "zh-CN" : "en");
+    const selected = entry ? changes.selected === item.key : undefined;
     const indent = depth * 12 + 5;
     body = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={label + ": " + node.path + (status ? " · " + status.name : "")} aria-expanded={directory ? !collapsed : undefined}
-      onPress={() => entry ? openFile({ ...scope, group: "history", path: entry.path, snapshotId: detail.snapshotId, oid: row.oid, parent: detail.selectedParent, fileToken: entry.token }) : changes.directory(row.oid, node.path)}
+      aria-pressed={selected} accessibilityState={Platform.OS !== "web" && entry ? { selected } : undefined}
+      onPress={() => {
+        if (!entry) return changes.directory(row.oid, node.path);
+        changes.selectFile(item.key);
+        openFile({ ...scope, group: "history", path: entry.path, snapshotId: detail.snapshotId, oid: row.oid, parent: detail.selectedParent, fileToken: entry.token });
+      }}
       style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 44 : 24, paddingLeft: indent, gap: 5, paddingRight: 6 }}>
       {Array.from({ length: depth + 1 }, (_, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: i * 12, width: 1, backgroundColor: colors.border }} />)}
       {directory ? <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} /> : <View style={{ width: 12 }} />}
@@ -128,8 +138,7 @@ export function CommitChild({ item, changes, scope, colors, zh, touch, openFile 
     const person = (value: typeof detail.author) => value ? visibleGitText(value.name + " <" + value.email + ">") : "—";
     const timestamp = detail.author && new Date(detail.author.timestamp * 1000);
     body = <View style={{ padding: 6, gap: 4 }}>
-      <Text selectable style={text}>{visibleGitText(detail.subject)}</Text>
-      {detail.body && <Text selectable style={text}>{visibleGitText(detail.body)}</Text>}
+      <Text selectable style={text}>{visibleGitText((detail.body ?? detail.subject).replace(/\r?\n$/, ""))}</Text>
       <Text selectable style={muted}>{zh ? "作者" : "Author"}: {person(detail.author)}{timestamp && Number.isFinite(+timestamp) ? " · " + timestamp.toISOString() + " (" + detail.author!.timezone + ")" : ""}</Text>
       <Text selectable style={muted}>{zh ? "提交者" : "Committer"}: {person(detail.committer)}</Text>
       <Text selectable style={{ ...muted, fontFamily: "monospace" }}>{row.oid}</Text>

@@ -39,7 +39,16 @@ test("Graph aligns tracks and inline file trees, restores expansions after filte
   const row = (oid: string) => graph.getByTestId("gittree-history-commit-" + oid);
   const child = (oid: string) => graph.getByTestId("gittree-history-child-" + oid);
   const file = (oid: string) => child(oid).getByRole("button", { name: "Inspect history file: " + relative + " · Modified", exact: true });
+  const info = graph.getByRole("button", { name: "Commit information", exact: true });
+  await row(root).click();
+  await info.click();
+  await expect(child(root).getByText("Create alert service", { exact: true })).toHaveCount(1);
+  await row(root).click();
   await row(first).click();
+  await info.click();
+  await expect(child(first).getByText("Start alert session Track [PBI-9935]", { exact: true })).toBeVisible();
+  await expect(child(first).getByText("Start alert session", { exact: true })).toHaveCount(0);
+  await info.click();
   await row(second).click();
   await expect(file(first)).toBeVisible();
   await expect(file(second)).toBeVisible();
@@ -100,8 +109,31 @@ test("Graph aligns tracks and inline file trees, restores expansions after filte
   await expect(diff).toContainText("state = 'running'");
   await expect(diff).not.toContainText("state = 'resolved'");
   await diff.getByRole("button", { name: "Close diff" }).click();
+  await page.mouse.move(0, 0);
+  await expect(file(first)).toHaveAttribute("aria-pressed", "true");
+  await expect(file(second)).toHaveAttribute("aria-pressed", "false");
+  const selectedFill = await file(first).evaluate(button => Array.from(button.children).some(child => {
+    const style = getComputedStyle(child);
+    return style.position === "absolute" && style.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+      child.getBoundingClientRect().width >= button.clientWidth - 2 && Number(style.opacity) > 0;
+  }));
+  expect(selectedFill).toBe(true);
+  await expect(page.getByTestId("gittree-tooltip")).toBeHidden();
+  await page.screenshot({ path: join(fixture.output, "graph-selected-file.png"), animations: "disabled",
+    clip: { ...bounds, height: Math.min(bounds.height, last.y + last.height + 6 - bounds.y) } });
+  await panel.getByRole("button", { name: "List", exact: true }).click();
+  await expect(file(first)).toHaveAttribute("aria-pressed", "true");
   await file(second).click();
   await expect(diff).toContainText("state = 'resolved'");
   await expect(diff.getByTestId("gittree-diff-change-count")).toHaveText("1 / 1");
   await expect(diff.getByRole("button", { name: /Stage|Discard/ })).toHaveCount(0);
+  await diff.getByRole("button", { name: "Close diff" }).click();
+  await expect(file(first)).toHaveAttribute("aria-pressed", "false");
+  await expect(file(second)).toHaveAttribute("aria-pressed", "true");
+  const refresh = graph.getByRole("button", { name: "Refresh history", exact: true });
+  await refresh.click();
+  await expect(refresh).toBeEnabled();
+  await expect(file(second)).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: "Tree", exact: true }).click();
+  await expect(file(second)).toHaveAttribute("aria-pressed", "true");
 });

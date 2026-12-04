@@ -76,7 +76,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
           <Icon name={expanded ? "FolderOpen" : "Folder"} size={16} color={colors.foregroundMuted} />
           <Text numberOfLines={1} style={{ ...text, fontSize: 13, flexShrink: 1 }}>{node.name}</Text>
         </ChangeRow>
-        {expanded ? node.children.map((child) => renderNode(child, depth + 1)) : null}
+        {expanded ? renderChildren(node.children, depth + 1) : null}
       </View>;
     }
     const { name: statusName, color: statusColor } = changeStatus(node.change.kind === "conflict" ? "U" : node.status, colors, language);
@@ -89,6 +89,18 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     </ChangeRow>;
   };
 
+  const renderChildren = (children: ChangeTreeNode[], depth: number): ReactNode => {
+    const rows = children.map(node => renderNode(node, depth));
+    if (view === "list") return rows;
+    // Center one continuous guide beneath the parent row's 13px chevron.
+    const left = changeRowIndent(2 + depth) + 6;
+    return <View>
+      <View testID="gittree-indent-guide" pointerEvents="none" aria-hidden
+        style={{ position: "absolute", top: 0, bottom: 0, left, width: 1, backgroundColor: colors.border }} />
+      {rows}
+    </View>;
+  };
+
   const countBadge = (value: string | number) => <View style={{ width: statusWidth, alignItems: "center" }}><ScmCount count={value} colors={colors} /></View>;
   const groupActions = count ? actions.map(action => <ScmIconButton key={action} colors={colors} touch={touch} disabled={disabled} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"} label={`${actionLabel(action)}: ${repository.path} · ${groupLabel} (${count} ${t.files})`} danger={action === "discard"} onPress={() => onAction(action, nodes.flatMap(pathsForNode), { directory: "." })} />) : null;
   return <View testID={`gittree-change-tree-${group}`}>
@@ -97,6 +109,6 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
       <Icon name={expandedGroup ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
       <Text style={{ ...text, fontSize: 12, fontWeight: "600" }}>{groupLabel}</Text>
     </ChangeRow>
-    {expandedGroup ? nodes.length ? nodes.map((node) => renderNode(node, 0)) : <Text style={{ ...muted, fontSize: 12, padding: 8, paddingLeft: changeRowIndent(3) }}>{search ? t.noMatches : t.empty}</Text> : null}
+    {expandedGroup ? nodes.length ? renderChildren(nodes, 0) : <Text style={{ ...muted, fontSize: 12, padding: 8, paddingLeft: changeRowIndent(3) }}>{search ? t.noMatches : t.empty}</Text> : null}
   </View>;
 }

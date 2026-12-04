@@ -49,6 +49,36 @@ test("repository path stays visible under a stationary pointer and can be select
   await expect(tip).toHaveCount(0);
 });
 
+test("Changes draws continuous indent guides for expanded tree levels", async ({ page }) => {
+  const fixture = loadFixture();
+  const { alpha } = fixture.repositories;
+  const panel = await openRealGitTree(page, fixture);
+  const group = panel.getByTestId(`gittree-repository-${repositoryId(alpha)}`).getByTestId("gittree-change-tree-worktree");
+  const folder = group.getByTestId(folderId(alpha, "worktree", "src/deep"));
+  const folderButton = folder.getByRole("button", { name: /folder: .+ · Changes · src\/deep$/ });
+  const guides = group.getByTestId("gittree-indent-guide");
+  const file = group.getByTestId(fileId(alpha, "worktree", alpha.partial));
+  await expect(file).toBeVisible();
+  await expect(guides).toHaveCount(2);
+  const [groupLine, folderLine] = await Promise.all([guides.first().boundingBox(), guides.last().boundingBox()]);
+  const arrow = (await folder.getByTestId("gittree-row-content").first().locator("svg").first().boundingBox())!;
+  const row = (await folderButton.boundingBox())!;
+  const leaf = (await file.boundingBox())!;
+  expect(folderLine!.x - groupLine!.x).toBe(12);
+  expect(Math.abs(folderLine!.x + folderLine!.width / 2 - arrow.x - arrow.width / 2)).toBeLessThan(1);
+  expect(folderLine!.y).toBe(row.y + row.height);
+  expect(folderLine!.y + folderLine!.height).toBeGreaterThanOrEqual(leaf.y + leaf.height);
+  await group.screenshot({ path: join(fixture.output, "changes-indent-guides.png"), animations: "disabled" });
+  await folderButton.click();
+  await expect(guides).toHaveCount(1);
+  await panel.getByRole("button", { name: "List", exact: true }).click();
+  await expect(guides).toHaveCount(0);
+  await panel.getByRole("button", { name: "Tree", exact: true }).click();
+  await expect(guides).toHaveCount(1);
+  await folderButton.click();
+  await expect(guides).toHaveCount(2);
+});
+
 test("compact tree rows highlight the full width and reveal independent actions", async ({ page }) => {
   const fixture = loadFixture();
   const { alpha } = fixture.repositories;
