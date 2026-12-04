@@ -5,20 +5,25 @@ import { Modal, ScrollView, Text, TextInput, View } from "react-native";
 import type { AuthPrompt } from "../shared/auth.ts";
 import type { useTrackedJob } from "./use-job.ts";
 import { LogNotice } from "./diagnostics.tsx";
+import { ScmIconButton } from "./scm-controls.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type TrackedJob = ReturnType<typeof useTrackedJob>;
-type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; touch?: boolean; beforeOpenLog?(): void };
+type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; inline?: boolean; error?: string | null; touch?: boolean; beforeOpenLog?(): void };
 
-export function JobInteraction({ job, colors, language, repositoryPath, touch: touchOverride, beforeOpenLog }: Props) {
+export function JobInteraction({ job, colors, language, repositoryPath, touch: touchOverride, beforeOpenLog, inline, error }: Props) {
   const zh = language === "zh-CN";
   const text = { color: colors.foreground };
   const layoutTouch = useTouchControls();
-  const button = textButtonStyle(colors, touchOverride ?? layoutTouch);
-  return <View style={{ gap: 8 }}>
-    {job.busy && job.canCancel ? <FeedbackButton colors={colors} accessibilityRole="button" style={button} onPress={() => void job.cancel()}><Text style={text}>{zh ? "取消 Git 操作" : "Cancel Git operation"}</Text></FeedbackButton> : null}
-    <LogNotice error={job.connectionError || job.cancelError} colors={colors} language={language} beforeOpen={beforeOpenLog} />
-    {job.connectionError ? <FeedbackButton colors={colors} accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></FeedbackButton> : null}
+  const touch = touchOverride ?? layoutTouch;
+  const button = textButtonStyle(colors, touch);
+  const action = (label: string, icon: string, press: () => void) => inline
+    ? <ScmIconButton colors={colors} touch={touch} label={label} icon={icon} onPress={press} />
+    : <FeedbackButton colors={colors} accessibilityRole="button" style={button} onPress={press}><Text style={text}>{label}</Text></FeedbackButton>;
+  return <View style={inline ? { flexDirection: "row", alignItems: "center" } : { gap: 8 }}>
+    {job.busy && job.canCancel ? action(zh ? "取消 Git 操作" : "Cancel Git operation", "Square", () => void job.cancel()) : null}
+    <LogNotice iconOnly={inline} error={error || job.connectionError || job.cancelError} colors={colors} language={language} beforeOpen={beforeOpenLog} />
+    {job.connectionError ? action(zh ? "重新连接操作" : "Reconnect operation", "RefreshCw", job.retry) : null}
     {job.snapshot?.authPrompt && job.busy ? <AuthDialog key={job.snapshot.authPrompt.id} prompt={job.snapshot.authPrompt} job={job} colors={colors} language={language} repositoryPath={repositoryPath} /> : null}
   </View>;
 }

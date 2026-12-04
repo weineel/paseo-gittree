@@ -46,11 +46,14 @@ test("a real slow hunk-stage job keeps its owner and Cancel across the wide/narr
     const diff = page.getByTestId("gittree-diff");
     await expect(diff.getByRole("button", { name: "Stage hunk", exact: true })).toBeEnabled();
     await writeFile(hold, "hold");
+    const lines = diff.getByTestId("gittree-diff-lines");
+    const beforeJob = await lines.boundingBox();
     await diff.getByRole("button", { name: "Stage hunk", exact: true }).click();
     await expect.poll(() => access(marker).then(() => true, () => false)).toBe(true);
     filterStarted = true;
     await expect(diff.getByRole("button", { name: "Cancel Git operation", exact: true })).toBeVisible();
     await expect.poll(() => snapshots.some(value => value.status === "running")).toBe(true);
+    expect(await lines.boundingBox()).toEqual(beforeJob);
     beforeResizeJobId = snapshots.find(value => value.status === "running")!.id;
     await page.setViewportSize({ width: 600, height: 900 });
     await expect(diff).toBeVisible();

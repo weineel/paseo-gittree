@@ -100,11 +100,13 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
       <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭历史" : "Close history"} onPress={onClose} />
     </View>
     <Text selectable numberOfLines={1} style={{ ...muted, paddingHorizontal: 10, paddingVertical: 5 }}>{repository.path}</Text>
-    <Text style={{ ...muted, paddingHorizontal: 10, paddingBottom: 5 }}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>
-    {changed ? <Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning, padding: 8 }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text> : null}
-    {error ? <View style={{ padding: 8, gap: 5 }}><LogNotice error={error} colors={colors} language={language} /><FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={busy || !available} onPress={() => void refresh()}><Text style={text}>{zh ? "重新加载历史" : "Reload history"}</Text></FeedbackButton></View> : null}
+    <View style={{ height: touch ? 44 : 32, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 4 }}>
+      {error ? <><LogNotice error={error} colors={colors} language={language} /><FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={busy || !available} onPress={() => void refresh()}><Text style={text}>{zh ? "重新加载历史" : "Reload history"}</Text></FeedbackButton></> :
+        changed ? <ScrollView style={{ maxHeight: "100%" }}><Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text></ScrollView> :
+        <Text style={muted}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>}
+    </View>
     <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: graphWidth + 330, minHeight: "100%" }}>
-      <FlatList ref={list} style={{ flex: 1, minWidth: 0 }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+      <FlatList testID="gittree-history-rows" ref={list} style={{ flex: 1, minWidth: 0 }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
         onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} onLayout={() => { list.current?.scrollToOffset({ offset: scrollOffset.current, animated: false }); }}
         renderItem={({ item }) => <FeedbackButton colors={colors} testID={`gittree-history-commit-${item.oid}`} accessibilityRole="button" accessibilityLabel={`${zh ? "查看提交" : "Inspect commit"}: ${visibleGitText(item.subject)} · ${item.oid}`} onPress={() => setDetailOid(item.oid)} aria-pressed={item.oid === detailOid} style={{ height, flexDirection: "row", alignItems: "center", paddingRight: 10 }}>
           <GraphCell row={item} colors={colors} width={graphWidth} height={height} />

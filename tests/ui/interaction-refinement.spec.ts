@@ -30,7 +30,8 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   expect(Math.max(...stageXs) - Math.min(...stageXs)).toBeLessThanOrEqual(1);
   await title.hover();
   await expect(page.getByTestId("gittree-tooltip")).toContainText(alpha.path);
-  expect(await page.getByTestId("gittree-tooltip").evaluate(element => { const rect = element.getBoundingClientRect(); const front = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2); return front !== null && element.contains(front); })).toBe(true);
+  await expect(page.getByTestId("gittree-tooltip")).toHaveCSS("opacity", "1");
+  await expect.poll(() => page.getByTestId("gittree-tooltip").evaluate(element => { const rect = element.getBoundingClientRect(); const front = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2); return front !== null && element.contains(front); })).toBe(true);
   await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, "scm-refined-tooltip.png") });
   await page.mouse.move(1, 1);
   await expect(page.getByTestId("gittree-tooltip")).toHaveCount(0);
@@ -70,6 +71,12 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   const commitButton = controls.getByRole("button", { name: "Commit", exact: true });
   const arrowButton = controls.getByRole("button", { name: "Commit options", exact: true });
   expect(dropdown!.width).toBe(28);
+  await arrowButton.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(commitButton).toBeFocused();
+  const focusRing = commitButton.getByTestId("gittree-focus-ring");
+  await expect(focusRing).toHaveCSS("border-top-width", "2px");
+  expect(await focusRing.evaluate(node => getComputedStyle(node).borderTopColor)).not.toBe(await commitButton.evaluate(node => getComputedStyle(node.parentElement!).backgroundColor));
   await commitButton.hover();
   await expect(commitButton.getByTestId("gittree-button-feedback")).toBeVisible();
   await arrowButton.hover();
@@ -186,4 +193,17 @@ test("Commit & Push keeps a successful commit after rejection and retries only t
   expect((await git("rev-parse", "HEAD")).trim()).toBe(committed);
   expect((await gitInFixture(fixture, remote, "rev-parse", "main")).trim()).toBe(committed);
   expect((await git("rev-list", "--count", "HEAD")).trim()).toBe("2");
+});
+
+test.describe("wide touch browser", () => {
+  test.use({ hasTouch: true });
+  test("adjacent toolbar buttons have independent 44px hit targets", async ({ page }) => {
+    const panel = await openRealGitTree(page, loadFixture());
+    expect(await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches)).toBe(true);
+    const tree = await panel.getByRole("button", { name: "Tree", exact: true }).boundingBox();
+    const list = await panel.getByRole("button", { name: "List", exact: true }).boundingBox();
+    expect(tree!.width).toBe(44);
+    expect(tree!.height).toBe(44);
+    expect(list!.x).toBeGreaterThanOrEqual(tree!.x + tree!.width);
+  });
 });

@@ -70,6 +70,9 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const mounted = useRef(true);
   const readyCatalog = useRef<WorkflowCatalog | null>(null);
   const busy = preparing || job.busy;
+  useEffect(() => {
+    if (job.connectionError && activeAction === "stash.drop") setSection(current => current === "stashManage" ? null : current);
+  }, [job.connectionError, activeAction]);
   const menuActive = dropdownOpen || section !== null || review !== null;
   useEffect(() => {
     if (!visible || !collapsed || !menuActive || !onDetail) return;
@@ -128,9 +131,13 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
         const action = plan.action;
         setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: plan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
       }
+      if (plan.action.kind === "stash.drop" && value.state !== "succeeded") setSection(null);
       if (value.error || completed.error) setError(value.error ?? completed.error ?? null);
     } catch (reason) {
-      if (mounted.current) setError(String(reason instanceof Error ? reason.message : reason));
+      if (mounted.current) {
+        if (plan.action.kind === "stash.drop") setSection(null);
+        setError(String(reason instanceof Error ? reason.message : reason));
+      }
     } finally {
       // A completed operation invalidates the refs used by its old controls.
       // Block old event closures before unlocking, including any earlier read.
@@ -316,7 +323,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     </Modal>
 
     {section === "stashSave" ? <SaveStashDialog {...stashProps} /> : null}
-    {section === "stashManage" ? <ManageStashesDialog {...stashProps} catalog={catalog} readError={catalogError} visible={!review} /> : null}
+    {section === "stashManage" ? <ManageStashesDialog {...stashProps} catalog={catalog} readError={catalogError} visible={!review} running={job.busy} cancelJob={job.busy && job.canCancel ? () => void job.cancel() : undefined} /> : null}
     {review ? <ConfirmDialog colors={colors} title={t.review} confirmLabel={t.confirm} cancelLabel={t.cancel} onConfirm={confirm} onCancel={() => setReview(null)} busy={busy} disabled={!ready || staleStash || readyCatalog.current !== catalog || !!review.blockers.length} testID={`gittree-workflow-review-${repository.id}`}>
           <Text selectable style={muted}>{repository.path}</Text>
           <Text style={{ ...text, fontWeight: "600" }}>{actionName(review.action)}</Text>

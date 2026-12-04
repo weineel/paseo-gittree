@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { diffRpc, selectionRpc, type FileDiff } from "../shared/changes.ts";
 import { useTrackedJob } from "./use-job.ts";
-import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
+import { JobInteraction } from "./job-interaction.tsx";
+import { useDiagnostic } from "./diagnostics.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { DiffCode } from "./diff-code.tsx";
 import { ScmIconButton } from "./scm-controls.tsx";
@@ -63,11 +64,10 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
         <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "刷新 diff" : "Refresh diff"} disabled={blocked} onPress={() => setRevision(value => value + 1)} />
         <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭 diff" : "Close diff"} disabled={job.busy || externalBusy} onPress={onClose} />
       </View>
-      <Text style={{ color: colors.foregroundMuted }}>{request.group === "index" ? "HEAD → Index" : "Index → Working tree"}</Text>
-      <LogNotice error={error} colors={colors} language={language} />
-      {job.busy && job.canCancel ? <View style={{ alignItems: "flex-start" }}><ScmIconButton colors={colors} touch={touch} icon="Square" label={zh ? "取消 Git 操作" : "Cancel Git operation"} onPress={() => void job.cancel()} /></View> : null}
-      <LogNotice error={job.cancelError || job.connectionError} colors={colors} language={language} />
-      {job.connectionError ? <View style={{ alignItems: "flex-start" }}><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "重新连接操作" : "Reconnect operation"} onPress={job.retry} /></View> : null}
+      <View style={{ height: touch ? 44 : 26, flexDirection: "row", alignItems: "center" }}>
+        <Text numberOfLines={1} style={{ flex: 1, color: colors.foregroundMuted }}>{request.group === "index" ? "HEAD → Index" : "Index → Working tree"}</Text>
+        <JobInteraction inline job={job} error={error} colors={colors} language={language} touch={touch} />
+      </View>
       {diff ? <>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <ScmIconButton colors={colors} touch={touch} icon={action === "stage" ? "Plus" : "Minus"} label={`${actionLabel} ${zh ? "文件" : "file"}`} disabled={blocked} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })} />

@@ -1,4 +1,4 @@
-import { closeWorkflowMenu, expectLog, expectWorkflowCompleted, openWorkflowMenu } from "./host-helpers.ts";
+import { closeWorkflowMenu, showLogs, expectWorkflowCompleted, openWorkflowMenu } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
@@ -150,9 +150,16 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       await open("Remote operations");
       await menu.getByRole("button", { name: "Sync", exact: true }).click();
       await expect.poll(() => git(alpha.path, "rev-parse", "HEAD")).toBe(synced); await success();
-      await expectLog(page, /pull[\s\S]*push/);
+      const syncRecord = (await showLogs(page)).getByTestId("gittree-log-record").filter({ hasText: alpha.path }).filter({ hasText: "Git workflow" }).first();
+      await expect(syncRecord).toContainText(/succeeded · pull[\s\S]*succeeded · push/);
       expect(await git(fixture.remote, "rev-parse", "refs/heads/main")).toBe(synced);
       expect(await read(`${alpha.path}/sync-only.txt`)).toBe("REMOTE_SYNC_PEER\n");
+      const ahead = await commitRemoteFile(alpha.path, "sync-push.txt", "SYNC_PUSH\n", "Sync must push this commit");
+      expect(await git(fixture.remote, "rev-parse", "refs/heads/main")).not.toBe(ahead);
+      await open("Remote operations");
+      await menu.getByRole("button", { name: "Sync", exact: true }).click();
+      await expect.poll(() => git(fixture.remote, "rev-parse", "refs/heads/main")).toBe(ahead);
+      await success();
     });
     await step("observes external remote file/ref changes and reconnects after an actual browser transport interruption", async () => {
       await write(`${alpha.path}/external-observed.txt`, "EXTERNAL_REMOTE_WATCHED\n");

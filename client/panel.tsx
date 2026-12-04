@@ -1,4 +1,4 @@
-import { FeedbackButton } from "./button.tsx";
+import { FeedbackButton, useControlDensity } from "./button.tsx";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useSettings, useWorkspace } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,23 +26,24 @@ export function GitTreePanel(props: PluginWorkspacePanelProps & { onOpenDiff(req
   const workspace = useWorkspace(props.workspaceId, w => ({ directory: w.directory, name: w.name }));
   const settings = useSettings(preferences);
   const colors = props.theme.colors;
+  const touch = useControlDensity(props.layout);
   useDiagnostic(settings.status === "error" || settings.status === "invalid" ? String(settings.error) : null, "Workspace settings");
   if (!workspace?.directory) return <View style={{ flex: 1 }} />;
   if (settings.status !== "ready") return <View style={{ flex: 1, backgroundColor: colors.surface0 }}>{settings.status !== "loading" ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => void settings.reload()}><Text style={{ color: colors.foreground }}>{english.retry}</Text></FeedbackButton> : null}</View>;
   const current = settings.values.workspaces[props.workspaceId] ?? workspacePreferencesSchema.parse({});
-  return <TooltipHost colors={colors} touch={props.layout.platform !== "web" || props.layout.compact}><WorkspacePanel key={`${props.host.id}:${props.workspaceId}`} {...props} directory={workspace.directory} workspaceName={workspace.name} preferences={current} preferencesRevision={settings.revision} language={settings.values.language} saving={settings.saving} saveError={settings.saveError ? String(settings.saveError) : null}
+  return <TooltipHost colors={colors} touch={touch}><WorkspacePanel key={`${props.host.id}:${props.workspaceId}`} {...props} touch={touch} directory={workspace.directory} workspaceName={workspace.name} preferences={current} preferencesRevision={settings.revision} language={settings.values.language} saving={settings.saving} saveError={settings.saveError ? String(settings.saveError) : null}
     savePreferences={(value, language = settings.values.language) => settings.save({ ...settings.values, language, workspaces: { ...settings.values.workspaces, [props.workspaceId]: value } }, settings.revision)} /></TooltipHost>;
 }
 
 interface WorkspacePanelProps extends PluginWorkspacePanelProps {
   onOpenDiff(request: DiffRequest): boolean;
   directory: string; workspaceName: string; preferences: WorkspacePreferences; language: "en" | "zh-CN";
-  preferencesRevision: string;
+  touch: boolean; preferencesRevision: string;
   saving: boolean; saveError: string | null;
   savePreferences(value: WorkspacePreferences, language?: "en" | "zh-CN"): Promise<boolean>;
 }
 
-function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, language, onOpenDiff }: WorkspacePanelProps) {
+function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, touch, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, language, onOpenDiff }: WorkspacePanelProps) {
   const t = language === "zh-CN" ? chinese : english;
   const { session } = useWorkspaceSession();
   const log = useLogSnapshot();
@@ -51,7 +52,6 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const colors = theme.colors;
   const dismissTooltip = useTooltipDismiss();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
-  const touch = layout.platform !== "web" || layout.compact;
   const wide = !layout.compact && paneWidth !== null && paneWidth >= 920;
   const [repositoryPicker, setRepositoryPicker] = useState(false);
   const [showFilter, setShowFilter] = useState(false);

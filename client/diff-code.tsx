@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View } from "react-native";
 import type { FileDiff } from "../shared/changes.ts";
 import { changedRows, diffDocuments, fullDiffRows, type DiffRow } from "./diff-model.ts";
@@ -15,6 +15,7 @@ export function DiffCode({ diff, full, colors, language, touch, blocked, onApply
   onApply(hunkId: string): void; onDiscard(hunkId: string): void;
 }) {
   const zh = language === "zh-CN";
+  const horizontal = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const complete = useMemo(() => fullDiffRows(diff), [diff]);
   const rows = useMemo(() => full ? complete : changedRows(complete), [complete, full]);
@@ -56,12 +57,12 @@ export function DiffCode({ diff, full, colors, language, touch, blocked, onApply
   };
   return <View style={{ flex: 1, minHeight: 0, gap: 4 }}>
     {position.layout.hunks.length ? <View testID="gittree-diff-navigation" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-      <ScmIconButton colors={colors} touch={touch} icon="ArrowUpToLine" label={zh ? "定位到第一个变更块" : "Go to first change"} onPress={() => position.navigate(0)} />
+      <ScmIconButton colors={colors} touch={touch} icon="ArrowUpToLine" label={zh ? "定位到第一个变更块" : "Go to first change"} onPress={() => { horizontal.current?.scrollTo({ x: 0, animated: false }); position.navigate(0); }} />
       {navigation(position.current)}
       <Text testID="gittree-diff-change-count" accessibilityLabel={zh ? `第 ${position.current + 1} 块，共 ${position.layout.hunks.length} 块变更` : `Change ${position.current + 1} of ${position.layout.hunks.length}`} style={{ color: colors.foregroundMuted, fontSize: 12 }}>{position.current + 1} / {position.layout.hunks.length}</Text>
     </View> : null}
     <View testID="gittree-diff-code" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, borderWidth: 1, borderColor: colors.border, borderRadius: 4, overflow: "hidden" }}>
-      <ScrollView horizontal style={{ flex: 1 }} onScroll={() => dismissTooltip?.()} scrollEventThrottle={32} contentContainerStyle={{ width: contentWidth, minHeight: "100%" }}>
+      <ScrollView testID="gittree-diff-horizontal" ref={horizontal} horizontal style={{ flex: 1 }} onScroll={() => dismissTooltip?.()} scrollEventThrottle={32} contentContainerStyle={{ width: contentWidth, minHeight: "100%" }}>
         <FlatList ref={position.list} testID="gittree-diff-lines" style={{ flex: 1, width: contentWidth }} data={rows} renderItem={renderRow} keyExtractor={row => row.id} initialNumToRender={60} windowSize={9} maxToRenderPerBatch={60} contentContainerStyle={{ paddingBottom: position.paddingBottom }} onLayout={event => position.measure(event.nativeEvent.layout.height)} onContentSizeChange={position.flush} onScroll={event => { dismissTooltip?.(); position.onScroll(event); }} onScrollBeginDrag={position.dismissTarget} onTouchStart={position.dismissTarget} scrollEventThrottle={32} getItemLayout={(_, index) => ({ length: position.layout.heights[index], offset: position.layout.offsets[index], index })} />
       </ScrollView>
     </View>

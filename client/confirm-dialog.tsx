@@ -1,7 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { FeedbackButton, textButtonStyle, useTouchControls } from "./button.tsx";
 
 type Colors = PluginTheme["colors"];
@@ -24,7 +24,7 @@ export function DialogFrame({ colors, title, subtitle, closeLabel, onClose, chil
   const close = () => { if (!busy) onClose(); };
   const hit = touch ? 44 : 24;
   return <Modal visible={visible} transparent animationType="none" onShow={onShow} onRequestClose={close}>
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 12 }}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}><View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 12 }}>
       <Pressable accessible={false} tabIndex={-1} onPress={close} style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.4)" }} />
       <View testID={testID} accessibilityViewIsModal accessibilityLabel={title} style={{ width: "100%", maxWidth: 480, maxHeight: "100%", flexShrink: 1, backgroundColor: colors.surface1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden" }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.border }}>
@@ -39,7 +39,7 @@ export function DialogFrame({ colors, title, subtitle, closeLabel, onClose, chil
         {scroll ? <ScrollView style={{ flexShrink: 1, minHeight: 0 }} contentContainerStyle={{ padding: 14, gap: 8 }} keyboardShouldPersistTaps="handled">{children}</ScrollView> : children}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1, borderColor: colors.border }}>{footer}</View>
       </View>
-    </View>
+    </View></KeyboardAvoidingView>
   </Modal>;
 }
 

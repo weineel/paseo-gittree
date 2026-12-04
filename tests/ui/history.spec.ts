@@ -174,6 +174,8 @@ test("real per-repository history paginates retained snapshots and reads merge-p
     });
 
     await step("moving an unrelated ref retains all old pages and refresh explicitly obtains a new graph", async () => {
+      const graphRows = history.getByTestId("gittree-history-rows");
+      const beforeRows = await graphRows.boundingBox();
       const before = await data.git("status", "--porcelain=v2", "--branch");
       moved = (await data.git("commit-tree", "HEAD^{tree}", "-p", data.unmerged, "-m", "History moved reference after snapshot")).trim();
       await data.git("update-ref", "refs/heads/ui/history-unmerged", moved, data.unmerged);
@@ -182,6 +184,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       // HEAD and porcelain status are unchanged. The active graph must notice
       // the real ref update even before the user requests another page.
       await expect(history.getByText("History changed. This graph retains its snapshot; refresh to see new history.", { exact: true })).toBeVisible({ timeout: 20_000 });
+      expect(await graphRows.boundingBox()).toEqual(beforeRows);
       await loadMore(100);
       await expect(history.getByText("History changed. This graph retains its snapshot; refresh to see new history.", { exact: true })).toBeVisible();
       await loadMore(125);

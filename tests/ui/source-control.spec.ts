@@ -369,3 +369,41 @@ test("Source Control options discard the entire draft and save all three setting
   await dialog.getByRole("button", { name: "保存", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Source Control options" })).toBeVisible();
 });
+
+test("a settings draft merges another window's language and reports conflicting excluded paths", async ({ page, browser }) => {
+  const fixture = loadFixture();
+  const peer = await browser.newContext();
+  try {
+    const other = await peer.newPage();
+    const [a, b] = await Promise.all([openRealGitTree(page, fixture), openRealGitTree(other, fixture)]);
+    const options = /^(Source Control options|源代码管理选项)$/;
+    await a.getByRole("button", { name: options }).click();
+    const draft = page.getByTestId("gittree-options");
+    const original = await draft.getByRole("textbox").inputValue();
+    await draft.getByRole("textbox").fill("my-changes");
+    await b.getByRole("button", { name: options }).click();
+    const theirs = other.getByTestId("gittree-options");
+    await theirs.getByRole("radio", { name: "简体中文" }).click();
+    await theirs.getByRole("button", { name: "Save", exact: true }).click();
+    await draft.getByRole("button", { name: "保存" }).click();
+    await expect(a.getByRole("button", { name: "源代码管理选项" })).toBeVisible();
+
+    await a.getByRole("button", { name: options }).click();
+    await expect(draft.getByRole("textbox")).toHaveValue("my-changes");
+    await draft.getByRole("textbox").fill("draft-path");
+    await b.getByRole("button", { name: options }).click();
+    await theirs.getByRole("textbox").fill("concurrent-path");
+    await theirs.getByRole("button", { name: "保存" }).click();
+    await expect(theirs).toHaveCount(0);
+    await draft.getByRole("button", { name: "保存" }).click();
+    await expect(draft.getByRole("alert")).toBeVisible();
+    await expect(draft.getByRole("textbox")).toHaveValue("draft-path");
+    await draft.getByRole("button", { name: "取消" }).click();
+    await a.getByRole("button", { name: options }).click();
+    await expect(draft.getByRole("textbox")).toHaveValue("concurrent-path");
+    await draft.getByRole("textbox").fill(original);
+    await draft.getByRole("radio", { name: "English" }).click();
+    await draft.getByRole("button", { name: "保存" }).click();
+    await expect(a.getByRole("button", { name: "Source Control options" })).toBeVisible();
+  } finally { await peer.close(); }
+});

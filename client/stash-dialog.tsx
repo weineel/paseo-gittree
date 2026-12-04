@@ -39,8 +39,8 @@ export function SaveStashDialog({ colors, language, repositoryName, testID, busy
 }
 
 type Selection = { selector: string; oid: string; listToken: string };
-export function ManageStashesDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction, catalog, visible, readError }: Props & {
-  catalog: WorkflowCatalog | null; visible: boolean; readError: string | null;
+export function ManageStashesDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction, catalog, visible, readError, running, cancelJob }: Props & {
+  catalog: WorkflowCatalog | null; visible: boolean; readError: string | null; running: boolean; cancelJob?: () => void;
 }) {
   const zh = language === "zh-CN";
   const t = zh ? workflowChinese : workflowEnglish;
@@ -60,10 +60,11 @@ export function ManageStashesDialog({ colors, language, repositoryName, testID, 
     if (disabled || !selection) return;
     onAction(kind === "stash.restore" ? { kind, ...selection, restoreIndex } : { kind, ...selection });
   };
-  return <DialogFrame colors={colors} title={zh ? "管理 Stash" : "Manage stashes"} subtitle={repositoryName} closeLabel={zh ? "关闭" : "Close"} onClose={onClose} busy={busy} visible={visible} testID={testID} scroll={false}
+  return <DialogFrame colors={colors} title={zh ? "管理 Stash" : "Manage stashes"} subtitle={repositoryName} closeLabel={zh ? "关闭" : "Close"} onClose={onClose} busy={busy && !running} visible={visible} testID={testID} scroll={false}
     footer={<>
       <DialogButton colors={colors} label={zh ? "丢弃…" : "Drop…"} danger disabled={disabled} onPress={() => apply("stash.drop")} />
       <View style={{ flex: 1 }} />
+      {cancelJob ? <DialogButton colors={colors} label={t.cancel} onPress={cancelJob} /> : null}
       <DialogButton colors={colors} label={zh ? "恢复" : "Restore"} primary disabled={disabled} onPress={() => apply("stash.restore")} />
     </>}>
     <View style={{ flexShrink: 1, minHeight: 0 }}>
@@ -83,7 +84,8 @@ export function ManageStashesDialog({ colors, language, repositoryName, testID, 
       </ScrollView>
       <View testID="gittree-stash-detail" style={{ height: 92, paddingHorizontal: 12, paddingVertical: 7, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.surface0, gap: 3 }}>
         {selected ? <>
-          <ScrollView key={selected.selector + selected.oid} style={{ flex: 1, minHeight: 0 }}><Text selectable style={{ color: colors.foreground, fontSize: 13 }}>{selected.selector} · {selected.subject}</Text></ScrollView>
+          <Text selectable style={{ color: colors.foreground, fontSize: 12, fontFamily: "monospace", fontWeight: "600" }}>{selected.selector}</Text>
+          <ScrollView key={selected.selector + selected.oid} style={{ flex: 1, minHeight: 0 }}><Text selectable style={{ color: colors.foreground, fontSize: 13 }}>{selected.subject}</Text></ScrollView>
           <Text selectable style={{ color: colors.foregroundMuted, fontFamily: "monospace", fontSize: 11, lineHeight: 15 }}>{selected.oid}</Text>
         </> : <Text style={{ color: colors.foregroundMuted, fontSize: 13 }}>{zh ? "选择一条 Stash 查看详情" : "Select a stash to view its details"}</Text>}
       </View>

@@ -8,7 +8,7 @@ test("diff change navigation follows reading, modes, refresh and removed blocks 
   const fixture = loadFixture();
   const repository = await createUiRepository(fixture, "diff-navigation-ui");
   const path = join(repository.path, "navigation.ts");
-  const base = Array.from({ length: 2_000 }, (_, index) => `export const value${index + 1} = "original-${index + 1}";`).join("\n") + "\n";
+  const base = Array.from({ length: 2_000 }, (_, index) => index === 1_200 ? "// " + "wide ".repeat(90) : `export const value${index + 1} = "original-${index + 1}";`).join("\n") + "\n";
   const working = base.replace('"original-180"', '"changed-180"').replace('"original-900"', '"changed-900"').replace('"original-1800"', '"changed-1800"');
   await writeFile(path, base);
   await gitInFixture(fixture, repository.path, "add", "--", "navigation.ts");
@@ -68,7 +68,11 @@ test("diff change navigation follows reading, modes, refresh and removed blocks 
     throw error;
   }
   await expect(count).toHaveText("1 / 3");
+  const horizontal = diff.getByTestId("gittree-diff-horizontal");
+  await horizontal.evaluate(node => { node.scrollLeft = 800; });
+  await expect.poll(() => horizontal.evaluate(node => node.scrollLeft)).toBeGreaterThan(600);
   await first.click();
+  await expect.poll(() => horizontal.evaluate(node => node.scrollLeft)).toBe(0);
   await expect(changed(180)).toBeInViewport();
   await expect(hunk(0)).toBeInViewport();
   await lines.hover();

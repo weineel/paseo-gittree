@@ -10,8 +10,9 @@ import { DiffPanel } from "./diff-panel.tsx";
 import type { createDiffNavigation } from "./diff-navigation.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
-import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
+import { useDiagnostic } from "./diagnostics.tsx";
 import { useRepositories } from "./use-repositories.ts";
+import { useControlDensity } from "./button.tsx";
 import { TooltipHost } from "./tooltip.tsx";
 
 const requestSchema = z.object({ workspaceId: z.string(), repositoryId: z.string(), path: z.string().min(1), group: z.enum(["index", "worktree"]), repositoryPath: z.string().optional() }).nullable();
@@ -22,7 +23,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   const settings = useSettings(preferences);
   const language = settings.status === "ready" ? settings.values.language : "en";
   const zh = language === "zh-CN";
-  const touch = layout.platform !== "web" || layout.compact;
+  const touch = useControlDensity(layout);
   const pending = useSyncExternalStore(requests.subscribe, () => requests.get(host.id, workspaceId));
   const [saved, save] = useTabState(tab, requestSchema, null);
   const request = pending ?? (saved?.workspaceId === workspaceId ? saved : null);
@@ -58,9 +59,10 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   };
   if (!request) return <Text style={{ color: colors.foreground, padding: 16 }}>{zh ? "从 GitTree 变更列表选择文件。" : "Select a file from GitTree changes."}</Text>;
   return <TooltipHost colors={colors} touch={touch}><View testID="gittree-diff-view" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
-    <Text selectable style={{ color: colors.foregroundMuted, paddingHorizontal: 10, paddingTop: 8, fontSize: 12 }}>{scan?.repositories.find(repository => repository.id === request.repositoryId)?.path ?? request.repositoryPath ?? ""}</Text>
-    <LogNotice error={error} colors={colors} language={language} />
-    <JobInteraction job={job} colors={colors} language={language} compact touch={touch} />
+    <View style={{ height: touch ? 44 : 28, paddingHorizontal: 10, flexDirection: "row", alignItems: "center" }}>
+      <Text selectable numberOfLines={1} style={{ flex: 1, color: colors.foregroundMuted, fontSize: 12 }}>{repository?.path ?? request.repositoryPath ?? ""}</Text>
+      <JobInteraction inline job={job} error={error} colors={colors} language={language} touch={touch} />
+    </View>
     <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} language={language} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={JSON.stringify([revision, requests.revision(host.id, workspaceId), scan?.diffVersion])} onBusyChange={setSelectionBusy} onClose={onBack}
       onFileAction={async (action, paths, expectedDiff) => {
         if (busy || !available) return;

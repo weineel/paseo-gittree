@@ -1,10 +1,21 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
 import { Pressable, View, type PressableProps, type ViewStyle } from "react-native";
 
 type Colors = PluginTheme["colors"];
 export const TouchControls = createContext(false);
 export const useTouchControls = () => useContext(TouchControls);
+
+const coarsePointer = () => typeof globalThis.matchMedia === "function" ? globalThis.matchMedia("(any-pointer: coarse)") : undefined;
+function subscribePointer(change: () => void) {
+  const query = coarsePointer();
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+}
+export function useControlDensity(layout: { platform: string; compact: boolean }) {
+  const coarse = useSyncExternalStore(subscribePointer, () => coarsePointer()?.matches ?? false, () => false);
+  return layout.compact || layout.platform !== "web" || coarse;
+}
 
 export function hasVisibleFocus(target: unknown): boolean {
   if (typeof target === "object" && target !== null && "matches" in target && typeof target.matches === "function") return Boolean(target.matches(":focus-visible"));
@@ -43,7 +54,7 @@ export function FeedbackButton({ colors, primary, faceInset = 0, children, style
       {selected ? <View pointerEvents="none" style={[face, { backgroundColor: colors.accent, opacity: 0.16 }]} /> : null}
       {!disabled && (state.pressed || hovered) ? <View pointerEvents="none" testID="gittree-button-feedback" style={[face, { backgroundColor: primary ? colors.accentForeground : colors.foreground, opacity: state.pressed ? 0.22 : 0.11 }]} /> : null}
       {typeof children === "function" ? children(state) : children}
-      {focused && !disabled ? <View pointerEvents="none" testID="gittree-focus-ring" style={[face, { borderWidth: 2, borderColor: colors.accent }]} /> : null}
+      {focused && !disabled ? <View pointerEvents="none" testID="gittree-focus-ring" style={[face, { borderWidth: 2, borderColor: primary ? colors.accentForeground : colors.accent }]} /> : null}
     </>}
   </Pressable>;
 }
