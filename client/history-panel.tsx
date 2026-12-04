@@ -100,10 +100,10 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
       <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭历史" : "Close history"} onPress={onClose} />
     </View>
     <Text selectable numberOfLines={1} style={{ ...muted, paddingHorizontal: 10, paddingVertical: 5 }}>{repository.path}</Text>
-    <View style={{ height: touch ? 44 : 32, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 4 }}>
-      {error ? <><LogNotice error={error} colors={colors} language={language} /><FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={busy || !available} onPress={() => void refresh()}><Text style={text}>{zh ? "重新加载历史" : "Reload history"}</Text></FeedbackButton></> :
-        changed ? <ScrollView style={{ maxHeight: "100%" }}><Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text></ScrollView> :
-        <Text style={muted}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>}
+    <View style={{ height: touch ? 44 : 32, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <Text numberOfLines={1} style={{ ...muted, maxWidth: "48%" }}>{filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : `${filter.refs?.length ?? 0} ${zh ? "个引用" : "references"}`}{page?.shallow ? zh ? " · 浅仓库" : " · Shallow repository" : ""}</Text>
+      {error ? <><LogNotice iconOnly error={error} colors={colors} language={language} /><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "重新加载历史" : "Reload history"} disabled={busy || !available} onPress={() => void refresh()} /></> :
+        changed ? <ScrollView style={{ flex: 1, maxHeight: "100%" }}><Text accessibilityLiveRegion="polite" style={{ ...text, color: colors.statusWarning }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text></ScrollView> : null}
     </View>
     <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: graphWidth + 330, minHeight: "100%" }}>
       <FlatList testID="gittree-history-rows" ref={list} style={{ flex: 1, minWidth: 0 }} data={rows} keyExtractor={row => row.oid} initialNumToRender={30} getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
