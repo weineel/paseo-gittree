@@ -156,7 +156,7 @@ test("a folded wide Graph only occupies its title and restores its expanded heig
   await waitForLayout(page, true);
   const graph = panel.getByTestId("gittree-section-graph");
   const toggle = panel.getByTestId("gittree-graph-toggle");
-  await panel.getByRole("button", { name: `Open history: ${target.path}`, exact: true }).click();
+  await panel.getByTestId(`gittree-commit-message-${repositoryId(target)}`).click();
   const checks = () => traffic.filter(event => event.type === "plugin.rpc.invoke.request" && event.method.startsWith("history."));
   await expect.poll(() => checks().length).toBeGreaterThan(0);
   const before = (await graph.boundingBox())!.height;

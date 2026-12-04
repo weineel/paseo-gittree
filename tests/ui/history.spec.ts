@@ -61,7 +61,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
   });
 
   const openHistory = async (repository: { id: string; path: string }, zh = false) => {
-    await page.getByTestId("gittree-panel").getByRole("button", { name: `${zh ? "打开历史" : "Open history"}: ${repository.path}`, exact: true }).click();
+    await page.getByTestId("gittree-panel").getByRole("button", { name: `${zh ? "折叠或展开仓库" : "Collapse or expand repository"}: ${repository.path}`, exact: true }).click({ position: { x: 10, y: 12 } });
     const toggle = page.getByTestId("gittree-graph-toggle");
     if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
     const area = page.getByTestId(`gittree-history-${repository.id}`);
@@ -335,7 +335,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
     });
   } finally {
     const graphVisibleAtEnd = await history.isVisible().catch(() => false);
-    const graphActiveAtEnd = await page.getByTestId(`gittree-repository-${data.repository.id}`).getByRole("button", { name: /^(Open history|打开历史):/, includeHidden: true }).getAttribute("aria-pressed").catch(() => null);
+    const graphTargetAtEnd = await page.getByTestId("gittree-graph-toggle").textContent().catch(() => null);
     if (!languageRestored) {
       try {
         const options = page.getByRole("button", { name: "源代码管理选项", exact: true });
@@ -354,7 +354,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       safeHistoryCheckTrace: checkTrace,
       safeForegroundTrace: coverageTrace,
       languageRestored, fullyLoadedRefProbe, coverage: "Real Paseo 0.18.2 Web host and Git objects. Desktop narrow viewport is not physical phone acceptance. No raw host frames or account data are saved.",
-      diagnostics: { graphVisibleAtEnd, graphActiveAtEnd, alerts: await history.getByRole("alert").allTextContents().catch(() => []) },
+      diagnostics: { graphVisibleAtEnd, graphTargetAtEnd, alerts: await history.getByRole("alert").allTextContents().catch(() => []) },
     }, null, 2), { mode: 0o600 });
   }
 });

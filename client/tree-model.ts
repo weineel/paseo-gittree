@@ -26,6 +26,23 @@ export interface ChangeDirectoryNode extends NodeScope {
 
 export type ChangeTreeNode = ChangeFileNode | ChangeDirectoryNode;
 
+export type ChangeRowKey = [repositoryId: string, "repository"]
+  | [repositoryId: string, group: ChangeGroup, "group"]
+  | [repositoryId: string, group: ChangeGroup, kind: "directory" | "file", path: string];
+
+/** Reconcile against unfiltered rows. A compact folder chain represents only its last directory. */
+export function containsChangeRow(row: ChangeRowKey, repository: Repository, compactFolders: boolean): boolean {
+  const [, group, kind, path] = row;
+  if (group === "repository") return true;
+  if (kind === "directory") {
+    const hasDirectory = (nodes: ChangeTreeNode[]): boolean => nodes.some(node =>
+      node.kind === "directory" && (node.path === path || (path.startsWith(node.path + "/") && hasDirectory(node.children))));
+    return hasDirectory(buildChangeTree(repository, group, { compactFolders }));
+  }
+  const entries = groupChanges(repository.status?.changes ?? [])[group];
+  return kind === "group" ? entries.length > 0 : entries.some(change => change.path === path);
+}
+
 export interface ChangeTreeOptions {
   view?: ChangeView;
   compactFolders?: boolean;

@@ -1,7 +1,7 @@
 import { waitForLayout } from "./host-helpers.ts";
 import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test, type Locator } from "@playwright/test";
-import { rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileId, folderId, loadFixture, repositoryId } from "./fixture.ts";
 import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
@@ -16,10 +16,9 @@ test("repository path stays visible under a stationary pointer and can be select
   const fixture = loadFixture();
   const { alpha } = fixture.repositories;
   const panel = await openRealGitTree(page, fixture);
-  const collapse = panel.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
-  const title = panel.getByRole("button", { name: `Open history: ${alpha.path}`, exact: true });
+  const title = panel.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
   const tip = page.getByTestId("gittree-tooltip");
-  await collapse.focus();
+  await panel.getByRole("button", { name: "Repository changes", exact: true }).focus();
   const pointer = await title.evaluateHandle(element => {
     const state = { leftTitle: false };
     element.addEventListener("pointerleave", () => { state.leftTitle = true; }, { once: true });
@@ -50,44 +49,211 @@ test("repository path stays visible under a stationary pointer and can be select
   await expect(tip).toHaveCount(0);
 });
 
-test("repository, directory and file names use a pointer while inline actions highlight", async ({ page }) => {
+test("compact tree rows highlight the full width and reveal independent actions", async ({ page }) => {
   const fixture = loadFixture();
   const { alpha } = fixture.repositories;
   const panel = await openRealGitTree(page, fixture);
-  const id = repositoryId(alpha);
-  const card = panel.getByTestId(`gittree-repository-${id}`);
-  const title = card.getByRole("button", { name: `Open history: ${alpha.path}`, exact: true });
+  const card = panel.getByTestId(`gittree-repository-${repositoryId(alpha)}`);
   const group = card.getByTestId("gittree-change-tree-worktree");
-  const directory = group.getByRole("button", { name: `Collapse folder: ${alpha.path} · Changes · src/deep`, exact: true });
   const file = group.getByTestId(fileId(alpha, "worktree", alpha.partial));
   const openFile = file.getByRole("button", { name: /^Open diff:/ });
-  await title.click();
-  await expect(title).toHaveAttribute("aria-pressed", "true");
-  await expect(card.getByTestId(`gittree-repository-header-${id}`)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(title.getByText(/^\d+$/)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  for (const row of [title, directory, openFile]) {
-    await row.hover();
-    await expect(row).toHaveCSS("cursor", "pointer");
-    await expect.poll(() => hasRowFill(row)).toBe(false);
-  }
   const stage = file.getByRole("button", { name: /^Stage:/ });
+  const discard = file.getByRole("button", { name: /^Discard:/ });
+  const highlight = file.getByTestId("gittree-row-highlight");
+  await expect(openFile).toBeVisible();
+  await page.mouse.move(1, 1);
+  const bounds = (await file.boundingBox())!;
+  const groupBounds = (await group.boundingBox())!;
+  expect(bounds.height).toBe(24);
+  expect(bounds.x).toBe(groupBounds.x);
+  await expect(highlight).toHaveCount(0);
+  const actionOpacity = () => stage.evaluate(el => {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      if (getComputedStyle(node).opacity === "0") return 0;
+    }
+    return 1;
+  });
+  await expect.poll(actionOpacity).toBe(0);
+  // The indentation at the left and the status column at the right both belong to the file.
+  for (const x of [bounds.x + 2, bounds.x + bounds.width - 2]) {
+    await page.mouse.move(x, bounds.y + bounds.height / 2);
+    await expect(highlight).toBeVisible();
+    const face = (await highlight.boundingBox())!;
+    expect(face).toEqual({ x: bounds.x, y: bounds.y + 1, width: bounds.width, height: 22 });
+    await expect.poll(actionOpacity).toBe(1);
+  }
   await stage.hover();
+  await expect(highlight).toHaveCount(0);
   await expect(stage.getByTestId("gittree-button-feedback")).toBeVisible();
+  await page.mouse.move(1, 1);
+  await expect.poll(actionOpacity).toBe(0);
   await openFile.focus();
   await page.keyboard.press("Tab");
-  await page.keyboard.press("Shift+Tab");
-  await expect(openFile).toBeFocused();
-  await expect(openFile.getByTestId("gittree-focus-ring")).toBeVisible();
-  await expect.poll(() => hasRowFill(openFile)).toBe(false);
+  await expect(discard).toBeFocused();
+  await expect.poll(actionOpacity).toBe(1);
+  await expect(discard.getByTestId("gittree-focus-ring")).toBeVisible();
+});
+
+test("one selected row follows repository, folder and file clicks across the diff tab", async ({ page }) => {
+  const fixture = loadFixture();
+  const { alpha, beta } = fixture.repositories;
+  const panel = await openRealGitTree(page, fixture);
+  const changes = panel.getByTestId("gittree-changes");
+  const selected = changes.getByRole("button", { pressed: true });
+  const header = changes.getByRole("button", { name: `Collapse or expand repository: ${beta.path}`, exact: true });
+  const alphaCard = changes.getByTestId(`gittree-repository-${repositoryId(alpha)}`);
+  await expect(header).toBeVisible();
+  await expect(selected).toHaveCount(0);
+  const wasOpen = await header.getAttribute("aria-expanded") === "true";
+  await header.click({ position: { x: 34, y: 12 } });
+  await expect(header).toHaveAttribute("aria-expanded", String(!wasOpen));
+  await expect(header).toHaveAttribute("aria-pressed", "true");
+  await expect(selected).toHaveCount(1);
+  await expect(panel.getByTestId(`gittree-history-${repositoryId(beta)}`)).toBeVisible();
+  const more = changes.getByTestId(`gittree-repository-header-${repositoryId(beta)}`).getByRole("button", { name: "More Git actions" });
+  await more.click();
+  await expect(header).toHaveAttribute("aria-expanded", String(!wasOpen));
+  await expect(header.getByTestId("gittree-row-highlight")).toBeVisible();
+  await expect(page.getByRole("menu", { name: "More Git actions" })).toBeVisible();
+  await page.mouse.click(2, 2);
+  await expect(page.getByRole("menu", { name: "More Git actions" })).toHaveCount(0);
+  await header.click({ position: { x: 6, y: 12 } });
+  await expect(header).toHaveAttribute("aria-expanded", String(wasOpen));
+  await alphaCard.getByRole("textbox", { name: "Commit message" }).focus();
+  await expect(panel.getByTestId(`gittree-history-${repositoryId(alpha)}`)).toBeVisible();
+  await expect(header).toHaveAttribute("aria-pressed", "true");
+  const group = alphaCard.getByTestId("gittree-change-tree-worktree");
+  const groupButton = group.getByRole("button", { name: /folder: .+ · Changes$/ });
+  const folder = group.getByTestId(folderId(alpha, "worktree", "src/deep"));
+  const folderButton = folder.getByRole("button", { name: /folder: .+ · Changes · src\/deep$/ });
+  for (const row of [groupButton, folderButton]) {
+    await row.click({ position: { x: 1, y: 12 } });
+    await expect(row).toHaveAttribute("aria-expanded", "false");
+    await expect(row).toHaveAttribute("aria-pressed", "true");
+    await expect(header).toHaveAttribute("aria-pressed", "false");
+    await row.click({ position: { x: 1, y: 12 } });
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+  }
+  const file = group.getByTestId(fileId(alpha, "worktree", alpha.partial)).getByRole("button", { name: /^Open diff:/ });
+  await file.click({ position: { x: 1, y: 12 } });
+  await expect(page.getByTestId("gittree-diff")).toBeVisible();
+  await focusPluginPanel(page, "source-control");
+  await expect(file).toHaveAttribute("aria-pressed", "true");
+  await expect(selected).toHaveCount(1);
+  const twin = alphaCard.getByTestId(fileId(alpha, "index", alpha.partial)).getByRole("button", { name: /^Open diff:/ });
+  await expect(twin).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Alt+Shift+w");
+  await expect(panel).toBeHidden();
+  await focusPluginPanel(page, "source-control");
+  await expect(file).toBeVisible();
+  await expect(selected).toHaveCount(0);
+  await file.click();
+  await expect(page.getByTestId("gittree-diff")).toBeVisible();
+  await focusPluginPanel(page, "source-control");
+  await expect(file).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await focusPluginPanel(page, "source-control");
+  await expect(file).toBeVisible();
+  await expect(selected).toHaveCount(0);
+});
+
+test("selection survives refresh and filters, and clears when its Git entry or repository disappears", async ({ page }) => {
+  const fixture = loadFixture();
+  const repo = await createUiRepository(fixture, "selected-row");
+  const name = "both-groups.txt";
+  const path = join(repo.path, name);
+  try {
+    await writeFile(path, "base\n");
+    await gitInFixture(fixture, repo.path, "add", "--", name);
+    await gitInFixture(fixture, repo.path, "commit", "-qm", "Initial file");
+    await writeFile(path, "staged\n");
+    await gitInFixture(fixture, repo.path, "add", "--", name);
+    await writeFile(path, "worktree\n");
+    const panel = await openRealGitTree(page, fixture);
+    const card = await selectUiRepository(page, repo);
+    const entry = (group: string) => card.getByTestId("gittree-change-tree-" + group).getByRole("button", { name: /^Open diff: .+ · both-groups\.txt · / });
+    const file = entry("worktree"), twin = entry("index");
+    await file.click();
+    await expect(page.getByTestId("gittree-diff")).toBeVisible();
+    await focusPluginPanel(page, "source-control");
+    await expect(file).toHaveAttribute("aria-pressed", "true");
+    await panel.getByRole("button", { name: "Filter changes" }).click();
+    const filter = panel.getByRole("textbox", { name: "Search changes" });
+    await filter.fill("no-such-file");
+    await expect(file).toHaveCount(0);
+    await expect.poll(() => card.getByTestId("gittree-change-tree-worktree").ariaSnapshot()).toContain("0/1");
+    await writeFile(join(repo.path, "refresh-proof.txt"), "visible after refresh\n");
+    await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+    await filter.fill("refresh-proof");
+    await expect(card.getByRole("button", { name: /^Open diff: .+ · refresh-proof\.txt · / })).toBeVisible();
+    await filter.fill("");
+    await expect(file).toHaveAttribute("aria-pressed", "true");
+    const stage = card.getByTestId("gittree-change-tree-worktree").getByRole("button", { name: /^Stage: .+ · Changes · both-groups\.txt/ });
+    await stage.click();
+    await expect(file).toHaveCount(0);
+    await expect(twin).toHaveAttribute("aria-pressed", "false");
+    await writeFile(path, "another change\n");
+    await expect(file).toHaveAttribute("aria-pressed", "false");
+    await file.click();
+    await focusPluginPanel(page, "source-control");
+    await expect(file).toHaveAttribute("aria-pressed", "true");
+    const picker = panel.getByRole("button", { name: "Repositories", exact: true });
+    if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
+    const checkbox = panel.getByRole("checkbox", { name: repo.path, exact: true });
+    await checkbox.click();
+    await expect(card).toBeHidden();
+    await checkbox.click();
+    await expect(file).toHaveAttribute("aria-pressed", "false");
+    await picker.click();
+    await file.click();
+    await focusPluginPanel(page, "source-control");
+    await expect(file).toHaveAttribute("aria-pressed", "true");
+    await card.getByTestId("gittree-change-tree-worktree").getByRole("button", { name: /^Discard: .+ · Changes · both-groups\.txt/ }).click();
+    await page.getByTestId("gittree-discard-review").getByRole("button", { name: /Confirm discard/ }).click();
+    await expect(file).toHaveCount(0);
+    await writeFile(path, "after discard\n");
+    await expect(file).toHaveAttribute("aria-pressed", "false");
+  } finally { await rm(repo.path, { recursive: true, force: true }); }
+});
+
+test("discarding a file clears the directory row removed by compact folders", async ({ page }) => {
+  const fixture = loadFixture();
+  const repo = await createUiRepository(fixture, "compact-row");
+  const top = join(repo.path, "src/top.txt");
+  try {
+    await mkdir(join(repo.path, "src/nested"), { recursive: true });
+    await writeFile(join(repo.path, "src/nested/leaf.txt"), "leaf\n");
+    await writeFile(top, "top\n");
+    await openRealGitTree(page, fixture);
+    const card = await selectUiRepository(page, repo);
+    const folder = card.getByRole("button", { name: /folder: .+ · Changes · src$/ });
+    await folder.click();
+    await folder.click();
+    await expect(folder).toHaveAttribute("aria-pressed", "true");
+    await card.getByRole("button", { name: /^Discard: .+ · Changes · src\/top\.txt / }).click();
+    await page.getByTestId("gittree-discard-review").getByRole("button", { name: /Confirm discard/ }).click();
+    await expect(folder).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /folder: .+ · Changes · src\/nested$/ })).toBeVisible();
+    await writeFile(top, "new file\n");
+    await expect(folder).toHaveAttribute("aria-pressed", "false");
+  } finally { await rm(repo.path, { recursive: true, force: true }); }
+});
+
+test("hovering a checked repository highlights its label alone", async ({ page }) => {
+  const fixture = loadFixture();
+  const panel = await openRealGitTree(page, fixture);
   const repositories = panel.getByRole("button", { name: "Repositories", exact: true });
-  const wasExpanded = await repositories.getAttribute("aria-expanded") === "true";
-  if (!wasExpanded) await repositories.click();
-  const checked = panel.getByRole("checkbox", { name: alpha.path, exact: true });
+  if (await repositories.getAttribute("aria-expanded") !== "true") await repositories.click();
+  const checked = panel.getByRole("checkbox", { name: fixture.repositories.alpha.path, exact: true });
+  const label = checked.getByText("alpha", { exact: true });
   await expect(checked).toBeChecked();
-  await expect.poll(() => hasRowFill(checked)).toBe(false);
+  await page.mouse.move(1, 1);
+  const resting = await label.evaluate(element => getComputedStyle(element).color);
   await checked.hover();
-  await expect(checked.getByTestId("gittree-button-feedback")).toBeVisible();
-  if (!wasExpanded) await repositories.click();
+  await expect(label).not.toHaveCSS("color", resting, { timeout: 2500 });
+  expect(await hasRowFill(checked)).toBe(false);
+  await page.mouse.move(1, 1);
+  await expect(label).toHaveCSS("color", resting);
 });
 
 test("SCM hierarchy, hover information, compact confirmations and commit split button", async ({ page }) => {
@@ -97,13 +263,13 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   const panel = await openRealGitTree(page, fixture);
   const card = panel.getByTestId(`gittree-repository-${id}`);
   const workflow = card.getByTestId(`gittree-workflow-${id}`);
-  const title = card.getByRole("button", { name: `Open history: ${alpha.path}`, exact: true });
+  const title = card.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
   await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   const group = card.getByTestId("gittree-change-tree-worktree");
-  const groupToggle = group.getByRole("button", { name: `Collapse folder: ${alpha.path} · Changes`, exact: true });
-  const folderToggle = group.getByRole("button", { name: `Collapse folder: ${alpha.path} · Changes · src/deep`, exact: true });
   const repositoryToggle = card.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
-  const bounds = await Promise.all([repositoryToggle, groupToggle, folderToggle].map(locator => locator.boundingBox()));
+  const bounds = await Promise.all([
+    card.getByTestId(`gittree-repository-header-${id}`), group, group.getByTestId(folderId(alpha, "worktree", "src/deep")),
+  ].map(row => row.getByTestId("gittree-row-content").first().locator("svg").first().boundingBox()));
   expect(bounds[1]!.x).toBeGreaterThan(bounds[0]!.x + 8);
   expect(bounds[2]!.x).toBeGreaterThan(bounds[1]!.x + 8);
   const stageXs = await Promise.all([
@@ -112,7 +278,7 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
     group.getByTestId(fileId(alpha, "worktree", alpha.partial)).getByRole("button", { name: /^Stage:/ }),
   ].map(async button => (await button.boundingBox())!.x));
   expect(Math.max(...stageXs) - Math.min(...stageXs)).toBeLessThanOrEqual(1);
-  await title.hover();
+  await title.hover({ position: { x: 24, y: 12 } });
   await expect(page.getByTestId("gittree-tooltip")).toContainText(alpha.path);
   await expect(page.getByTestId("gittree-tooltip")).toHaveCSS("opacity", "1");
   await expect.poll(() => page.getByTestId("gittree-tooltip").evaluate(element => { const rect = element.getBoundingClientRect(); const front = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2); return front !== null && element.contains(front); })).toBe(true);
@@ -131,7 +297,7 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   expect((await tip.boundingBox())!.width).toBeLessThan(64);
   // Top toolbar has no clearance above; the tooltip flips below the trigger.
   expect((await tip.boundingBox())!.y).toBeGreaterThanOrEqual((await tree.boundingBox())!.y + 24);
-  await repositoryToggle.hover();
+  await repositoryToggle.hover({ position: { x: 6, y: 12 } });
   await workflow.getByRole("button", { name: "More Git actions", exact: true }).hover();
   await expect(tip).toHaveText("More Git actions");
   await expect(tip).toHaveCSS("opacity", "1");
@@ -217,7 +383,7 @@ test("narrow graph is a persistent bottom group selected by titles and commit in
   await expect(graph).toHaveAttribute("aria-expanded", "false");
   const alphaCard = panel.getByTestId(`gittree-repository-${repositoryId(alpha)}`);
   const betaCard = panel.getByTestId(`gittree-repository-${repositoryId(beta)}`);
-  await betaCard.getByRole("button", { name: `Open history: ${beta.path}`, exact: true }).click();
+  await betaCard.getByRole("button", { name: `Collapse or expand repository: ${beta.path}`, exact: true }).click();
   await expect(graph).toContainText("beta");
   await expect(graph).toHaveAttribute("aria-expanded", "false");
   await alphaCard.getByRole("textbox", { name: "Commit message", exact: true }).focus();
@@ -227,7 +393,7 @@ test("narrow graph is a persistent bottom group selected by titles and commit in
   await expect(graph).toHaveAttribute("aria-expanded", "true");
   await expect(panel.getByTestId(`gittree-history-${repositoryId(alpha)}`)).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await betaCard.getByRole("button", { name: `Open history: ${beta.path}`, exact: true }).click();
+  await betaCard.getByRole("button", { name: `Collapse or expand repository: ${beta.path}`, exact: true }).click();
   await expect(graph).toContainText("beta");
   await expect(panel.getByTestId(`gittree-history-${repositoryId(beta)}`)).toBeVisible();
   await expect(graph).toHaveAttribute("aria-busy", "false");
@@ -281,13 +447,37 @@ test("Commit & Push keeps a successful commit after rejection and retries only t
 
 test.describe("wide touch browser", () => {
   test.use({ hasTouch: true });
-  test("adjacent toolbar buttons have independent 44px hit targets", async ({ page }) => {
-    const panel = await openRealGitTree(page, loadFixture());
+  test("touch rows and actions keep independent 44px targets and compact selection", async ({ page }) => {
+    const fixture = loadFixture();
+    const panel = await openRealGitTree(page, fixture);
     expect(await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches)).toBe(true);
     const tree = await panel.getByRole("button", { name: "Tree", exact: true }).boundingBox();
     const list = await panel.getByRole("button", { name: "List", exact: true }).boundingBox();
     expect(tree!.width).toBe(44);
     expect(tree!.height).toBe(44);
     expect(list!.x).toBeGreaterThanOrEqual(tree!.x + tree!.width);
+    const card = panel.getByTestId(`gittree-repository-${repositoryId(fixture.repositories.alpha)}`);
+    const group = card.getByTestId("gittree-change-tree-worktree");
+    const folder = group.getByRole("button", { name: /folder: .+ · Changes$/ });
+    const stage = group.getByRole("button", { name: /^Stage:.+ · Changes \(/ });
+    const actionBox = (await stage.boundingBox())!;
+    expect(actionBox.height).toBe(44);
+    expect(actionBox.width).toBe(44);
+    expect(await stage.evaluate(el => {
+      for (let n: Element | null = el; n; n = n.parentElement) if (getComputedStyle(n).opacity === "0") return false;
+      return true;
+    })).toBe(true);
+    await folder.hover({ position: { x: 3, y: 22 } });
+    await expect(folder.getByTestId("gittree-row-highlight")).toBeVisible();
+    await expect(folder).toHaveAttribute("aria-pressed", "false");
+    await page.mouse.move(1, 1);
+    await expect(folder.getByTestId("gittree-row-highlight")).toHaveCount(0);
+    await folder.tap({ position: { x: 3, y: 22 } });
+    await expect(folder).toHaveAttribute("aria-expanded", "false");
+    await expect(folder).toHaveAttribute("aria-pressed", "true");
+    expect((await folder.boundingBox())!.height).toBe(44);
+    expect((await folder.getByTestId("gittree-row-highlight").boundingBox())!.height).toBe(22);
+    await folder.tap({ position: { x: 3, y: 22 } });
+    await expect(folder).toHaveAttribute("aria-expanded", "true");
   });
 });

@@ -8,7 +8,7 @@ import { Text, View, type FlatList as NativeFlatList } from "react-native";
 import type { Repository } from "../shared/discovery.ts";
 import { historyCheckRpc, historyDetailRpc, historyFileRpc, historyNextRpc, historyOpenRpc, type HistoryDetail, type HistoryFile, type HistoryFilter, type HistoryPage } from "../shared/history.ts";
 import { appendGraphRows, createGraphState, type HistoryGraphRow } from "./history-model.ts";
-import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
+import { ScmCheckbox, ScmCount, ScmIconButton } from "./scm-controls.tsx";
 
 type Colors = PluginTheme["colors"];
 type Props = { workspaceId: string; repository: Repository; colors: Colors; language: "en" | "zh-CN"; active: boolean; available?: boolean; modal?: boolean; touch?: boolean; onClose(): void };
@@ -124,7 +124,8 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     <Modal open={filterOpen} title={zh ? "历史引用" : "History references"} onOpenChange={setFilterOpen}><Modal.Content>
       <View style={{ gap: 8 }}>
         {(["all", "current"] as const).map(mode => <FeedbackButton colors={colors} key={mode} accessibilityRole="button" style={button} onPress={() => { setFilterOpen(false); void refresh({ mode }); }}><Text style={text}>{mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : zh ? "当前分支" : "Current branch"}</Text></FeedbackButton>)}
-        {page?.refs.filter(ref => ref.kind !== "head").map(ref => <FeedbackButton colors={colors} key={ref.name} accessibilityRole="checkbox" accessibilityLabel={ref.name} aria-checked={selectedRefs.includes(ref.name)} accessibilityState={{ checked: selectedRefs.includes(ref.name) }} onPress={() => setSelectedRefs(values => values.includes(ref.name) ? values.filter(value => value !== ref.name) : [...values, ref.name])} style={{ minHeight: touch ? 44 : 28, flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name={selectedRefs.includes(ref.name) ? "SquareCheck" : "Square"} size={15} color={colors.foregroundMuted} /><Text style={text}>{ref.name}</Text></FeedbackButton>)}
+        {page?.refs.filter(ref => ref.kind !== "head").map(ref => <ScmCheckbox key={ref.name} colors={colors} label={ref.name} checked={selectedRefs.includes(ref.name)}
+          onPress={() => setSelectedRefs(values => values.includes(ref.name) ? values.filter(value => value !== ref.name) : [...values, ref.name])} style={{ paddingHorizontal: 0, gap: 7 }} />)}
         <FeedbackButton colors={colors} accessibilityRole="button" disabled={!selectedRefs.length} style={button} onPress={() => { setFilterOpen(false); void refresh({ mode: "refs", refs: selectedRefs }); }}><Text style={text}>{zh ? "显示所选引用" : "Show selected references"}</Text></FeedbackButton>
       </View>
     </Modal.Content></Modal>

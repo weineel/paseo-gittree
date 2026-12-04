@@ -29,6 +29,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
   const workflow = page.getByTestId(`gittree-workflow-${repository.id}`);
   const review = page.getByTestId(`gittree-workflow-review-${repository.id}`);
   const step = async (name: string, work: () => Promise<void>) => { console.log(`Conflict step: ${name}`); await test.step(name, work); completed.push(name); };
+  const conflictRow = workflow.getByTestId("gittree-change-tree-conflict").getByRole("button", { name: /^Open diff:/ });
   const openEditor = async () => {
     const menu = await openWorkflowMenu(page, repository.id, "Merge, rebase and cherry-pick");
     await menu.getByRole("button", { name: `View or edit conflict: ${file}`, exact: true }).click();
@@ -49,7 +50,8 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await menu.getByRole("radio", { name: "ui/conflict-side", exact: true }).click();
       await menu.getByRole("button", { name: "Merge selected reference", exact: true }).click();
       await expect(workflow.getByRole("button", { name: "Continue operation", exact: true })).toBeDisabled();
-      await openEditor();
+      await conflictRow.click();
+      await expect(content).toBeEditable();
       await expect(content).toHaveValue(/<<<<<<<[\s\S]*UI_CONFLICT_MAIN[\s\S]*UI_CONFLICT_SIDE/);
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
     });
@@ -65,6 +67,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       await editor.getByRole("button", { name: "Close conflict editor", exact: true }).click();
       await page.getByRole("button", { name: "Discard editor draft", exact: true }).click();
       await expect(editor).toHaveCount(0);
+      await expect(conflictRow).toHaveAttribute("aria-pressed", "true");
       expect(await readFile(path, "utf8")).toBe(disk);
       expect(await git("ls-files", "--unmerged", "--", file)).not.toBe("");
     });

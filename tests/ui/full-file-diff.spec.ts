@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadFixture } from "./fixture.ts";
-import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
+import { createUiRepository, focusPluginPanel, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
 
 test("full-file diff defaults to all context, highlights code and changed rows, and keeps hunk actions scoped", async ({ page }) => {
   const fixture = loadFixture();
@@ -16,7 +16,8 @@ test("full-file diff defaults to all context, highlights code and changed rows, 
   await writeFile(path, working);
   await openRealGitTree(page, fixture);
   const card = await selectUiRepository(page, repository);
-  await card.getByRole("button", { name: /^Open diff:.*example\.ts/ }).click();
+  const worktreeRow = card.getByTestId("gittree-change-tree-worktree").getByRole("button", { name: /^Open diff:.*example\.ts/ });
+  await worktreeRow.click();
   const diff = page.getByTestId("gittree-diff");
   await expect(diff.getByRole("tab", { name: "Full file", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(diff.getByRole("checkbox")).toHaveCount(0);
@@ -49,6 +50,10 @@ test("full-file diff defaults to all context, highlights code and changed rows, 
   await expect.poll(() => gitInFixture(fixture, repository.path, "show", ":example.ts")).toBe(base.replace('"original-10"', '"changed-10"'));
   await expect(diff.getByTestId("gittree-diff-hunk-h1")).toHaveCount(0);
   expect(await gitInFixture(fixture, repository.path, "diff", "--", "example.ts")).toContain("changed-65");
+  await focusPluginPanel(page, "source-control");
+  await expect(worktreeRow).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByTestId("gittree-change-tree-index").getByRole("button", { name: /^Open diff:.*example\.ts/ })).toHaveAttribute("aria-pressed", "false");
+  await focusPluginPanel(page, "file-diff");
   await diff.getByRole("tab", { name: "Full file", exact: true }).click();
   await first.scrollIntoViewIfNeeded();
   await expect(first).toContainText("original-1");

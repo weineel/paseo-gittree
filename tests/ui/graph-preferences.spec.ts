@@ -9,19 +9,24 @@ test("two clients accept the last graph preference change without writing stale 
   await page.setViewportSize({ width: 600, height: 900 });
       await waitForLayout(page, false);
   const graph = panel.getByTestId("gittree-graph-toggle");
-  await panel.getByRole("button", { name: `Open history: ${fixture.repositories.beta.path}`, exact: true }).click();
+  await panel.getByTestId(`gittree-commit-message-${repositoryId(fixture.repositories.beta)}`).click();
   if (await graph.getAttribute("aria-expanded") !== "true") await graph.click();
   await expect(graph).toHaveAttribute("aria-busy", "false");
+  const group = panel.getByTestId(`gittree-repository-${repositoryId(fixture.repositories.beta)}`).getByRole("button", { name: /folder: .+ · Changes$/ });
+  await group.click({ position: { x: 3, y: 12 } });
+  await group.click({ position: { x: 3, y: 12 } });
+  await expect(group).toHaveAttribute("aria-pressed", "true");
   const observer = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
   try {
     const otherPage = await observer.newPage();
     const other = await openRealGitTree(otherPage, fixture);
     await otherPage.setViewportSize({ width: 600, height: 900 });
     await waitForLayout(otherPage, false);
+    await expect(other.getByTestId("gittree-changes").getByRole("button", { pressed: true })).toHaveCount(0);
     const otherGraph = other.getByTestId("gittree-graph-toggle");
     await expect(otherGraph).toContainText("beta");
     await expect(otherGraph).toHaveAttribute("aria-expanded", "true");
-    await panel.getByRole("button", { name: `Open history: ${fixture.repositories.alpha.path}`, exact: true }).click();
+    await panel.getByTestId(`gittree-commit-message-${repositoryId(fixture.repositories.alpha)}`).click();
     await expect(graph).toHaveAttribute("aria-busy", "false");
     await expect(otherGraph).toContainText("alpha");
     await otherGraph.click();

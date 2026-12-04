@@ -1,5 +1,5 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Icon } from "@getpaseo/plugin/client/ui";
+import { ScmCheckbox } from "./scm-controls.tsx";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import type { WorkflowAction, WorkflowCatalog } from "../shared/workflow-data.ts";
@@ -11,15 +11,6 @@ type Props = {
   colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryName: string; testID: string;
   busy: boolean; ready: boolean; onClose(): void; onAction(action: WorkflowAction): void;
 };
-
-function StashCheckbox({ colors, label, checked, onPress, disabled }: { colors: Props["colors"]; label: string; checked: boolean; onPress(): void; disabled: boolean }) {
-  const touch = useTouchControls();
-  return <FeedbackButton colors={colors} accessibilityRole="checkbox" aria-checked={checked} disabled={disabled} onPress={onPress}
-    style={{ minHeight: touch ? 44 : 28, flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 6 }}>
-    <Icon name={checked ? "SquareCheck" : "Square"} size={16} color={checked ? colors.accent : colors.foregroundMuted} />
-    <Text style={{ flexShrink: 1, color: colors.foreground, fontSize: 13 }}>{label}</Text>
-  </FeedbackButton>;
-}
 
 export function SaveStashDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction }: Props) {
   const zh = language === "zh-CN";
@@ -34,7 +25,7 @@ export function SaveStashDialog({ colors, language, repositoryName, testID, busy
     <Text style={{ color: colors.foreground, fontSize: 13 }}>{zh ? "说明（选填）" : "Message (optional)"}</Text>
     <TextInput ref={input} autoFocus accessibilityLabel={t.stashMessage} editable={!busy} value={message} onChangeText={setMessage}
       style={{ minHeight: 34, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.border, color: colors.foreground }} />
-    <StashCheckbox colors={colors} label={t.includeUntracked} checked={includeUntracked} onPress={() => setIncludeUntracked(!includeUntracked)} disabled={busy} />
+    <ScmCheckbox colors={colors} label={t.includeUntracked} checked={includeUntracked} onPress={() => setIncludeUntracked(!includeUntracked)} disabled={busy} />
   </DialogFrame>;
 }
 
@@ -92,7 +83,7 @@ export function ManageStashesDialog({ colors, language, repositoryName, testID, 
           <Text selectable style={{ color: colors.foregroundMuted, fontFamily: "monospace", fontSize: 11, lineHeight: 15 }}>{selected.oid}</Text>
         </> : <Text style={{ color: colors.foregroundMuted, fontSize: 13 }}>{zh ? "选择一条 Stash 查看详情" : "Select a stash to view its details"}</Text>}
       </View>
-      <View style={{ paddingHorizontal: 6, paddingVertical: 3 }}><StashCheckbox colors={colors} label={zh ? "同时恢复暂存状态" : "Restore staged state"} checked={restoreIndex} onPress={() => setRestoreIndex(!restoreIndex)} disabled={busy} /></View>
+      <View style={{ paddingHorizontal: 6, paddingVertical: 3 }}><ScmCheckbox colors={colors} label={zh ? "同时恢复暂存状态" : "Restore staged state"} checked={restoreIndex} onPress={() => setRestoreIndex(!restoreIndex)} disabled={busy} /></View>
     </View>
   </DialogFrame>;
 }

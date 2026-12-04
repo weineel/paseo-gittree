@@ -131,6 +131,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       expect(indexAfterStage).toContain("ALPHA_WORKTREE_TWO\n");
       expect(await git(fixture, alpha, "show", `:${alpha.sibling}`)).toBe(siblingBefore);
       await diff.getByRole("button", { name: "Close diff", exact: true }).click();
+      await expect(alphaWorktree.getByTestId(fileId(alpha, "worktree", alpha.partial))).toHaveCount(0);
+      await expect(alphaIndex.getByTestId(fileId(alpha, "index", alpha.partial)).getByRole("button", { name: /^Open diff:/ })).toHaveAttribute("aria-pressed", "false");
       await openFile(alphaIndex, "index", alpha.partial);
       await diff.getByRole("button", { name: "Unstage hunk", exact: true }).click();
       await expect.poll(() => git(fixture, alpha, "show", `:${alpha.partial}`)).not.toContain("ALPHA_WORKTREE_ONE\n");

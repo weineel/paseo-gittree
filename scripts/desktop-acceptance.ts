@@ -248,7 +248,7 @@ async function main() {
     const originalHistoryState = await historyData.unchangedState();
     await step("paginates an actual 125-commit Desktop graph and reads the selected merge parent's historical blob", async () => {
       await selectUiRepository(page, historyData!.repository);
-      await panel.getByRole("button", { name: `Open history: ${historyData!.repository.path}`, exact: true }).click();
+      await panel.getByRole("button", { name: `Collapse or expand repository: ${historyData!.repository.path}`, exact: true }).click();
       if (await panel.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await panel.getByTestId("gittree-graph-toggle").click();
       await expect(history).toBeVisible(); await expect(history.getByText("50", { exact: true })).toBeVisible();
       await history.screenshot({ path: join(output, "desktop-history-first-page.png"), animations: "disabled" });
@@ -287,7 +287,7 @@ async function main() {
       await panel.getByTestId("gittree-graph-toggle").click();
       await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
       await page.getByRole("radio", { name: "简体中文", exact: true }).click(); await page.getByRole("button", { name: "Save", exact: true }).click();
-      await panel.getByRole("button", { name: `打开历史: ${historyData!.repository.path}`, exact: true }).click();
+      await panel.getByRole("button", { name: `折叠或展开仓库: ${historyData!.repository.path}`, exact: true }).click();
       if (await panel.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await panel.getByTestId("gittree-graph-toggle").click();
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await expect(history.getByText("所有分支与标签", { exact: true })).toBeVisible();
@@ -295,7 +295,7 @@ async function main() {
       await panel.getByTestId("gittree-graph-toggle").click();
       const more = page.getByRole("button", { name: "More actions", exact: true }).first();
       await more.click(); await page.getByRole("menuitem", { name: /^Split pane right/ }).click(); nativeNarrowPane = true;
-      await panel.getByRole("button", { name: `打开历史: ${historyData!.repository.path}`, exact: true }).click();
+      await panel.getByRole("button", { name: `折叠或展开仓库: ${historyData!.repository.path}`, exact: true }).click();
       const toggle = panel.getByTestId("gittree-graph-toggle");
       if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
       await expect(history).toBeVisible(); await expect(history.getByText("125", { exact: true })).toBeVisible();

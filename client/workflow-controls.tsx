@@ -11,7 +11,7 @@ import { workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
 import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
-import { ScmIconButton } from "./scm-controls.tsx";
+import { ScmCheckbox, ScmIconButton } from "./scm-controls.tsx";
 import { ActionMenu } from "./action-menu.tsx";
 import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { useWorkflowCatalog } from "./use-workflow-catalog.ts";
@@ -195,7 +195,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const fieldStyle = { ...text, minHeight: height, borderWidth: 1, borderColor: colors.border, borderRadius: 4, paddingHorizontal: 8, paddingVertical: touch ? 10 : 5 };
   const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, alignItems: "center" as const };
   const button = (label: string, action: () => void, disabled = false, primary = false) => <FeedbackButton colors={colors} primary={primary} key={label} accessibilityRole="button" disabled={busy || !ready || disabled} style={{ ...buttonStyle, opacity: busy || !ready || disabled ? 0.45 : 1, backgroundColor: primary ? colors.accent : colors.surface1 }} onPress={action}><Text style={{ ...text, color: primary ? colors.accentForeground : colors.foreground }}>{label}</Text></FeedbackButton>;
-  const checkbox = (label: string, value: boolean, change: () => void) => <FeedbackButton colors={colors} accessibilityRole="checkbox" aria-checked={value} accessibilityState={{ checked: value, disabled: busy }} disabled={busy} style={{ ...buttonStyle, ...row }} onPress={change}><Icon name={value ? "SquareCheck" : "Square"} size={15} color={colors.foregroundMuted} /><Text style={text}>{label}</Text></FeedbackButton>;
+  const checkbox = (label: string, value: boolean, change: () => void) => <ScmCheckbox colors={colors} label={label} checked={value} disabled={busy} onPress={change} style={{ ...buttonStyle, ...row }} />;
   const actionName = (action: WorkflowAction) => action.kind === "commit" && action.after ? action.after === "push" ? t.commitPush : t.commitSync : t.actions[action.kind];
   const sectionTitles = { commit: t.commitOptions, branches: t.branches, stashSave: language === "zh-CN" ? "保存 Stash…" : "Save stash…", stashManage: language === "zh-CN" ? "管理 Stash…" : "Manage stashes…", integration: t.integrationMenu, remotes: t.remoteOperations };
   const branchChoices = () => catalog?.branches.length ? catalog.branches.map((branch) => <FeedbackButton colors={colors} key={branch.ref} accessibilityRole="radio" aria-checked={branchRef === branch.ref} accessibilityLabel={`${branch.name}${branch.remote ? ` (${t.remoteRef})` : ""}`} accessibilityState={{ checked: branchRef === branch.ref, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, flexDirection: "column", alignItems: "flex-start" }} onPress={() => setBranchRef(branch.ref)}>
@@ -229,7 +229,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const refresh = () => { void refreshRepo(input).catch(reason => setReadError(String(reason instanceof Error ? reason.message : reason))); };
   const sync = () => { void catalogQuery.load().then(value => value.upstream ? void prepare({ kind: "sync" }) : setSection("remotes")).catch(reason => setError(String(reason instanceof Error ? reason.message : reason))); };
   const toolbar = <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}>
-    <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: height, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></FeedbackButton>
+    <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: touch ? 44 : 24, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></FeedbackButton>
     {width >= 360 ? <ScmIconButton colors={colors} icon={repository.status?.upstream ? "RefreshCw" : "CloudUpload"} label={repository.status?.upstream ? t.syncShort : t.publishShort} touch={touch} disabled={busy || !available} onPress={sync} /> : null}
     {width >= 550 ? <><ScmIconButton colors={colors} icon="Download" label={t.actions.fetch} touch={touch} disabled={busy || !available} onPress={() => void prepare({ kind: "fetch" })} /><ScmIconButton colors={colors} icon="Check" label={t.commit} touch={touch} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} /></> : null}
     {width >= 460 ? <ScmIconButton colors={colors} icon="RefreshCw" label={t.refresh} touch={touch} disabled={busy || loading} onPress={refresh} /> : null}
@@ -263,7 +263,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     {operationButtons()}
     {conflicts.length ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></FeedbackButton> : null}
     </View>
-    <View style={{ paddingLeft: 20, paddingBottom: 12 }}>{children}</View>
+    <View style={{ paddingBottom: 12 }}>{children}</View>
     </View>
 
     <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section !== null && section !== "stashSave" && section !== "stashManage"} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
