@@ -1,3 +1,4 @@
+import { formatCount, formatNumber, messages, type Language } from "./i18n/index.ts";
 import { changeStatus } from "./change-status.ts";
 import { ChangeRow, changeRowIndent } from "./change-row.tsx";
 import { FileIcon } from "./file-icon.tsx";
@@ -20,7 +21,7 @@ export interface ChangeTreeProps {
   compactFolders?: boolean;
   collapsed?: readonly string[];
   search?: string;
-  language?: "en" | "zh-CN";
+  language?: Language;
   disabled?: boolean;
   pending?: PendingFileAction | null;
   touch?: boolean;
@@ -30,21 +31,8 @@ export interface ChangeTreeProps {
   onAction(action: ChangeAction, paths: string[], scope?: { directory: string }): void;
 }
 
-const labels = {
-  en: {
-    groups: { index: "Staged Changes", worktree: "Changes", conflict: "Merge Changes" },
-    stage: "Stage", unstage: "Unstage", discard: "Discard", resolve: "Mark resolved",
-    files: "shown files", expand: "Expand folder", collapse: "Collapse folder", open: "Open diff", empty: "No changes", noMatches: "No matching changes",
-  },
-  "zh-CN": {
-    groups: { index: "暂存的更改", worktree: "更改", conflict: "合并更改" },
-    stage: "暂存", unstage: "取消暂存", discard: "丢弃", resolve: "标记已解决",
-    files: "个显示的文件", expand: "展开文件夹", collapse: "折叠文件夹", open: "查看差异", empty: "没有更改", noMatches: "没有匹配的更改",
-  },
-};
-
 export function ChangeTree({ colors, repository, group, view = "tree", compactFolders = true, collapsed = [], search = "", language = "en", disabled = false, pending, touch = false, onToggleCollapse, onOpenFile, onAction }: ChangeTreeProps) {
-  const t = labels[language];
+  const t = messages(language).changeTree;
   const nodes = useMemo(() => buildChangeTree(repository, group, { view, compactFolders, search }), [repository, group, view, compactFolders, search]);
   const collapsedIds = new Set(collapsed);
   const count = nodes.reduce((total, node) => total + node.count, 0);
@@ -55,6 +43,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   const actions: ChangeAction[] = group === "index" ? ["unstage"] : group === "conflict" ? ["stage"] : ["discard", "stage"];
   const statusWidth = Math.max(26, (search ? `${count}/${total}`.length : String(repository.status?.changes.length ?? 0).length) * 7 + 12);
   const actionLabel = (action: ChangeAction) => group === "conflict" && action === "stage" ? t.resolve : t[action];
+  const fileCount = (count: number) => formatCount(language, messages(language).quantities.shownFiles, count);
   const groupId = JSON.stringify([repository.id, group, "group"]);
   const expandedGroup = !collapsedIds.has(groupId);
 
@@ -62,7 +51,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     const name = actionLabel(action);
     const scope = `${repository.path} · ${groupLabel} · ${node.path}`;
     return <ScmIconButton key={action} colors={colors} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"}
-      label={`${name}: ${scope} (${node.count} ${t.files})`} touch={touch} busy={node.kind === "file" && pending?.group === group && pending.action === action && pending.paths.includes(node.path)} disabled={disabled} danger={action === "discard"}
+      label={`${name}: ${scope} (${fileCount(node.count)})`} touch={touch} busy={node.kind === "file" && pending?.group === group && pending.action === action && pending.paths.includes(node.path)} disabled={disabled} danger={action === "discard"}
       onPress={() => onAction(action, pathsForNode(node), node.kind === "directory" ? { directory: node.path } : undefined)} />;
   });
 
@@ -102,11 +91,11 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     </View>;
   };
 
-  const countBadge = (value: string | number) => <View style={{ width: statusWidth, alignItems: "center" }}><ScmCount count={value} colors={colors} /></View>;
-  const groupActions = count ? actions.map(action => <ScmIconButton key={action} colors={colors} touch={touch} disabled={disabled} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"} label={`${actionLabel(action)}: ${repository.path} · ${groupLabel} (${count} ${t.files})`} danger={action === "discard"} onPress={() => onAction(action, nodes.flatMap(pathsForNode), { directory: "." })} />) : null;
+  const countBadge = (value: string | number) => <View style={{ width: statusWidth, alignItems: "center" }}><ScmCount language={language} count={value} colors={colors} /></View>;
+  const groupActions = count ? actions.map(action => <ScmIconButton key={action} colors={colors} touch={touch} disabled={disabled} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"} label={`${actionLabel(action)}: ${repository.path} · ${groupLabel} (${fileCount(count)})`} danger={action === "discard"} onPress={() => onAction(action, nodes.flatMap(pathsForNode), { directory: "." })} />) : null;
   return <View testID={`gittree-change-tree-${group}`}>
     <ChangeRow row={[repository.id, group, "group"]} colors={colors} indent={changeRowIndent(2)} expanded={expandedGroup} label={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`}
-      onPress={() => onToggleCollapse(groupId)} actions={groupActions} trailing={countBadge(search ? `${count}/${total}` : count)}>
+      onPress={() => onToggleCollapse(groupId)} actions={groupActions} trailing={countBadge(search ? `${formatNumber(language, count)}/${formatNumber(language, total)}` : count)}>
       <Icon name={expandedGroup ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
       <Text style={{ ...text, fontSize: 12, fontWeight: "600" }}>{groupLabel}</Text>
     </ChangeRow>

@@ -1,3 +1,4 @@
+import { formatCount, messages, type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { FlatList, Icon, ScrollView } from "@getpaseo/plugin/client/ui";
@@ -15,7 +16,7 @@ import { appendGraphRows, createGraphState, type GraphState } from "./history-mo
 import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
 import { useTooltip } from "./tooltip.tsx";
 
-type Props = { workspaceId: string; repository: Repository; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; active: boolean; available?: boolean; touch?: boolean;
+type Props = { workspaceId: string; repository: Repository; colors: PluginTheme["colors"]; language: Language; active: boolean; available?: boolean; touch?: boolean;
   recall: Map<string, HistoryRecall>; view: "tree" | "list"; compactFolders: boolean; onOpenDiff(request: HistoryDiffRequest): void; onClose(): void };
 type History = { page: HistoryPage; commits: Commit[]; graph: GraphState; details: Map<string, CommitRead> };
 type ExpansionState = Pick<ReturnType<typeof useCommitChanges>, "expanded" | "selected">;
@@ -35,7 +36,8 @@ function applyPage(page: HistoryPage, previous?: History): History {
 }
 
 export function HistoryPanel({ workspaceId, repository, colors, language, active, available = true, touch = false, view, compactFolders, recall, onOpenDiff, onClose }: Props) {
-  const zh = language === "zh-CN", scope = { workspaceId, repositoryId: repository.id };
+  const copy = messages(language).historyPanel;
+  const scope = { workspaceId, repositoryId: repository.id };
   const open = useRpc(historyOpenRpc), next = useRpc(historyNextRpc), check = useRpc(historyCheckRpc);
   const resume = useRef(recall.get(repository.id));
   const [history, setHistory] = useState<History>();
@@ -96,7 +98,7 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     try {
       const result = await next({ ...scope, cursor: page.cursor });
       if (request !== epoch.current) return;
-      if (result.snapshotId !== page.snapshotId || result.page !== page.page + 1) throw new Error(zh ? "历史页已变化，请刷新。" : "History page changed; refresh the graph.");
+      if (result.snapshotId !== page.snapshotId || result.page !== page.page + 1) throw new Error(copy.historyPageChangedRefreshTheGraph);
       setHistory(applyPage(result, history));
       if (result.historyChanged) setChanged(true);
     } catch (reason) { if (request === epoch.current) setError(String(reason instanceof Error ? reason.message : reason)); }
@@ -122,8 +124,8 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     epoch.current++;
     if (current.current) recall.set(repository.id, { ...current.current, offset: offset.current });
   }, [recall, repository.id]);
-  useDiagnostic(error, "History", repository.path);
-  useDiagnostic(page?.warnings.join("\n"), "History warnings", repository.path, "warning");
+  useDiagnostic(error, "history", repository.path);
+  useDiagnostic(page?.warnings.join("\n"), "historyWarnings", repository.path, "warning");
   const scrollBack = () => {
     if (!active || restore.current === null) return;
     const target = restore.current;
@@ -131,34 +133,34 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     if (target === 0 || viewportHeight.current > 0 && contentHeight.current - viewportHeight.current >= target) restore.current = null;
   };
   useLayoutEffect(() => { if (active) { restore.current = offset.current; scrollBack(); } }, [active, page?.snapshotId]);
-  const range = filter.mode === "all" ? zh ? "所有分支与标签" : "All branches and tags" : filter.mode === "current" ? zh ? "当前分支" : "Current branch" : (filter.refs?.length ?? 0) + (zh ? " 个引用" : " references");
-  const summary = [range, filter.author, filter.message, filter.sha, page?.shallow ? zh ? "浅仓库" : "Shallow repository" : null].filter(Boolean).join(" · ");
+  const range = filter.mode === "all" ? copy.allBranchesAndTags : filter.mode === "current" ? copy.currentBranch : formatCount(language, messages(language).quantities.references, filter.refs?.length ?? 0);
+  const summary = [range, filter.author, filter.message, filter.sha, page?.shallow ? copy.shallowRepository : null].filter(Boolean).join(" · ");
   return <View testID={`gittree-history-${repository.id}`} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 32, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: colors.border }}>
       <Pressable ref={tip.anchor} focusable accessibilityLabel={repository.path} onHoverIn={tip.show} onHoverOut={tip.hide} onFocus={tip.show} onBlur={tip.hide} onLongPress={tip.show}
         style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: 6, alignItems: "center" }}>
         <Icon name="GitGraph" size={16} color={colors.foregroundMuted} />
-        <Text numberOfLines={1} style={{ ...text, flexShrink: 1, fontWeight: "600" }}>{repository.path.split("/").at(-1)} · {zh ? "提交图" : "Graph"}</Text>
+        <Text numberOfLines={1} style={{ ...text, flexShrink: 1, fontWeight: "600" }}>{repository.path.split("/").at(-1)} · {copy.graph}</Text>
       </Pressable>
-      <ScmCount colors={colors} count={commits.length} />
-      <ScmIconButton colors={colors} touch={touch} icon="Filter" label={zh ? "筛选历史引用" : "Filter history references"} active={filterOpen || hasCommitFilter(filter) || filter.mode !== "all"} onPress={() => setFilterOpen(value => !value)} />
-      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "刷新历史" : "Refresh history"} disabled={busy || !available} onPress={() => void refresh()} />
-      <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭历史" : "Close history"} onPress={onClose} />
+      <ScmCount language={language} colors={colors} count={commits.length} />
+      <ScmIconButton colors={colors} touch={touch} icon="Filter" label={copy.filterHistoryReferences} active={filterOpen || hasCommitFilter(filter) || filter.mode !== "all"} onPress={() => setFilterOpen(value => !value)} />
+      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={copy.refreshHistory} disabled={busy || !available} onPress={() => void refresh()} />
+      <ScmIconButton colors={colors} touch={touch} icon="X" label={copy.closeHistory} onPress={onClose} />
     </View>
-    {filterOpen && <HistoryFilterForm applied={filter} refs={page?.refs ?? []} colors={colors} zh={zh} busy={busy || !available} touch={touch} onCancel={() => setFilterOpen(false)} onApply={value => void refresh(value, true)} />}
+    {filterOpen && <HistoryFilterForm applied={filter} refs={page?.refs ?? []} colors={colors} language={language} busy={busy || !available} touch={touch} onCancel={() => setFilterOpen(false)} onApply={value => void refresh(value, true)} />}
     <View style={{ minHeight: 23, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6 }}>
       <Text numberOfLines={1} style={{ ...muted, flexShrink: 1 }}>{summary}</Text>
-      {error ? <><LogNotice iconOnly error={error} colors={colors} language={language} /><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "重新加载历史" : "Reload history"} disabled={busy || !available} onPress={() => void refresh()} /></> :
-        (changed || !!page && page.head !== repository.status?.head) && <Text accessibilityLiveRegion="polite" style={{ ...muted, flex: 1, color: colors.statusWarning }}>{zh ? "历史已变化，当前仍显示原快照。刷新以查看新历史。" : "History changed. This graph retains its snapshot; refresh to see new history."}</Text>}
+      {error ? <><LogNotice iconOnly error={error} colors={colors} language={language} /><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={copy.reloadHistory} disabled={busy || !available} onPress={() => void refresh()} /></> :
+        (changed || !!page && page.head !== repository.status?.head) && <Text accessibilityLiveRegion="polite" style={{ ...muted, flex: 1, color: colors.statusWarning }}>{copy.historyChangedThisGraphRetainsItsSnapshotRefresh}</Text>}
     </View>
     <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: Math.max(200, (history?.graph.maxLaneCount ?? 0) * 13 + 160), minHeight: "100%" }}>
       <FlatList ref={list} testID="gittree-history-rows" style={{ flex: 1, minWidth: 0 }} data={edits.items} keyExtractor={item => item.key} initialNumToRender={32}
         onScroll={event => { if (!active) return; const y = event.nativeEvent.contentOffset.y; if (restore.current !== null && Math.abs(y - restore.current) < 2) restore.current = null; if (restore.current === null) offset.current = y; }}
         onScrollBeginDrag={() => { restore.current = null; }} onTouchStart={() => { restore.current = null; }} onContentSizeChange={(_, height) => { contentHeight.current = height; scrollBack(); }} onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; scrollBack(); }} scrollEventThrottle={16}
-        renderItem={({ item }) => item.child ? <CommitChild item={item} changes={edits} scope={{ ...scope, repositoryPath: repository.path }} colors={colors} zh={zh} touch={touch} openFile={onOpenDiff} />
-          : <CommitRow row={item.row} tracks={item.tracks} head={page?.head === item.row.oid} expanded={!!item.expansion} selected={edits.selected === item.row.oid} information={!!item.expansion?.info} colors={colors} height={height} touch={touch} zh={zh} toggle={() => edits.toggle(item.row.oid)} toggleInfo={() => edits.toggleInfo(item.row.oid)} />}
-        ListEmptyComponent={<Text style={{ ...muted, padding: 12 }}>{page ? hasCommitFilter(filter) ? zh ? "没有匹配的提交。" : "No matching commits." : zh ? "所选引用没有提交。" : "No commits in the selected references." : ""}</Text>}
-        ListFooterComponent={<View style={{ padding: 8 }}>{page?.hasMore ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !available} style={textButtonStyle(colors, touch)} onPress={() => void loadMore()}><Text style={text}>{zh ? "加载更多提交" : "Load more commits"}</Text></FeedbackButton> : commits.length ? <Text style={muted}>{zh ? "已到快照末尾" : "End of snapshot"}</Text> : null}</View>} />
+        renderItem={({ item }) => item.child ? <CommitChild item={item} changes={edits} scope={{ ...scope, repositoryPath: repository.path }} colors={colors} language={language} touch={touch} openFile={onOpenDiff} />
+          : <CommitRow row={item.row} tracks={item.tracks} head={page?.head === item.row.oid} expanded={!!item.expansion} selected={edits.selected === item.row.oid} information={!!item.expansion?.info} colors={colors} height={height} touch={touch} language={language} toggle={() => edits.toggle(item.row.oid)} toggleInfo={() => edits.toggleInfo(item.row.oid)} />}
+        ListEmptyComponent={<Text style={{ ...muted, padding: 12 }}>{page ? hasCommitFilter(filter) ? copy.noMatchingCommits : copy.noCommitsInTheSelectedReferences : ""}</Text>}
+        ListFooterComponent={<View style={{ padding: 8 }}>{page?.hasMore ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !available} style={textButtonStyle(colors, touch)} onPress={() => void loadMore()}><Text style={text}>{copy.loadMoreCommits}</Text></FeedbackButton> : commits.length ? <Text style={muted}>{copy.endOfSnapshot}</Text> : null}</View>} />
     </ScrollView>
   </View>;
 }

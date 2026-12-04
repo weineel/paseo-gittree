@@ -1,3 +1,4 @@
+import { messages, type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
@@ -41,11 +42,11 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
       const files = cursor ? [...(previous?.detail?.files ?? []), ...result.files] : result.files;
       cache.set(id, { loading: false, detail: { ...result, files } });
       const warnings = result.warnings.filter(warning => !previous?.detail?.warnings.includes(warning));
-      if (warnings.length) session.record({ source: "Commit warnings", repository: repositoryId, title: warnings.join("\n"), level: "warning" });
+      if (warnings.length) session.record({ source: { key: "commitWarnings" }, repository: repositoryId, title: { key: "commitWarnings" }, details: warnings, level: "warning" });
     } catch (reason) {
       const error = String(reason instanceof Error ? reason.message : reason);
       cache.set(id, { loading: false, detail: previous?.detail, error });
-      session.record({ source: "Commit changes", repository: repositoryId, title: error, level: "error" });
+      session.record({ source: { key: "commitChanges" }, repository: repositoryId, title: { key: "commitChanges" }, details: [error], level: "error" });
     }
     notify();
   };
@@ -98,10 +99,11 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
   };
 }
 
-export function CommitChild({ item, changes, scope, colors, zh, touch, openFile }: {
+export function CommitChild({ item, changes, scope, colors, language, touch, openFile }: {
   item: HistoryItem; changes: ReturnType<typeof useCommitChanges>; scope: { workspaceId: string; repositoryId: string; repositoryPath: string };
-  colors: PluginTheme["colors"]; zh: boolean; touch: boolean; openFile(request: HistoryDiffRequest): void;
+  colors: PluginTheme["colors"]; language: Language; touch: boolean; openFile(request: HistoryDiffRequest): void;
 }) {
+  const copy = messages(language).historyChanges;
   const { child, row, read, expansion } = item;
   if (!child || !expansion) return null;
   const detail = read?.detail, text = { color: colors.foreground, fontSize: 13 }, muted = { color: colors.foregroundMuted, fontSize: 12 };
@@ -112,8 +114,8 @@ export function CommitChild({ item, changes, scope, colors, zh, touch, openFile 
     const directory = node.kind === "directory";
     const collapsed = expansion.collapsed?.includes(node.path);
     const entry = node.kind === "file" ? node.entry : null;
-    const label = entry ? (zh ? "查看历史文件" : "Inspect history file") : collapsed ? (zh ? "展开目录" : "Expand folder") : (zh ? "折叠目录" : "Collapse folder");
-    const status = entry && changeStatus(entry.status, colors, zh ? "zh-CN" : "en");
+    const label = entry ? (copy.inspectHistoryFile) : collapsed ? (copy.expandFolder) : (copy.collapseFolder);
+    const status = entry && changeStatus(entry.status, colors, language);
     const selected = entry ? changes.selected === item.key : undefined;
     const indent = depth * 12 + 5;
     body = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={label + ": " + node.path + (status ? " · " + status.name : "")} aria-expanded={directory ? !collapsed : undefined}
@@ -133,24 +135,28 @@ export function CommitChild({ item, changes, scope, colors, zh, touch, openFile 
   } else if (child.kind === "parents" && detail) {
     body = <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>{detail.objectParents.map((oid, i) =>
       <FeedbackButton key={oid + i} colors={colors} accessibilityRole="button" aria-pressed={detail.selectedParent === oid} style={button} onPress={() => changes.parent(row.oid, oid)}>
-        <Text style={muted}>{zh ? "相对父提交" : "Compared with parent"} {i + 1} · {oid.slice(0, 8)}</Text>
+        <Text style={muted}>{copy.comparedWithParent} {i + 1} · {oid.slice(0, 8)}</Text>
       </FeedbackButton>)}</View>;
   } else if (child.kind === "info" && detail) {
     const person = (value: typeof detail.author) => value ? visibleGitText(value.name + " <" + value.email + ">") : "—";
     const timestamp = detail.author && new Date(detail.author.timestamp * 1000);
     body = <View style={{ padding: 6, gap: 4 }}>
       <Text selectable style={text}>{visibleGitText((detail.body ?? detail.subject).replace(/\r?\n$/, ""))}</Text>
-      <Text selectable style={muted}>{zh ? "作者" : "Author"}: {person(detail.author)}{timestamp && Number.isFinite(+timestamp) ? " · " + timestamp.toISOString() + " (" + detail.author!.timezone + ")" : ""}</Text>
-      <Text selectable style={muted}>{zh ? "提交者" : "Committer"}: {person(detail.committer)}</Text>
+      <Text selectable style={muted}>{copy.author}: {person(detail.author)}{timestamp && Number.isFinite(+timestamp) ? " · " + timestamp.toLocaleString(language, { timeZone: "UTC", timeZoneName: "short" }) + " (" + detail.author!.timezone + ")" : ""}</Text>
+      <Text selectable style={muted}>{copy.committer}: {person(detail.committer)}</Text>
       <Text selectable style={{ ...muted, fontFamily: "monospace" }}>{row.oid}</Text>
-      {!detail.selectedParent && <Text style={muted}>{detail.boundary ? zh ? "浅历史边界" : "Shallow boundary" : zh ? "根提交" : "Root commit"}</Text>}
-      {detail.encodingWarning && <Text style={muted}>{zh ? "提交编码无法完整显示" : "Commit encoding could not be displayed exactly"}</Text>}
+      {!detail.selectedParent && <Text style={muted}>{detail.boundary ? copy.shallowBoundary : copy.rootCommit}</Text>}
+      {detail.encodingWarning && <Text style={muted}>{copy.commitEncodingCouldNotBeDisplayedExactly}</Text>}
     </View>;
   } else if (child.kind === "more") {
-    body = <FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={read?.loading} onPress={() => changes.more(item)}><Text style={text}>{zh ? "加载更多文件" : "Load more files"}</Text></FeedbackButton>;
+    body = <FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={read?.loading} onPress={() => changes.more(item)}><Text style={text}>{copy.loadMoreFiles}</Text></FeedbackButton>;
   } else {
-    const status = read?.error ?? (detail?.warnings.length ? detail.warnings.join("\n") : detail ? zh ? "无文件变更" : "No changed files" : zh ? "正在读取变更…" : "Loading changes…");
-    body = <View style={{ padding: 4 }}><Text selectable style={muted}>{status}</Text>{read?.error && <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => changes.more(item)}><Text style={text}>{zh ? "重试" : "Retry"}</Text></FeedbackButton>}</View>;
+    const status = read?.error ? copy.loadChangesFailed
+      : !detail ? copy.loadingChanges
+      : detail.filesState === "tooLarge" ? copy.changedFilesTooLarge
+      : detail.filesState === "unavailable" ? copy.changedFilesUnavailable
+      : detail.warnings.length ? copy.changedFilesWarnings : copy.noChangedFiles;
+    body = <View style={{ padding: 4 }}><Text selectable style={muted}>{status}</Text>{read?.error && <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => changes.more(item)}><Text style={text}>{copy.retry}</Text></FeedbackButton>}</View>;
   }
   return <View testID={`gittree-history-child-${row.oid}`} style={{ flexDirection: "row" }}><ThroughTracks row={item.tracks} /><View style={{ flex: 1, minWidth: 0 }}>{body}</View></View>;
 }

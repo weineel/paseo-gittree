@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/pr
 import { isAbsolute, join, relative, resolve, sep, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createUiHost } from "./ui-host.mjs";
-import { assertCleanPackage, cleanChildEnvironment, expectedRuntimeCount, runCoreUi, runOwned, runtimeFiles, runtimeFingerprint } from "./source-acceptance-helpers.mjs";
+import { assertCleanPackage, cleanChildEnvironment, runCoreUi, runOwned, runtimeFiles, runtimeFingerprint } from "./source-acceptance-helpers.mjs";
 
 // Direct fixed Git delivery acceptance; never a marketplace-install claim.
 const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,7 +62,7 @@ try {
   await assertCleanPackage(checkout);
   const after = await runtimeFingerprint(sourceRoot, files), installedAfter = await runtimeFingerprint(installedPath, files), fetchedAfter = await runtimeFingerprint(checkout, files);
   const unchanged = [after, installedBefore, installedAfter, fetchedAfter].every(value => value === before);
-  result = { remote, commit, fetchedCommit, fetchedTree, before, fetchedFingerprint, installedBefore, after, installedAfter, fetchedAfter, unchanged, runtimeFiles: expectedRuntimeCount, anonymousFetch: true, cleanCheckoutsWithoutNodeModules: true, developmentPluginPrewarmed: false, sourceKind: "direct fixed Git source, not a marketplace installation", hostVersion: fixture.daemonVersion, ...ui };
+  result = { remote, commit, fetchedCommit, fetchedTree, before, fetchedFingerprint, installedBefore, after, installedAfter, fetchedAfter, unchanged, runtimeFiles: files.length, anonymousFetch: true, cleanCheckoutsWithoutNodeModules: true, developmentPluginPrewarmed: false, sourceKind: "direct fixed Git source, not a marketplace installation", hostVersion: fixture.daemonVersion, ...ui };
   if (ui.uiExit !== 0 || !ui.passed || !unchanged) throw new Error("Public-source UI verification failed, skipped a target, or its source changed.");
 } finally {
   try { await host?.cleanup(); }

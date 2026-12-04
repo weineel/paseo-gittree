@@ -453,7 +453,9 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       await menu.getByRole("button", { name: "Sync", exact: true }).click();
       await expect.poll(() => git(fixture, beta, "rev-parse", "HEAD")).toBe(syncHead);
       await success();
-      await expectLog(page, /pull[\s\S]*push/);
+      const syncSteps = /Succeeded · Pull[\s\S]*Succeeded · Push/;
+      const logs = await expectLog(page, syncSteps);
+      await expect(logs.getByTestId("gittree-log-record").filter({ hasText: syncSteps })).toHaveCount(1);
       expect(await gitAt(remote, "rev-parse", "refs/heads/main")).toBe(syncHead);
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await expect(workflow.getByRole("button", { name: "Continue operation", exact: true })).toHaveCount(0);

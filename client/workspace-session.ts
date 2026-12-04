@@ -1,7 +1,14 @@
-import type { JobSnapshot } from "../shared/jobs.ts";
+import type { JobResult, JobSnapshot } from "../shared/jobs.ts";
+import type { OperationIssue } from "../shared/operation-issue.ts";
+import type { WorkflowStep } from "../shared/workflow-data.ts";
+import type { MessageValues, messages } from "./i18n/index.ts";
 
 export type LogLevel = "info" | "running" | "succeeded" | "warning" | "error" | "cancelled";
-export interface LogRecord { id: string; time: number; source: string; repository?: string; title: string; level: LogLevel; details: string[] }
+export type LogKey = keyof ReturnType<typeof messages>["logs"];
+export type LogText = string | { key: LogKey; values?: MessageValues } | { quantity: "directories"; count: number };
+type FileResult = Extract<JobResult, { type: "changes" }>["results"][number];
+export type LogDetail = LogText | { step: WorkflowStep } | { file: FileResult } | { issueCode: string } | { warning: OperationIssue; fallback: string };
+export interface LogRecord { id: string; time: number; source: LogText; repository?: string; title: LogText; level: LogLevel; details: LogDetail[] }
 export interface LogSnapshot { records: readonly LogRecord[]; expanded: boolean; selected: string | null }
 
 /** Display history belongs to the client session, independently of mounted views. */
@@ -15,7 +22,7 @@ export class WorkspaceSession {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   snapshot = () => this.state;
   private publish(state: LogSnapshot) { this.state = state; this.listeners.forEach(listener => listener()); }
-  record(value: Omit<LogRecord, "id" | "time" | "details"> & { id?: string; details?: string[] }): string {
+  record(value: Omit<LogRecord, "id" | "time" | "details"> & { id?: string; details?: LogDetail[] }): string {
     const id = value.id ?? `entry:${++this.serial}`;
     if (this.hidden.has(id)) return id;
     const previous = this.state.records.find(record => record.id === id);
@@ -30,19 +37,21 @@ export class WorkspaceSession {
   clear = () => { for (const record of this.state.records) this.hidden.add(record.id); this.publish({ ...this.state, records: [], selected: null }); };
   reveal = (id: string | null = null) => this.publish({ ...this.state, expanded: true, selected: id });
   toggle = () => this.publish({ ...this.state, expanded: !this.state.expanded });
-  job(id: string, source: string, repository: string | undefined, snapshot: JobSnapshot | null, error?: string, notes: readonly string[] = []) {
+  job(id: string, source: LogText, repository: string | undefined, snapshot: JobSnapshot | null, error?: string, notes: readonly LogDetail[] = []) {
     const result = snapshot?.result;
     const workflow = result?.type === "workflow" ? result.result : null;
     const files = result && (result.type === "changes" || result.type === "conflict") ? result.results ?? [] : [];
     const state = workflow?.state ?? snapshot?.status ?? "running";
     const statusError = workflow?.statusError ?? (result && "statusError" in result ? result.statusError : undefined);
+    const issueCode = workflow?.issueCode ?? workflow?.code ?? snapshot?.code ?? (state === "failed" ? "OPERATION_FAILED" : undefined);
     this.record({ id, source, repository,
-      title: workflow?.committedOid && state !== "succeeded" ? `Commit ${workflow.committedOid.slice(0, 8)} succeeded; remote step incomplete` : source,
+      title: workflow?.committedOid && state !== "succeeded" ? { key: "remoteIncomplete", values: { oid: workflow.committedOid.slice(0, 8) } } : source,
       level: error || statusError || state === "failed" || files.some(file => !file.ok) ? "error" : state === "needs-resolution" ? "warning" : state === "cancelled" ? "cancelled" : state,
       details: [
         ...notes,
-        ...(snapshot?.progress?.steps ?? workflow?.steps ?? []).map(step => `${step.state} · ${step.name}${step.message ? `: ${step.message}` : ""}`),
-        ...files.map(file => `${file.ok ? "✓" : "✗"} ${file.path}${file.error ? `: ${file.error}` : ""}`),
+        ...(issueCode ? [{ issueCode }] : []),
+        ...(snapshot?.progress?.steps ?? workflow?.steps ?? []).map(step => ({ step })),
+        ...files.map(file => ({ file })),
         ...(error || workflow?.error || snapshot?.error ? [error ?? workflow?.error ?? snapshot?.error ?? ""] : []),
         ...(statusError ? [statusError] : []),
       ],

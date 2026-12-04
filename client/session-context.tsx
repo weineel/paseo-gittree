@@ -1,6 +1,6 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode, type SetStateAction } from "react";
-import { createWorkspaceSessions, type WorkspaceSession } from "./workspace-session.ts";
+import { createWorkspaceSessions, type LogText, type WorkspaceSession } from "./workspace-session.ts";
 import { TrackedOperation } from "./tracked-operation.ts";
 
 export function createClientSession(client: PluginClientContext) {
@@ -9,7 +9,7 @@ export function createClientSession(client: PluginClientContext) {
   return {
     workspace,
     openLog(hostId: string, workspaceId: string) { workspace(hostId, workspaceId).reveal(); client.openPanel("source-control", { workspaceId }); },
-    operation(hostId: string, workspaceId: string, key: string, source: string, repository?: string) {
+    operation(hostId: string, workspaceId: string, key: string, source: LogText, repository?: string) {
       const id = JSON.stringify([hostId, workspaceId, key]);
       if (!operations.has(id)) operations.set(id, new TrackedOperation(client, workspace(hostId, workspaceId), source, repository));
       return operations.get(id)!;

@@ -37,12 +37,12 @@ export function useRepositories(workspaceId: string, exclusions: string[], targe
     }
     setState(displayed);
     for (const repository of incoming.repositories) session.values.set(`repository:${repository.id}`, repository.path);
-    if (discover) session.record({ id: "scan", source: "Workspace", title: next.phase === "watching" ? "Watching local changes" : "Discovering repositories", level: "info", details: [`${next.scannedDirectories} directories`, ...next.issues.map(issue => `${issue.path}: ${issue.message}`)] });
-    for (const repository of incoming.repositories) if (repository.statusError) session.record({ id: `status:${repository.id}`, source: "Repository status", repository: repository.path, title: repository.statusError, level: "error" });
+    if (discover) session.record({ id: "scan", source: { key: "workspace" }, title: { key: next.phase === "watching" ? "watching" : "discovering" }, level: "info", details: [{ quantity: "directories", count: next.scannedDirectories }, ...next.issues.map(issue => `${issue.path}: ${issue.message}`)] });
+    for (const repository of incoming.repositories) if (repository.statusError) session.record({ id: `status:${repository.id}`, source: { key: "repositoryStatus" }, repository: repository.path, title: { key: "repositoryStatusFailed" }, level: "error", details: [repository.statusError] });
   });
   useEffect(() => {
     if (subscription.status !== "error" && subscription.status !== "closed") return;
-    session.record({ id: `connection:${discover ? "workspace" : target?.id}`, source: "Connection", title: subscription.status === "error" ? subscription.error.message : "Read observation closed; reconnecting", level: "warning" });
+    session.record({ id: `connection:${discover ? "workspace" : target?.id}`, source: { key: "connection" }, title: { key: "reconnecting" }, level: "warning", details: subscription.status === "error" ? [subscription.error.message] : [] });
     const timer = setTimeout(() => resubscribe("reconnect"), Math.min(15000, 1000 * 2 ** Math.min(failures.current++, 4)));
     return () => clearTimeout(timer);
   }, [subscription]);

@@ -3,10 +3,10 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-export const expectedRuntimeCount = 74;
 export const coreUiTitles = [
   "real Paseo workspace tree, preferences and safe Git interactions",
   "compact workflow keeps the tree visible and reveals one action category at a time",
+  "Traditional Chinese updates the workspace, an open Diff, and existing operation records",
 ];
 
 /** Do not consult the caller's Git configs, credential helper, askpass or netrc. */
@@ -41,7 +41,7 @@ export async function runtimeFiles(directory) {
 
 export async function runtimeFingerprint(directory, expectedFiles) {
   const actual = await runtimeFiles(directory);
-  if (actual.length !== expectedRuntimeCount || JSON.stringify(actual) !== JSON.stringify(expectedFiles)) throw new Error("Candidate runtime file set differs from the exact 74-file source set.");
+  if (JSON.stringify(actual) !== JSON.stringify(expectedFiles)) throw new Error("Candidate runtime file set differs from the source manifest.");
   const hash = createHash("sha256");
   for (const name of actual) {
     const bytes = await readFile(join(directory, name));
@@ -100,7 +100,7 @@ export async function runOwned(file, args, { cwd, env, signal, inherit = false, 
 
 export async function runCoreUi(sourceRoot, fixture, fixturePath, signal, environment = process.env) {
   const reportPath = join(fixture.output, "source-acceptance-report.private.json");
-  const outcome = await runOwned(process.execPath, [join(sourceRoot, "node_modules/@playwright/test/cli.js"), "test", "--config", join(sourceRoot, "playwright.config.ts"), "tests/ui/source-control.spec.ts", "tests/ui/workflow-layout.spec.ts", "--grep", "real Paseo workspace|compact workflow", "--reporter=line,json"], {
+  const outcome = await runOwned(process.execPath, [join(sourceRoot, "node_modules/@playwright/test/cli.js"), "test", "--config", join(sourceRoot, "playwright.config.ts"), "tests/ui/source-control.spec.ts", "tests/ui/workflow-layout.spec.ts", "tests/ui/internationalization.spec.ts", "--grep", coreUiTitles.join("|"), "--reporter=line,json"], {
     cwd: sourceRoot, signal, inherit: true, timeoutMs: 450_000,
     env: { ...environment, PLAYWRIGHT_NO_COPY_PROMPT: "1", PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath, GITTREE_UI_FIXTURE: fixturePath, GITTREE_UI_OUTPUT_DIR: fixture.output },
   });
@@ -108,6 +108,6 @@ export async function runCoreUi(sourceRoot, fixture, fixturePath, signal, enviro
   const cases = [];
   const visit = suites => { for (const suite of suites ?? []) { for (const spec of suite.specs ?? []) for (const test of spec.tests ?? []) cases.push({ title: spec.title, expectedStatus: test.expectedStatus, status: test.results?.at(-1)?.status, attempts: test.results?.length }); visit(suite.suites); } };
   visit(report.suites);
-  const passed = cases.length === 2 && cases.every(test => coreUiTitles.includes(test.title) && test.expectedStatus === "passed" && test.status === "passed" && test.attempts === 1) && new Set(cases.map(test => test.title)).size === 2;
+  const passed = cases.length === coreUiTitles.length && cases.every(test => coreUiTitles.includes(test.title) && test.expectedStatus === "passed" && test.status === "passed" && test.attempts === 1) && new Set(cases.map(test => test.title)).size === coreUiTitles.length;
   return { uiExit: outcome.code, uiSignal: outcome.signal, passed, cases };
 }

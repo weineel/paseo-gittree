@@ -1,10 +1,11 @@
+import type { OperationIssue } from "../shared/operation-issue.ts";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, readFile, readlink, realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { actionSchema, type WorkflowAction, type WorkflowCatalog, type WorkflowPreview, type WorkflowResult, type WorkflowStep } from "../shared/workflow-data.ts";
 import { assertSnapshot, previewChanges, type ChangePreview } from "./changes.ts";
-import { GitError, GitProcess, redactGitDiagnostic, type ScopedGit } from "./git-process.ts";
+import { GitError, GitProcess, operationIssueCode, redactGitDiagnostic, type ScopedGit } from "./git-process.ts";
 import { readStatus, type RepositoryStatus } from "./status.ts";
 
 export interface WorkflowOptions { signal?: AbortSignal; gitProcess?: GitProcess }
@@ -239,27 +240,31 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
   const confirmations: WorkflowPreview["confirmations"] = [];
   const warnings: string[] = [];
   const blockers: string[] = [];
+  const warningIssues: Array<OperationIssue | null> = [];
+  const blockerIssues: Array<OperationIssue | null> = [];
+  const warning = (text: string, issue: OperationIssue) => { warnings.push(text); warningIssues.push(issue); };
+  const blocker = (text: string, issue?: OperationIssue) => { blockers.push(text); blockerIssues.push(issue ?? null); };
   let stagePlan: ChangePreview | undefined;
   let stageAll = false;
   const staged = catalog.status.changes.some((change) => change.indexStatus !== "." && change.indexStatus !== "?");
   const trackedDirty = catalog.status.changes.some((change) => change.kind !== "untracked");
-  const block = async (work: () => Promise<void>) => { try { await work(); } catch (error) { blockers.push(redactGitDiagnostic(error instanceof Error ? error.message : String(error))); } };
-  if (catalog.operation && action.kind !== "continue" && action.kind !== "abort" && action.kind !== "fetch") blockers.push(`A ${catalog.operation} operation is already in progress. Resolve it and use Continue or Abort.`);
+  const block = async (work: () => Promise<void>) => { try { await work(); } catch (error) { blocker(redactGitDiagnostic(error instanceof Error ? error.message : String(error)), error instanceof WorkflowError ? { code: error.code } : undefined); } };
+  if (catalog.operation && action.kind !== "continue" && action.kind !== "abort" && action.kind !== "fetch") blocker(`A ${catalog.operation} operation is already in progress. Resolve it and use Continue or Abort.`, { code: "WORKFLOW_IN_PROGRESS" });
   if (action.kind === "commit" || action.kind === "amend") {
-    if (!action.message.trim()) blockers.push("Enter a commit message.");
-    if (catalog.conflicts.length) blockers.push("Resolve and mark every conflict before committing.");
+    if (!action.message.trim()) blocker("Enter a commit message.", { code: "COMMIT_MESSAGE_REQUIRED" });
+    if (catalog.conflicts.length) blocker("Resolve and mark every conflict before committing.", { code: "COMMIT_CONFLICTS" });
     if (action.kind === "amend") {
       confirmations.push("amend");
-      if (!catalog.head) blockers.push("An unborn repository has no commit to amend.");
-      warnings.push("Amend rewrites the current HEAD commit; an ordinary rejected Push will not be changed into a force push.");
+      if (!catalog.head) blocker("An unborn repository has no commit to amend.", { code: "AMEND_NO_HEAD" });
+      warning("Amend rewrites the current HEAD commit; an ordinary rejected Push will not be changed into a force push.", { code: "AMEND_REWRITES_HEAD" });
     }
     if (!staged && catalog.status.changes.length) {
       stageAll = true;
       confirmations.push("stage-all");
       stagePlan = await previewChanges(ctx.root, "worktree", ["."], { signal: options.signal });
-      for (const issue of stagePlan.issues) blockers.push(`${issue.path}: ${issue.error}`);
-      if (!stagePlan.targets.length) blockers.push("There are no safely stageable changes in this repository.");
-    } else if (!staged && action.kind === "commit") blockers.push("There are no staged changes to commit.");
+      for (const issue of stagePlan.issues) blocker(`${issue.path}: ${issue.error}`, { code: "FILE_BLOCKER", values: { path: issue.path } });
+      if (!stagePlan.targets.length) blocker("There are no safely stageable changes in this repository.", { code: "NO_STAGEABLE_CHANGES" });
+    } else if (!staged && action.kind === "commit") blocker("There are no staged changes to commit.", { code: "NO_STAGED_CHANGES" });
   }
   if (action.kind.startsWith("branch.")) await block(async () => {
     if (action.kind === "branch.create") {
@@ -275,14 +280,14 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
     }
   });
   if (action.kind === "stash.restore" || action.kind === "stash.drop") {
-    if (catalog.stashToken !== action.listToken || !catalog.stashes.some((entry) => entry.selector === action.selector && entry.oid === action.oid)) blockers.push("The selected stash entry changed. Refresh the stash list.");
+    if (catalog.stashToken !== action.listToken || !catalog.stashes.some((entry) => entry.selector === action.selector && entry.oid === action.oid)) blocker("The selected stash entry changed. Refresh the stash list.", { code: "STALE_STASH" });
   }
   if (action.kind === "stash.save") {
-    if (!catalog.head) blockers.push("Create the first commit before saving a Git stash.");
-    if (catalog.conflicts.length) blockers.push("Resolve existing unmerged entries before saving a stash.");
+    if (!catalog.head) blocker("Create the first commit before saving a Git stash.", { code: "STASH_NEEDS_HEAD" });
+    if (catalog.conflicts.length) blocker("Resolve existing unmerged entries before saving a stash.", { code: "STASH_CONFLICTS" });
     if (action.includeUntracked) {
       const scope = await previewChanges(ctx.root, "worktree", ["."], { signal: options.signal });
-      for (const issue of scope.issues) blockers.push(`${issue.path}: ${issue.error}`);
+      for (const issue of scope.issues) blocker(`${issue.path}: ${issue.error}`, { code: "FILE_BLOCKER", values: { path: issue.path } });
     }
   }
   if (action.kind === "merge" || action.kind === "rebase" || action.kind === "cherry-pick") await block(async () => {
@@ -299,9 +304,9 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
       if (trackedDirty && (mergeOption ?? configured)) throw new WorkflowError("AUTOSTASH_DISABLED", "This repository configures automatic stash on a dirty worktree. Commit or manually stash first; the plugin will not stash automatically.");
     }
   });
-  if (action.kind === "commit" && action.publish && !action.after) blockers.push("Publishing after commit requires an explicit Push or Sync action.");
+  if (action.kind === "commit" && action.publish && !action.after) blocker("Publishing after commit requires an explicit Push or Sync action.", { code: "PUBLISH_NEEDS_ACTION" });
   if (action.kind === "commit" && action.after) {
-    if (!catalog.branch) blockers.push("Select a local branch before committing and publishing changes.");
+    if (!catalog.branch) blocker("Select a local branch before committing and publishing changes.", { code: "PUBLISH_NEEDS_BRANCH" });
     if (action.publish) await block(async () => {
       if (catalog.upstream) throw new WorkflowError("UPSTREAM_CHANGED", "An upstream is already configured. Review the current destination before committing.");
       if (!catalog.remotes.some(remote => remote.name === action.publish!.remote)) throw new WorkflowError("INVALID_REMOTE", "Select an available named remote before committing.");
@@ -310,16 +315,16 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
       confirmations.push("publish");
     });
     else {
-      if (!catalog.upstream) blockers.push("Choose the intended remote publication settings before committing.");
+      if (!catalog.upstream) blocker("Choose the intended remote publication settings before committing.", { code: "PUBLISH_NEEDS_DESTINATION" });
       await block(() => pushSafety(ctx.git, catalog));
-      if (action.after === "sync" && catalog.pull.mode === "interactive") blockers.push("Interactive Pull rebase is outside this plugin's scope.");
+      if (action.after === "sync" && catalog.pull.mode === "interactive") blocker("Interactive Pull rebase is outside this plugin's scope.", { code: "INTERACTIVE_SYNC" });
     }
   }
   if (action.kind === "pull" || action.kind === "sync") {
-    if (!catalog.branch || !catalog.upstream) blockers.push("Pull needs an upstream branch. Publish or configure the intended upstream first.");
-    if (catalog.pull.mode === "interactive") blockers.push("The repository configures interactive Pull rebase, which is outside this plugin's scope. Use a non-interactive repository policy or the daemon terminal.");
-    if (trackedDirty && catalog.pull.autostash) blockers.push("Pull would automatically stash local changes. Commit or manually stash first; the plugin will not stash automatically.");
-    warnings.push(`Pull uses the repository Git policy: ${catalog.pull.mode}${catalog.pull.ff ? `, ff=${catalog.pull.ff}` : ""}.`);
+    if (!catalog.branch || !catalog.upstream) blocker("Pull needs an upstream branch. Publish or configure the intended upstream first.", { code: "PULL_NEEDS_UPSTREAM" });
+    if (catalog.pull.mode === "interactive") blocker("The repository configures interactive Pull rebase, which is outside this plugin's scope. Use a non-interactive repository policy or the daemon terminal.", { code: "INTERACTIVE_PULL" });
+    if (trackedDirty && catalog.pull.autostash) blocker("Pull would automatically stash local changes. Commit or manually stash first; the plugin will not stash automatically.", { code: "PULL_AUTOSTASH" });
+    warning(`Pull uses the repository Git policy: ${catalog.pull.mode}${catalog.pull.ff ? `, ff=${catalog.pull.ff}` : ""}.`, { code: "PULL_POLICY", values: { policy: catalog.pull.ff ? `${catalog.pull.mode}, ff=${catalog.pull.ff}` : catalog.pull.mode } });
   }
   if (action.kind === "push" || action.kind === "sync") await block(() => pushSafety(ctx.git, catalog));
   if (action.kind === "publish") await block(async () => {
@@ -328,20 +333,20 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
     if (!catalog.branches.some((branch) => !branch.remote && branch.name === action.localBranch)) throw new WorkflowError("INVALID_BRANCH", "The local publication branch is unavailable.");
     if (boolean(await config(ctx.git, `remote.${action.remote}.mirror`))) throw new WorkflowError("UNSUPPORTED_PUSH", "Mirror publication is outside the non-force Push scope.");
   });
-  if (action.kind === "fetch" && action.remote && !catalog.remotes.some((remote) => remote.name === action.remote)) blockers.push("Select an available named remote.");
+  if (action.kind === "fetch" && action.remote && !catalog.remotes.some((remote) => remote.name === action.remote)) blocker("Select an available named remote.", { code: "FETCH_NEEDS_REMOTE" });
   if (action.kind === "continue" || action.kind === "abort") {
-    if (catalog.operation !== action.operation) blockers.push("The requested recovery action does not match the repository's current operation.");
-    if (action.kind === "continue" && catalog.conflicts.length) blockers.push("Resolve and mark every conflict before continuing.");
+    if (catalog.operation !== action.operation) blocker("The requested recovery action does not match the repository's current operation.", { code: "RECOVERY_MISMATCH" });
+    if (action.kind === "continue" && catalog.conflicts.length) blocker("Resolve and mark every conflict before continuing.", { code: "RECOVERY_CONFLICTS" });
     // Git's merge rebase backend creates rebase-merge/interactive even for an ordinary rebase.
     // It is not proof of an explicitly requested -i session. Recovery dispatches only the actual
     // current operation; the guarded sequence editor refuses any new todo-editor interaction.
-    if (action.kind === "continue") warnings.push("Continue uses Git's prepared commit message, hooks, identity and signing configuration.");
-    else warnings.push("Abort asks Git to restore the operation's previous state; uncommitted changes may prevent complete restoration.");
+    if (action.kind === "continue") warning("Continue uses Git's prepared commit message, hooks, identity and signing configuration.", { code: "CONTINUE_POLICY" });
+    else warning("Abort asks Git to restore the operation's previous state; uncommitted changes may prevent complete restoration.", { code: "ABORT_POLICY" });
   }
   const token = await repositoryFingerprint({ ...ctx, signal: options.signal }, catalog, action, stagePlan);
   return {
     repositoryPath: ctx.root, commonDirectory: ctx.commonDirectory, action, head: catalog.head, branch: catalog.branch,
-    stageAll, paths: stagePlan ? stagePlan.targets.flatMap((target) => target.originalPath ? [target.originalPath, target.path] : [target.path]) : action.kind === "stash.save" ? catalog.status.changes.filter((change) => action.includeUntracked || change.kind !== "untracked").map((change) => change.path) : action.kind === "commit" || action.kind === "amend" ? catalog.status.changes.filter((change) => change.indexStatus !== "." && change.indexStatus !== "?").flatMap((change) => change.originalPath ? [change.originalPath, change.path] : [change.path]) : [], confirmations, warnings, blockers,
+    stageAll, paths: stagePlan ? stagePlan.targets.flatMap((target) => target.originalPath ? [target.originalPath, target.path] : [target.path]) : action.kind === "stash.save" ? catalog.status.changes.filter((change) => action.includeUntracked || change.kind !== "untracked").map((change) => change.path) : action.kind === "commit" || action.kind === "amend" ? catalog.status.changes.filter((change) => change.indexStatus !== "." && change.indexStatus !== "?").flatMap((change) => change.originalPath ? [change.originalPath, change.path] : [change.path]) : [], confirmations, warnings, blockers, warningIssues, blockerIssues,
     fingerprint: token.fingerprint, configHash: token.configHash, refsHash: token.refsHash,
     indexRecords: token.indexRecords, workingFiles: token.workingFiles, ...(stagePlan ? { stagePlan } : {}),
   };
@@ -389,7 +394,12 @@ export async function runWorkflow(repositoryPath: string, prepared: PreparedWork
     const step = steps.find((entry) => entry.name === name)!;
     step.state = "running"; await notify(name);
     try { await work(); step.state = "succeeded"; }
-    catch (error) { step.state = "failed"; step.message = redactGitDiagnostic(error instanceof Error ? error.message : String(error)); throw error; }
+    catch (error) {
+      step.state = "failed";
+      step.message = redactGitDiagnostic(error instanceof Error ? error.message : String(error));
+      step.issueCode = operationIssueCode(error);
+      throw error;
+    }
     finally { await notify(name); }
   };
   try {
@@ -448,7 +458,11 @@ export async function runWorkflow(repositoryPath: string, prepared: PreparedWork
           const before = await git(["rev-parse", "--verify", "--quiet", "refs/stash"], { allowedExitCodes: [0, 1] });
           await git(["--no-literal-pathspecs", "stash", "push", ...(action.includeUntracked ? ["--include-untracked"] : []), "--message", action.message], settings);
           const after = await git(["rev-parse", "--verify", "--quiet", "refs/stash"], { allowedExitCodes: [0, 1] });
-          if (before.status === after.status && before.stdout.equals(after.stdout)) steps.find((step) => step.name === action.kind)!.message = "No applicable changes; no new stash entry was created.";
+          if (before.status === after.status && before.stdout.equals(after.stdout)) {
+            const step = steps.find(entry => entry.name === action.kind)!;
+            step.message = "No applicable changes; no new stash entry was created.";
+            step.issueCode = "STASH_NO_CHANGES";
+          }
         }); break;
         case "stash.restore": await run(action.kind, ["--no-literal-pathspecs", "stash", "apply", ...(action.restoreIndex ? ["--index"] : []), action.oid]); break;
         case "stash.drop": await run(action.kind, ["--no-literal-pathspecs", "stash", "drop", action.selector]); break;
@@ -477,7 +491,12 @@ export async function runWorkflow(repositoryPath: string, prepared: PreparedWork
   } catch (error) {
     result.error = redactGitDiagnostic(error instanceof Error ? error.message : String(error));
     result.code = error instanceof GitError || error instanceof WorkflowError ? error.code : error && typeof error === "object" && "code" in error ? String(error.code) : "WORKFLOW_FAILED";
-    if (options.signal?.aborted || result.code === "ABORTED" || result.code === "ABORT_ERR") result.state = "cancelled";
+    const issueCode = operationIssueCode(error);
+    if (issueCode && issueCode !== result.code) result.issueCode = issueCode;
+    if (options.signal?.aborted || result.code === "ABORTED" || result.code === "ABORT_ERR") {
+      result.state = "cancelled";
+      result.issueCode = "ABORTED";
+    }
     for (const step of steps) if (step.state === "pending") step.state = "skipped";
   }
   try {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { statusSchema } from "./discovery.ts";
+import { issueSchema } from "./operation-issue.ts";
 
 const oid = z.string().regex(/^[a-f\d]{40}(?:[a-f\d]{24})?$/);
 const name = z.string().min(1).max(1024).refine((value) => !value.includes("\0"));
@@ -40,15 +41,16 @@ export const previewSchema = z.object({
   action: actionSchema, head: oid.nullable(), branch: z.string().nullable(),
   stageAll: z.boolean(), paths: z.array(z.string()),
   confirmations: z.array(z.enum(["stage-all", "amend", "publish"])), warnings: z.array(z.string()), blockers: z.array(z.string()),
+  warningIssues: z.array(issueSchema.nullable()).optional(), blockerIssues: z.array(issueSchema.nullable()).optional(),
   fingerprint: z.string(),
 });
-export const workflowStepSchema = z.object({ name: z.string(), state: z.enum(["pending", "running", "succeeded", "failed", "skipped"]), message: z.string().optional() });
+export const workflowStepSchema = z.object({ name: z.string(), state: z.enum(["pending", "running", "succeeded", "failed", "skipped"]), message: z.string().optional(), issueCode: z.string().optional() });
 export const workflowResultSchema = z.object({
   state: z.enum(["succeeded", "failed", "needs-resolution", "cancelled"]),
   action: z.string(),
   steps: z.array(workflowStepSchema),
   status: statusSchema.nullable(), statusError: z.string().optional(),
-  error: z.string().optional(), code: z.string().optional(),
+  error: z.string().optional(), code: z.string().optional(), issueCode: z.string().optional(),
   committedOid: oid.optional(),
 });
 export type WorkflowAction = z.infer<typeof actionSchema>;

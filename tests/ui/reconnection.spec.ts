@@ -134,13 +134,13 @@ test("real daemon restarts restore read subscriptions and drafts without replayi
             if (item.method === "workspace.watch" && input?.workspaceId === fixture.workspaceId) scanWatches.push({ phase, elapsedMs: elapsed() });
           }
           if (direction === "received") {
-            const response = item.payload as { requestId?: string; subscriptionId?: string; error?: string } | undefined;
+            const response = item.payload as { requestId?: string; subscriptionId?: string; event?: { unavailable?: boolean; code?: string } } | undefined;
             if (item.type === "plugin.rpc.subscribe.response" && response?.subscriptionId && response.requestId) {
               const id = jobWatchRequests.get(response.requestId);
               if (id) jobSubscriptions.set(response.subscriptionId, id);
             }
-            const errorOwner = item.type === "plugin.rpc.closed" ? jobSubscriptions.get(response?.subscriptionId ?? "") : item.type === "rpc_error" ? jobWatchRequests.get(response?.requestId ?? "") : undefined;
-            if (firstTicket && errorOwner === firstTicket && /Git operation is unavailable or access is denied/.test(response?.error ?? "")) expiredJobObserved = true;
+            const owner = item.type === "plugin.rpc.event" ? jobSubscriptions.get(response?.subscriptionId ?? "") : undefined;
+            if (firstTicket && owner === firstTicket && response?.event?.unavailable && response.event.code === "JOB_UNAVAILABLE") expiredJobObserved = true;
             const snapshot = jobSnapshotSchema.safeParse(value);
             if (snapshot.success && snapshot.data.id === firstTicket) jobs.push({ phase, status: snapshot.data.status, authKind: snapshot.data.authPrompt?.kind ?? null });
           }

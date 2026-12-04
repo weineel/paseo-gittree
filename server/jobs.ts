@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { authPromptSchema, jobFindRpc, type JobOrigin, jobCancelRpc, jobReadRpc, jobProgressSchema, jobResultSchema, jobWatch, type AuthPrompt, type JobProgress, type JobResult, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
-import { redactGitDiagnostic } from "./git-process.ts";
+import { authPromptSchema, jobFindRpc, type JobOrigin, jobCancelRpc, jobReadRpc, jobProgressSchema, jobResultSchema, jobWatch, unavailableJob, type AuthPrompt, type JobProgress, type JobResult, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
+import { operationIssueCode, redactGitDiagnostic } from "./git-process.ts";
 
 interface Job {
   key: string;
@@ -16,6 +16,10 @@ interface Job {
 }
 export interface JobServiceOptions { retentionMs?: number; maxJobs?: number }
 const cancellation = "Cancelled. Refresh the repository to inspect changes already applied; cancellation does not roll them back.";
+
+class JobUnavailableError extends Error {
+  constructor() { super("Git operation is unavailable or access is denied."); }
+}
 
 function positive(value: number, name: string) {
   if (!Number.isSafeInteger(value) || value <= 0 || value > 2_147_483_647) throw new Error(`${name} must be a positive bounded integer.`);
@@ -92,7 +96,8 @@ export class JobService {
         this.finish(job, job.controller.signal.aborted ? "cancelled" : "succeeded", result, job.controller.signal.aborted ? cancellation : undefined);
       } catch (error) {
         if (this.closed || this.jobs.get(id) !== job) return;
-        this.finish(job, job.controller.signal.aborted ? "cancelled" : "failed", undefined, job.controller.signal.aborted ? `${cancellation}\n${safeError(error, job.secrets)}` : safeError(error, job.secrets));
+        const code = job.controller.signal.aborted ? "ABORTED" : operationIssueCode(error);
+        this.finish(job, job.controller.signal.aborted ? "cancelled" : "failed", undefined, job.controller.signal.aborted ? `${cancellation}\n${safeError(error, job.secrets)}` : safeError(error, job.secrets), code);
       }
     });
     return { id, key };
@@ -215,7 +220,7 @@ export class JobService {
   private authorize(ticket: JobTicket): Job {
     this.prune();
     const job = this.jobs.get(ticket.id);
-    if (!job || typeof ticket.key !== "string" || Buffer.byteLength(ticket.key) !== Buffer.byteLength(job.key) || !timingSafeEqual(Buffer.from(ticket.key), Buffer.from(job.key))) throw new Error("Git operation is unavailable or access is denied.");
+    if (!job || typeof ticket.key !== "string" || Buffer.byteLength(ticket.key) !== Buffer.byteLength(job.key) || !timingSafeEqual(Buffer.from(ticket.key), Buffer.from(job.key))) throw new JobUnavailableError();
     return job;
   }
 
@@ -228,9 +233,9 @@ export class JobService {
     for (const listener of job.observerListeners) { try { listener(job.listeners.size); } catch { /* observers cannot break the job lifecycle */ } }
   }
 
-  private finish(job: Job, status: "succeeded" | "failed" | "cancelled", result?: JobResult, error?: string) {
+  private finish(job: Job, status: "succeeded" | "failed" | "cancelled", result?: JobResult, error?: string, code?: string) {
     const finishedAt = Date.now();
-    job.snapshot = { ...job.snapshot, status, authPrompt: null, cancelRequested: job.controller.signal.aborted, updatedAt: finishedAt, finishedAt, ...(result ? { result } : {}), ...(error ? { error } : {}) };
+    job.snapshot = { ...job.snapshot, status, authPrompt: null, cancelRequested: job.controller.signal.aborted, updatedAt: finishedAt, finishedAt, ...(result ? { result } : {}), ...(error ? { error } : {}), ...(code ? { code } : {}) };
     job.secrets.clear();
     this.publish(job);
     clearTimeout(job.expiry);
@@ -251,9 +256,17 @@ export class JobService {
 }
 
 export function registerJobHandlers(server: PluginServerContext, service: JobService): () => void {
-  server.handle(jobWatch, async ({ ticket }, { push, signal }) => { if (ticket) await service.watch(ticket, push, signal); });
-  server.handle(jobCancelRpc, async (ticket) => service.cancel(ticket));
+  const observe = (read: () => JobSnapshot) => {
+    try { return read(); }
+    catch (error) { if (error instanceof JobUnavailableError) return unavailableJob; throw error; }
+  };
+  server.handle(jobWatch, async ({ ticket }, { push, signal }) => {
+    if (!ticket) return;
+    try { await service.watch(ticket, push, signal); }
+    catch (error) { if (error instanceof JobUnavailableError) await push(unavailableJob); else throw error; }
+  });
+  server.handle(jobCancelRpc, async (ticket) => observe(() => service.cancel(ticket)));
   server.handle(jobFindRpc, async input => service.find(input));
-  server.handle(jobReadRpc, async ticket => service.read(ticket));
+  server.handle(jobReadRpc, async ticket => observe(() => service.read(ticket)));
   return () => service.close();
 }

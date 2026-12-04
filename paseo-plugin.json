@@ -15,6 +15,10 @@
     "zh-CN": {
       "name": "Paseo GitTree",
       "description": "在工作区中发现和管理多个 Git 仓库，默认以文件树展示变更。"
+    },
+    "zh-TW": {
+      "name": "Paseo GitTree",
+      "description": "在工作區中探索及管理多個 Git 儲存庫，預設以檔案樹顯示變更。"
     }
   }
 }

@@ -254,22 +254,22 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(row(data.merge)).toHaveCount(0);
       // Moving into the bottom graph group must retain the actual graph,
       // not silently open a fresh first page or reset its reference selection.
-      await expect(history.getByText("1 references", { exact: true })).toBeVisible();
+      await expect(history.getByText("1 reference", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 600, height: 900 });
       await waitForLayout(page, false);
       await expect(history).toBeVisible();
       await expect(history.getByText("3", { exact: true })).toBeVisible();
-      await expect(history.getByText("1 references", { exact: true })).toBeVisible();
+      await expect(history.getByText("1 reference", { exact: true })).toBeVisible();
       await history.getByRole("button", { name: "Close history", exact: true }).click();
       await expect(history).toBeHidden();
       await openHistory(data.repository);
       await expect(history.getByText("3", { exact: true })).toBeVisible();
-      await expect(history.getByText("1 references", { exact: true })).toBeVisible();
+      await expect(history.getByText("1 reference", { exact: true })).toBeVisible();
       await page.setViewportSize({ width: 1440, height: 1100 });
       await waitForLayout(page, true);
       await expect(history).toBeVisible();
       await expect(history.getByText("3", { exact: true })).toBeVisible();
-      await expect(history.getByText("1 references", { exact: true })).toBeVisible();
+      await expect(history.getByText("1 reference", { exact: true })).toBeVisible();
       await selectFilter("All branches and tags");
       await expect(history.getByText("50", { exact: true })).toBeVisible();
     });

@@ -2,7 +2,7 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, wr
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createUiHost } from "./ui-host.mjs";
-import { assertCleanPackage, cleanChildEnvironment, expectedRuntimeCount, runCoreUi, runOwned, runtimeFiles, runtimeFingerprint } from "./source-acceptance-helpers.mjs";
+import { assertCleanPackage, cleanChildEnvironment, runCoreUi, runOwned, runtimeFiles, runtimeFingerprint } from "./source-acceptance-helpers.mjs";
 
 const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const files = await runtimeFiles(sourceRoot), before = await runtimeFingerprint(sourceRoot, files);
@@ -42,7 +42,7 @@ try {
   const ui = await runCoreUi(sourceRoot, fixture, host.fixturePath, controller.signal, environment);
   controller.signal.throwIfAborted(); await assertCleanPackage(candidate);
   const after = await runtimeFingerprint(sourceRoot, files), cleanAfter = await runtimeFingerprint(candidate, files);
-  result = { before, after, cleanAfter, unchanged: before === after && before === cleanAfter, runtimeFiles: expectedRuntimeCount, developmentPluginPrewarmed: false, sourceKind: "fresh private directory without node_modules or ancestor development dependencies", hostVersion: fixture.daemonVersion, ...ui };
+  result = { before, after, cleanAfter, unchanged: before === after && before === cleanAfter, runtimeFiles: files.length, developmentPluginPrewarmed: false, sourceKind: "fresh private directory without node_modules or ancestor development dependencies", hostVersion: fixture.daemonVersion, ...ui };
   if (ui.uiExit !== 0 || !ui.passed || !result.unchanged) throw new Error("Clean-package UI verification failed, skipped a target, or its source changed.");
 } finally {
   try { await host?.cleanup(); }

@@ -26,13 +26,13 @@ test("partial results and status failures update the original task record and cl
   const id = session.record({ source: "Stage", repository: "/repo", title: "Stage", level: "running" });
   const snapshot: JobSnapshot = {
     id: "f7805217-8141-40a3-80d2-692717c83cc9", status: "succeeded", authPrompt: null, cancelRequested: false, createdAt: 1, updatedAt: 2,
-    result: { type: "changes", status: null, statusError: "Could not re-read repository", results: [{ path: "one", ok: true }, { path: "two", ok: false, error: "External change" }] },
+    result: { type: "changes", status: null, statusError: "Could not re-read repository", results: [{ path: "one", ok: true }, { path: "two", ok: false, code: "STALE_PREVIEW", error: "External change" }] },
   };
   session.job(id, "Stage", "/repo", snapshot);
   assert.equal(session.snapshot().records.length, 1);
   assert.equal(session.snapshot().records[0].level, "error");
   assert.ok(session.snapshot().expanded);
-  assert.deepEqual(session.snapshot().records[0].details, ["✓ one", "✗ two: External change", "Could not re-read repository"]);
+  assert.deepEqual(session.snapshot().records[0].details, [{ file: { path: "one", ok: true } }, { file: { path: "two", ok: false, code: "STALE_PREVIEW", error: "External change" } }, "Could not re-read repository"]);
   session.clear();
   session.job(id, "Stage", "/repo", snapshot, "Connection lost");
   assert.equal(session.snapshot().records.length, 0);
@@ -88,15 +88,16 @@ test("a closed view can read a completed result without holding an authenticatio
     subscribe() { watches++; throw new Error("No interactive view remains"); },
   };
   const operation = new TrackedOperation(transport, session, "Stage", "/repo");
-  const result = operation.run(async () => ticket, { completedNotes: ["COMPLETION_NOTE"] });
-  assert.ok(!JSON.stringify(session.snapshot()).includes("COMPLETION_NOTE"));
+  const warning = { code: "PULL_POLICY", values: { policy: "merge" } };
+  const result = operation.run(async () => ticket, { warnings: ["Pull uses merge."], warningIssues: [warning], completedNotes: [{ key: "conflictSaved" }] });
+  assert.ok(!JSON.stringify(session.snapshot()).includes("conflictSaved"));
   await Promise.resolve();
   context.mock.timers.tick(500);
   assert.equal((await result).status, "succeeded");
   assert.equal(watches, 0);
   assert.equal(reads, 1);
   assert.equal(session.snapshot().records[0].level, "succeeded");
-  assert.ok(session.snapshot().records[0].details.includes("COMPLETION_NOTE"));
+  assert.deepEqual(session.snapshot().records[0].details, [{ warning, fallback: "Pull uses merge." }, { key: "conflictSaved" }]);
   operation.dispose();
 });
 
@@ -139,9 +140,10 @@ test("expired tickets verify HEAD and index while keeping the original operation
       await checked;
       return contract.output.parse({ head: "abc123", changes: 2, staged: 1 });
     },
-    subscribe() {
+    subscribe(contract, _input, listener) {
+      queueMicrotask(() => listener(contract.event.parse({ unavailable: true, code: "JOB_UNAVAILABLE" })));
       const release = async () => {};
-      return Object.assign(release, { release, ready: Promise.reject(new Error("Git operation is unavailable or access is denied")) });
+      return Object.assign(release, { release, ready: Promise.resolve() });
     },
   };
   const operation = new TrackedOperation(transport, session, "Stage", "worktree");

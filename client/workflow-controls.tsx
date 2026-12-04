@@ -1,3 +1,4 @@
+import { formatCount, messages, type Language } from "./i18n/index.ts";
 import { FeedbackButton, textButtonStyle } from "./button.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
@@ -10,14 +11,13 @@ import type { WorkflowAction, WorkflowCatalog, WorkflowPreview, WorkflowResult }
 import { workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
-import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
 import { changeRowIndent } from "./change-row.tsx";
 import { ScmCheckbox, ScmIconButton } from "./scm-controls.tsx";
 import { ActionMenu } from "./action-menu.tsx";
 import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { useWorkflowCatalog } from "./use-workflow-catalog.ts";
 import { useSessionState } from "./session-context.tsx";
-import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
+import { IssueDetails, useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { SaveStashDialog, ManageStashesDialog } from "./stash-dialog.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
@@ -25,7 +25,7 @@ export interface WorkflowControlsProps {
   workspaceId: string;
   repository: Repository;
   colors: PluginTheme["colors"];
-  language: "en" | "zh-CN";
+  language: Language;
   touch?: boolean;
   available?: boolean;
   onOpenConflict(path: string): void;
@@ -42,11 +42,12 @@ type Section = "commit" | "branches" | "stashSave" | "stashManage" | "integratio
 const hasStaged = (change: Change) => change.kind !== "conflict" && change.kind !== "untracked" && ![".", "?", " "].includes(change.indexStatus);
 
 export function WorkflowControls({ workspaceId, repository, colors, language, touch = false, available = true, onOpenConflict, onSelectGraph, renderHeader, collapsed = false, visible = true, onDetail, children }: WorkflowControlsProps) {
-  const t = language === "zh-CN" ? workflowChinese : workflowEnglish;
+  const copy = messages(language).workflowControls;
+  const t = messages(language).workflow;
   const refreshRepo = useRpc(refreshRepositoryRpc);
   const preview = useRpc(workflowPreviewRpc);
   const runWorkflow = useRpc(workflowRunRpc);
-  const job = useTrackedJob(`workflow:${repository.id}`, "Git workflow", repository.path);
+  const job = useTrackedJob(`workflow:${repository.id}`, { key: "gitWorkflow" }, repository.path);
   const trackedPlan = useMemo(() => previewSchema.safeParse(job.metadata).data, [job.metadata]);
   const localCommit = trackedPlan?.action.kind === "commit" && trackedPlan.action.after === undefined;
   const [message, setMessage] = useSessionState(`commit-message:${repository.id}`, "");
@@ -181,7 +182,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     }).catch(reason => setError(String(reason instanceof Error ? reason.message : reason)));
   };
 
-  useDiagnostic(readError || catalogError, "Git workflow", repository.path);
+  useDiagnostic(readError || catalogError, "gitWorkflow", repository.path);
   const selectedBranch = catalog?.branches.find((branch) => branch.ref === branchRef);
   const selectedRemote = catalog?.remotes.find((remote) => remote.name === remoteName);
   const selectedLocal = selectedBranch && !selectedBranch.remote ? selectedBranch : undefined;
@@ -198,7 +199,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const button = (label: string, action: () => void, disabled = false, primary = false) => <FeedbackButton colors={colors} primary={primary} key={label} accessibilityRole="button" disabled={busy || !ready || disabled} style={{ ...buttonStyle, opacity: busy || !ready || disabled ? 0.45 : 1, backgroundColor: primary ? colors.accent : colors.surface1 }} onPress={action}><Text style={{ ...text, color: primary ? colors.accentForeground : colors.foreground }}>{label}</Text></FeedbackButton>;
   const checkbox = (label: string, value: boolean, change: () => void) => <ScmCheckbox colors={colors} label={label} checked={value} disabled={busy} onPress={change} style={{ ...buttonStyle, ...row }} />;
   const actionName = (action: WorkflowAction) => action.kind === "commit" && action.after ? action.after === "push" ? t.commitPush : t.commitSync : t.actions[action.kind];
-  const sectionTitles = { commit: t.commitOptions, branches: t.branches, stashSave: language === "zh-CN" ? "保存 Stash…" : "Save stash…", stashManage: language === "zh-CN" ? "管理 Stash…" : "Manage stashes…", integration: t.integrationMenu, remotes: t.remoteOperations };
+  const sectionTitles = { commit: t.commitOptions, branches: t.branches, stashSave: copy.saveStash, stashManage: copy.manageStashes, integration: t.integrationMenu, remotes: t.remoteOperations };
   const branchChoices = () => catalog?.branches.length ? catalog.branches.map((branch) => <FeedbackButton colors={colors} key={branch.ref} accessibilityRole="radio" aria-checked={branchRef === branch.ref} accessibilityLabel={`${branch.name}${branch.remote ? ` (${t.remoteRef})` : ""}`} accessibilityState={{ checked: branchRef === branch.ref, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, flexDirection: "column", alignItems: "flex-start" }} onPress={() => setBranchRef(branch.ref)}>
     <View style={row}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text style={{ ...text, color: branchRef === branch.ref ? colors.accent : colors.foreground }}>{branch.name}{branch.current ? ` (${t.current})` : ""}{branch.remote ? ` (${t.remoteRef})` : ""}</Text></View><Text selectable numberOfLines={1} style={{ ...muted, fontSize: 10 }}>{branch.oid}</Text>
   </FeedbackButton>) : <Text style={muted}>{t.noBranches}</Text>;
@@ -262,7 +263,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} showCancel={!localCommit} />
     {retryRemote ? button(t.retryRemote, () => void prepare(retryRemote, retryRemote.kind === "publish")) : null}
     {operationButtons()}
-    {conflicts.length ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></FeedbackButton> : null}
+    {conflicts.length ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{formatCount(language, messages(language).quantities.conflictedFiles, conflicts.length)}</Text></FeedbackButton> : null}
     </View>
     <View style={{ paddingBottom: 12 }}>{children}</View>
     </View>
@@ -335,9 +336,9 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
           {review.action.kind === "branch.delete" ? <Text style={{ color: colors.statusWarning }}>{t.deleteBranchWarning}</Text> : null}
           {review.action.kind === "stash.drop" ? <Text style={{ color: colors.statusWarning }}>{t.dropStashWarning}</Text> : null}
           {review.action.kind === "abort" ? <Text style={{ color: colors.statusWarning }}>{t.abortWarning}</Text> : null}
-          {staleStash ? <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{language === "zh-CN" ? "Stash 列表已变更，请重新选择条目。" : "The stash list changed. Select the entry again."}</Text> : null}
-          {review.blockers.length ? <View accessibilityRole="alert"><Text style={{ color: colors.statusDanger }}>{t.blockers}</Text>{review.blockers.map((blocker, index) => <Text selectable key={index} style={{ color: colors.statusDanger }}>{blocker}</Text>)}</View> : null}
-          {review.warnings.length ? <View><Text style={text}>{t.warnings}</Text>{review.warnings.map((warning, index) => <Text selectable key={index} style={muted}>{warning}</Text>)}</View> : null}
+          {staleStash ? <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{copy.theStashListChangedSelectTheEntryAgain}</Text> : null}
+          {review.blockers.length ? <View accessibilityRole="alert"><Text style={{ color: colors.statusDanger }}>{t.blockers}</Text>{review.blockers.map((blocker, index) => <IssueDetails key={index} language={language} issue={review.blockerIssues?.[index] ?? undefined} fallback={blocker} diagnostic={review.blockerIssues?.[index]?.code === "FILE_BLOCKER" ? blocker : undefined} style={{ color: colors.statusDanger }} />)}</View> : null}
+          {review.warnings.length ? <View><Text style={text}>{t.warnings}</Text>{review.warnings.map((warning, index) => <IssueDetails key={index} language={language} issue={review.warningIssues?.[index] ?? undefined} fallback={warning} style={muted} />)}</View> : null}
           <Text style={{ ...text, fontWeight: "600" }}>{review.stageAll ? t.stageAll : t.scope}</Text>
           {review.paths.length ? review.paths.map(path => <Text selectable key={path} style={text}>{path}</Text>) : <Text style={muted}>{t.noPaths}</Text>}
     </ConfirmDialog> : null}

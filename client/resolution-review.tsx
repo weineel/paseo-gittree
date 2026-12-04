@@ -1,4 +1,5 @@
-import { useDiagnostic, LogNotice, ViewLogButton } from "./diagnostics.tsx";
+import { messages, type Language } from "./i18n/index.ts";
+import { IssueDetails, useDiagnostic, LogNotice, ViewLogButton } from "./diagnostics.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useState } from "react";
@@ -9,14 +10,14 @@ import { JobInteraction } from "./job-interaction.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 export interface ResolutionRequest { workspaceId: string; repositoryId: string; paths: string[]; directoryScope?: string }
-export function ResolutionReviewPanel({ request, colors, language, available = true, onClose }: { request: ResolutionRequest; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; available?: boolean; onClose(): void }) {
-  const zh = language === "zh-CN";
+export function ResolutionReviewPanel({ request, colors, language, available = true, onClose }: { request: ResolutionRequest; colors: PluginTheme["colors"]; language: Language; available?: boolean; onClose(): void }) {
+  const copy = messages(language).resolutionReview;
   const preview = useRpc(resolutionPreviewRpc), apply = useRpc(resolutionApplyRpc);
-  const job = useTrackedJob(`resolution:${request.repositoryId}`, "Resolve conflicts", request.repositoryId);
+  const job = useTrackedJob(`resolution:${request.repositoryId}`, { key: "resolveConflicts" }, request.repositoryId);
   const [review, setReview] = useState<ResolutionReview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
-  useDiagnostic(readError, "Conflict resolution", request.repositoryId);
+  useDiagnostic(readError, "conflictResolution", request.repositoryId);
   const text = { color: colors.foreground };
   useEffect(() => {
     let live = true;
@@ -31,12 +32,12 @@ export function ResolutionReviewPanel({ request, colors, language, available = t
       if (completed.result?.type !== "conflict" || completed.result.action !== "resolved") throw new Error(completed.error ?? "The conflict operation did not return its actual result.");
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
   };
-  return <ConfirmDialog colors={colors} title={zh ? "标记冲突已解决" : "Mark conflicts resolved"} confirmLabel={review ? zh ? "确认标记这些文件已解决" : "Confirm mark these files resolved" : undefined} cancelLabel={review ? zh ? "取消" : "Cancel" : zh ? "关闭" : "Close"} onConfirm={review ? () => void execute() : undefined} onCancel={onClose} busy={job.busy} disabled={!available || !review?.targets.length} testID="gittree-resolution-review">
-      <Text style={text}>{zh ? "仅把下列文件在磁盘上的当前内容暂存为解决结果，不自动编辑文件或继续 Git 操作。已删除的文件会暂存删除。" : "Stage only these files' current contents as the resolution. Files are not edited and the Git operation is not continued automatically. Missing files stage their deletion."}</Text>
+  return <ConfirmDialog colors={colors} title={copy.markConflictsResolved} confirmLabel={review ? copy.confirmMarkTheseFilesResolved : undefined} cancelLabel={review ? copy.cancel : copy.close} onConfirm={review ? () => void execute() : undefined} onCancel={onClose} busy={job.busy} disabled={!available || !review?.targets.length} testID="gittree-resolution-review">
+      <Text style={text}>{copy.stageOnlyTheseFilesCurrentContentsAsThe}</Text>
       <LogNotice error={error} colors={colors} language={language} beforeOpen={onClose} />
       <ViewLogButton colors={colors} language={language} beforeOpen={onClose} />
-      {review?.targets.map(target => <Text key={target.path} selectable style={text}>{target.path}{target.missing ? zh ? " — 将标记删除解决" : " — stage deletion" : ""}{target.markers ? zh ? " — 仍有冲突标记，请检查" : " — conflict markers remain; inspect first" : ""}</Text>)}
-      {review?.issues.map(issue => <Text key={issue.path} selectable style={text}>{issue.path}: {issue.error}</Text>)}
+      {review?.targets.map(target => <Text key={target.path} selectable style={text}>{target.path}{target.missing ? copy.stageDeletion : ""}{target.markers ? copy.conflictMarkersRemainInspectFirst : ""}</Text>)}
+      {review?.issues.map(issue => <IssueDetails key={issue.path} language={language} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={text} />)}
       <JobInteraction job={job} colors={colors} language={language} beforeOpenLog={onClose} />
   </ConfirmDialog>;
 }

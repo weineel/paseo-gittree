@@ -1,19 +1,20 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { issueSchema } from "./operation-issue.ts";
 import { repositoryInput } from "./changes.ts";
 import { jobTicketSchema } from "./jobs.ts";
 
 export const conflictViewSchema = z.object({
   path: z.string(), fingerprint: z.string(), exists: z.boolean(),
   kind: z.enum(["text", "binary", "large", "missing", "symlink", "submodule", "unsupported"]),
-  content: z.string().nullable(), bytes: z.number(), reason: z.string().nullable(),
+  content: z.string().nullable(), bytes: z.number(), reason: z.string().nullable(), issue: issueSchema.optional(),
   lineEnding: z.enum(["lf", "crlf", "mixed"]), markers: z.boolean(),
   stages: z.array(z.object({ stage: z.number(), mode: z.string(), oid: z.string() })),
 });
 export const resolutionReviewSchema = z.object({
   previewId: z.string(),
   targets: z.array(z.object({ path: z.string(), missing: z.boolean(), markers: z.boolean(), kind: conflictViewSchema.shape.kind })),
-  issues: z.array(z.object({ path: z.string(), error: z.string() })),
+  issues: z.array(z.object({ path: z.string(), error: z.string(), code: z.string().optional() })),
 });
 export const conflictReadRpc = defineRpc({ name: "conflicts.read", input: repositoryInput.extend({ path: z.string().min(1) }), output: conflictViewSchema });
 export const conflictSaveRpc = defineRpc({ name: "conflicts.save", input: repositoryInput.extend({ requestId: z.string().min(1).max(128), path: z.string(), fingerprint: z.string(), content: z.string().max(1024 * 1024) }), output: jobTicketSchema });

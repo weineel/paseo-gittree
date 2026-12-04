@@ -35,15 +35,19 @@ export const jobSnapshotSchema = z.object({
   finishedAt: z.number().optional(),
   result: jobResultSchema.optional(),
   error: z.string().optional(),
+  code: z.string().optional(),
 });
+export const unavailableJob = { unavailable: true, code: "JOB_UNAVAILABLE" } as const;
+const jobObservationSchema = z.union([jobSnapshotSchema, z.object({ unavailable: z.literal(true), code: z.literal(unavailableJob.code) })]);
+export type JobObservation = z.infer<typeof jobObservationSchema>;
 export const jobWatch = defineSubscription({
   name: "jobs.watch",
   input: z.object({ ticket: jobTicketSchema.nullable(), revision: z.number().optional() }),
-  event: jobSnapshotSchema,
+  event: jobObservationSchema,
 });
-export const jobCancelRpc = defineRpc({ name: "jobs.cancel", input: jobTicketSchema, output: jobSnapshotSchema });
+export const jobCancelRpc = defineRpc({ name: "jobs.cancel", input: jobTicketSchema, output: jobObservationSchema });
 /** Read progress without claiming an interactive authentication observer. */
-export const jobReadRpc = defineRpc({ name: "jobs.read", input: jobTicketSchema, output: jobSnapshotSchema });
+export const jobReadRpc = defineRpc({ name: "jobs.read", input: jobTicketSchema, output: jobObservationSchema });
 export type JobTicket = z.infer<typeof jobTicketSchema>;
 export type JobResult = z.infer<typeof jobResultSchema>;
 export type JobSnapshot = z.infer<typeof jobSnapshotSchema>;

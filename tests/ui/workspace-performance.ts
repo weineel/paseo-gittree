@@ -44,7 +44,7 @@ export async function measureWorkspacePerformance(page: Page, fixture: UiHostFix
   const header = card.getByTestId(`gittree-repository-header-${repository.id}`);
 
   const rowId = (group: string) => `gittree-file-${JSON.stringify([repository.id, group, "file", "timing.txt"])}`;
-  const stage = card.getByRole("button", { name: `Stage: ${repository.path} · Changes · timing.txt (1 shown files)`, exact: true });
+  const stage = card.getByRole("button", { name: `Stage: ${repository.path} · Changes · timing.txt (1 shown file)`, exact: true });
   const samples: { kind: "stage" | "save"; index: number; time: number; ms: number; ok: boolean; feedback?: string; error?: string }[] = [];
   let failureLog: string | null = null;
   const p95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1];

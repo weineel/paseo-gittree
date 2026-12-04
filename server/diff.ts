@@ -36,6 +36,7 @@ export interface DiffSnapshot {
   kind: "text" | "image" | "binary" | "large" | "conflict" | "unsupported";
   image?: ImageComparison | null;
   reason: string | null;
+  issue?: import("../shared/operation-issue.ts").OperationIssue;
   oldMode: string | null;
   newMode: string | null;
   oldExists: boolean;
@@ -178,17 +179,18 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
       view.oldExists, view.newExists, view.oldBytes, view.newBytes, view.hunks,
     ])).digest("hex");
   };
-  const unavailable = async (kind: DiffSnapshot["kind"], reason: string | null) => {
+  const unavailable = async (kind: DiffSnapshot["kind"], reason: string | null, issue?: DiffSnapshot["issue"]) => {
     view.kind = kind;
     view.reason = reason;
+    if (issue) view.issue = issue;
     view.hunks = [];
     await assertSnapshot(file, { signal: options.signal });
     bindDiff();
     return result;
   };
-  if (file.indexEntries.some((entry) => entry.path === path && entry.stage !== 0)) return unavailable("conflict", "Resolve this conflicted file before selecting text changes; file viewing and conflict operations remain available.");
-  if ([oldEntry?.mode, newEntry?.mode, index?.mode].some((mode) => mode === "160000")) return unavailable("unsupported", "This is a submodule change; manage its files in the discovered submodule repository.");
-  if ([oldEntry?.mode, newEntry?.mode, index?.mode].some((mode) => mode === "120000") || working?.kind === "symlink" || working?.kind === "directory") return unavailable("unsupported", "Symbolic links and directory entries support file-level Git operations, not selective text changes.");
+  if (file.indexEntries.some((entry) => entry.path === path && entry.stage !== 0)) return unavailable("conflict", "Resolve this conflicted file before selecting text changes; file viewing and conflict operations remain available.", { code: "DIFF_CONFLICT" });
+  if ([oldEntry?.mode, newEntry?.mode, index?.mode].some((mode) => mode === "160000")) return unavailable("unsupported", "This is a submodule change; manage its files in the discovered submodule repository.", { code: "DIFF_SUBMODULE" });
+  if ([oldEntry?.mode, newEntry?.mode, index?.mode].some((mode) => mode === "120000") || working?.kind === "symlink" || working?.kind === "directory") return unavailable("unsupported", "Symbolic links and directory entries support file-level Git operations, not selective text changes.", { code: "DIFF_SPECIAL_ENTRY" });
   const blob = async (entry: { oid: string } | undefined, limit = maxBytes): Promise<Buffer | null> => {
     if (!entry) return Buffer.alloc(0);
     const size = await blobSize(entry);
@@ -210,10 +212,10 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
   }
   const attributes = (await git(["check-attr", "-z", "diff", "--", path], { signal: options.signal })).stdout.toString("utf8").split("\0");
   const driver = attributes[2];
-  if (driver === "unset") return unavailable("binary", "Git attributes mark this file as binary; file-level Git operations remain available.");
+  if (driver === "unset") return unavailable("binary", "Git attributes mark this file as binary; file-level Git operations remain available.", { code: "DIFF_ATTRIBUTE_BINARY" });
   if (driver && driver !== "set" && driver !== "unspecified") {
     const binaryDriver = await git(["config", "--bool", "--get", `diff.${driver}.binary`], { signal: options.signal, allowedExitCodes: [0, 1] });
-    if (binaryDriver.status === 0 && binaryDriver.stdout.toString().trim() === "true") return unavailable("binary", "The configured Git diff driver marks this file as binary; file-level Git operations remain available.");
+    if (binaryDriver.status === 0 && binaryDriver.stdout.toString().trim() === "true") return unavailable("binary", "The configured Git diff driver marks this file as binary; file-level Git operations remain available.", { code: "DIFF_DRIVER_BINARY" });
   }
   const old = await blob(oldEntry);
   let target: Buffer | null;
@@ -223,7 +225,7 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
     target = rawWorktree.bytes;
     view.newBytes = rawWorktree.size;
   }
-  if (!old || !target) return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`);
+  if (!old || !target) return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`, { code: "DIFF_BYTE_LIMIT", values: { bytes: maxBytes } });
   try {
     result.base = text(old);
     if (!view.oldExists) view.hunks = fullHunk(text(target), "add");
@@ -236,16 +238,16 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
       if (group === "index") args.push(oldEntry!.oid, newEntry!.oid);
       else args.push("--", path);
       const patch = await git(args, { signal: options.signal, maxOutputBytes: maxBytes * 4 + 65_536, allowedExitCodes: [0, 1] });
-      if (/^(?:Binary files |GIT binary patch)/m.test(patch.stdout.toString("utf8"))) return unavailable("binary", "Git treats this file as binary; file-level Git operations remain available.");
+      if (/^(?:Binary files |GIT binary patch)/m.test(patch.stdout.toString("utf8"))) return unavailable("binary", "Git treats this file as binary; file-level Git operations remain available.", { code: "DIFF_BINARY" });
       view.hunks = parseHunks(text(patch.stdout));
       const canonicalTarget = compose(result.base, view.hunks, () => true);
       view.newBytes = Buffer.byteLength(canonicalTarget);
-      if (view.newBytes > maxBytes) return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`);
+      if (view.newBytes > maxBytes) return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`, { code: "DIFF_BYTE_LIMIT", values: { bytes: maxBytes } });
       if (group === "index" && canonicalTarget !== text(target)) throw new DiffError("UNSUPPORTED_DIFF", "Git's text diff did not reproduce the index content.");
     }
   } catch (error) {
-    if (error instanceof DiffError && error.code === "UNSUPPORTED_DIFF") return unavailable("binary", error.message);
-    if (error && typeof error === "object" && "code" in error && error.code === "OUTPUT_LIMIT") return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`);
+    if (error instanceof DiffError && error.code === "UNSUPPORTED_DIFF") return unavailable("binary", error.message, { code: "DIFF_UNSUPPORTED_TEXT" });
+    if (error && typeof error === "object" && "code" in error && error.code === "OUTPUT_LIMIT") return unavailable("large", `Text diff exceeds the ${maxBytes}-byte preview limit. File-level Git operations remain available.`, { code: "DIFF_BYTE_LIMIT", values: { bytes: maxBytes } });
     throw error;
   }
   view.baseText = result.base;

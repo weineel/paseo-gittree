@@ -20,7 +20,7 @@ test("all operation results use the left log group; spacing, drag persistence an
   const [titleBox, inputBox, commitBox] = await Promise.all([header.boundingBox(), input.boundingBox(), commit.boundingBox()]);
   expect(Math.abs(inputBox!.y - titleBox!.y - titleBox!.height - 8)).toBeLessThanOrEqual(1);
   expect(Math.abs(commitBox!.y - inputBox!.y - inputBox!.height - 8)).toBeLessThanOrEqual(1);
-  await card.getByRole("button", { name: `Stage: ${repository.path} · Changes (1 shown files)`, exact: true }).click();
+  await card.getByRole("button", { name: `Stage: ${repository.path} · Changes (1 shown file)`, exact: true }).click();
   await expect.poll(() => gitInFixture(fixture, repository.path, "diff", "--cached", "--name-only")).toBe("file.txt\n");
   const logs = panel.getByTestId("gittree-log-toggle");
   if (await logs.getAttribute("aria-expanded") !== "true") await logs.click();

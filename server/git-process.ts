@@ -63,6 +63,15 @@ export class GitError extends Error {
   }
 }
 
+export function operationIssueCode(error: unknown): string | undefined {
+  if (error instanceof GitError) {
+    if (error.category === "authentication") return "AUTHENTICATION";
+    if (error.category === "lock") return "LOCK";
+    return error.code;
+  }
+  return error instanceof Error && "code" in error && typeof error.code === "string" && /^[A-Z_]+$/.test(error.code) ? error.code : undefined;
+}
+
 export interface GitResult {
   /** Byte-exact internal repository data. Do not log or display as a diagnostic. */
   stdout: Buffer;

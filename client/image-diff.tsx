@@ -1,3 +1,4 @@
+import { formatCount, formatMessage, formatNumber, messages, type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -8,7 +9,7 @@ import { useDiagnostic } from "./diagnostics.tsx";
 
 type Colors = PluginTheme["colors"];
 type Scope = { workspaceId: string; repositoryId: string };
-type Props = { image: ImageComparison; scope: Scope; colors: Colors; language: "en" | "zh-CN"; touch: boolean; embedded?: boolean };
+type Props = { image: ImageComparison; scope: Scope; colors: Colors; language: Language; touch: boolean; embedded?: boolean };
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 function pngUri(bytes: Uint8Array): string {
@@ -34,14 +35,15 @@ function frameAt(delays: number[], elapsed: number): number {
   return Math.max(0, delays.length - 1);
 }
 
-function unavailable(side: ImageSide, zh: boolean) {
+function unavailable(side: ImageSide, language: Language) {
+  const copy = messages(language).imageDiff;
   if (side.state === "large") {
-    if (side.size > IMAGE_MAX_BYTES) return zh ? "超过 8 MiB 预览上限" : "Exceeds the 8 MiB preview limit";
-    return zh ? `超过 ${IMAGE_MAX_PIXELS / 10_000} 万像素预览上限` : "Exceeds the 16 million pixel preview limit";
+    if (side.size > IMAGE_MAX_BYTES) return copy.exceedsThe8MibPreviewLimit;
+    return formatMessage(language, copy.pixelLimit, { pixels: IMAGE_MAX_PIXELS });
   }
-  if (side.state === "lfs") return zh ? "此版本只有 Git LFS 指针" : "This version contains a Git LFS pointer";
-  if (side.state === "invalid") return zh ? "图片内容损坏或无法解码" : "The image is damaged or cannot be decoded";
-  return zh ? "图片内容不可用" : "Image content is unavailable";
+  if (side.state === "lfs") return copy.thisVersionContainsAGitLfsPointer;
+  if (side.state === "invalid") return copy.theImageIsDamagedOrCannotBeDecoded;
+  return copy.imageContentIsUnavailable;
 }
 
 export function FileImagePreview({ image, children, ...props }: Omit<Props, "image"> & { image?: ImageComparison | null; children: ReactNode }) {
@@ -53,7 +55,7 @@ export function FileImagePreview({ image, children, ...props }: Omit<Props, "ima
     {svg ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
       {(["source", "image"] as const).map(value => <FeedbackButton key={value} colors={props.colors} accessibilityRole="tab" aria-selected={mode === value}
         onPress={() => setMode(value)} style={textButtonStyle(props.colors, props.touch)}>
-        <Text style={text}>{value === "source" ? props.language === "zh-CN" ? "源码" : "Source" : props.language === "zh-CN" ? "图片" : "Image"}</Text>
+        <Text style={text}>{value === "source" ? messages(props.language).imageDiff.source : messages(props.language).imageDiff.image}</Text>
       </FeedbackButton>)}
     </View> : null}
     {svg && mode === "source" ? children : <ImageDiff key={JSON.stringify([image.old?.id, image.new?.id, image.old?.state, image.new?.state])} image={image} {...props} />}
@@ -61,11 +63,11 @@ export function FileImagePreview({ image, children, ...props }: Omit<Props, "ima
 }
 
 function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
-  const zh = language === "zh-CN";
+  const copy = messages(language).imageDiff;
   const window = useWindowDimensions();
   const readFrame = useRpc(imageFrameRpc);
-  const entries = image.identical ? [{ side: image.new ?? image.old!, label: zh ? "图片" : "Image", key: "new" }]
-    : [{ side: image.old, label: zh ? "旧图" : "Old image", key: "old" }, { side: image.new, label: zh ? "新图" : "New image", key: "new" }].filter(entry => entry.side !== null);
+  const entries = image.identical ? [{ side: image.new ?? image.old!, label: copy.image, key: "new" }]
+    : [{ side: image.old, label: copy.oldImage, key: "old" }, { side: image.new, label: copy.newImage, key: "new" }].filter(entry => entry.side !== null);
   const ready = entries.flatMap(entry => entry.side?.id ? [entry.side] : []);
   const [frames, setFrames] = useState<Record<string, Record<number, string>>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -81,7 +83,7 @@ function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
   currentPosition.current = position;
   const live = useRef(true);
   const animated = ready.some(side => side.delays.length > 1);
-  useDiagnostic(Object.values(errors).join("\n"), "Image diff", scope.repositoryId);
+  useDiagnostic(Object.values(errors).join("\n"), "imageDiff", scope.repositoryId);
   const load = async (side: ImageSide, frame: number) => {
     const uri = pngUri(await readFrame({ ...scope, id: side.id!, frame }));
     await Image.prefetch(uri);
@@ -184,20 +186,20 @@ function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
       {[true, false].map(value => <FeedbackButton key={String(value)} colors={colors} accessibilityRole="button" aria-pressed={fit === value}
         style={textButtonStyle(colors, touch)} onPress={() => { setFit(value); setPosition({ x: 0, y: 0 }); }}>
-        <Text style={text}>{value ? zh ? "适应" : "Fit" : "100%"}</Text>
+        <Text style={text}>{value ? copy.fit : "100%"}</Text>
       </FeedbackButton>)}
       {animated ? <FeedbackButton colors={colors} accessibilityRole="button" aria-busy={preparing} disabled={preparing || playing || ready.some(side => !frames[side.id!]?.[0])}
         style={textButtonStyle(colors, touch)} onPress={() => void play()}>
-        <Text style={text}>{preparing ? zh ? "准备播放…" : "Preparing…" : played ? zh ? "重播" : "Replay" : zh ? "播放" : "Play"}</Text>
+        <Text style={text}>{preparing ? copy.preparing : played ? copy.replay : copy.play}</Text>
       </FeedbackButton> : null}
-      {animated ? <Text style={{ ...text, color: colors.foregroundMuted }}>{zh ? "动图" : "Animated"}</Text> : null}
+      {animated ? <Text style={{ ...text, color: colors.foregroundMuted }}>{copy.animated}</Text> : null}
     </View>
     {errors.playback ? <Text style={{ ...text, color: colors.statusDanger }}>{errors.playback}</Text> : null}
     <View style={{ flexDirection: "row", gap: 8 }}>
       {entries.map(({ side, label, key }) => <View key={key} style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text style={text}>{label}</Text>
         <Text selectable style={{ ...text, color: colors.foregroundMuted }}>
-          {side!.width !== null ? `${side!.width} × ${side!.height} · ` : ""}{side!.size.toLocaleString()} bytes
+          {side!.width !== null ? `${formatNumber(language, side!.width)} × ${formatNumber(language, side!.height!)} · ` : ""}{formatCount(language, messages(language).quantities.bytes, side!.size)}
         </Text>
       </View>)}
     </View>
@@ -208,11 +210,11 @@ function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
         const imageWidth = (side?.width ?? 0) * scale, imageHeight = (side?.height ?? 0) * scale;
         return <View key={key} testID={`gittree-image-pane-${key}`} {...pan.panHandlers}
           style={{ flex: 1, minWidth: 0, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface0 }}>
-          {side?.state !== "ready" || error ? <Text selectable style={{ ...text, padding: 10 }}>{error ?? unavailable(side!, zh)}</Text> : null}
+          {side?.state !== "ready" || error ? <Text selectable style={{ ...text, padding: 10 }}>{error ?? unavailable(side!, language)}</Text> : null}
           {uri && !error ? <View style={{ position: "absolute", width: imageWidth, height: imageHeight, left: fit ? (paneWidth - imageWidth) / 2 : position.x, top: fit ? (paneHeight - imageHeight) / 2 : position.y, backgroundColor: colors.surface0 }}>
             <Checkerboard colors={colors} />
             <Image accessibilityLabel={label} source={{ uri }} resizeMode="contain" style={{ width: imageWidth, height: imageHeight }}
-              onError={() => setErrors(previous => ({ ...previous, [side!.id!]: zh ? "图片显示失败" : "Image display failed" }))} />
+              onError={() => setErrors(previous => ({ ...previous, [side!.id!]: copy.imageDisplayFailed }))} />
           </View> : null}
         </View>;
       })}

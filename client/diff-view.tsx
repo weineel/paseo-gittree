@@ -1,3 +1,4 @@
+import { messages } from "./i18n/index.ts";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useRpc, useSettings, useTabState } from "@getpaseo/plugin/client";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -10,7 +11,7 @@ import { DiffPanel } from "./diff-panel.tsx";
 import { diffRequestSchema, sameTarget, type createDiffNavigation } from "./diff-navigation.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
-import { useDiagnostic } from "./diagnostics.tsx";
+import { IssueDetails, useDiagnostic } from "./diagnostics.tsx";
 import { useRepositories } from "./use-repositories.ts";
 import { useControlDensity } from "./button.tsx";
 import { TooltipHost } from "./tooltip.tsx";
@@ -22,14 +23,14 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   const colors = theme.colors;
   const settings = useSettings(preferences);
   const language = settings.status === "ready" ? settings.values.language : "en";
-  const zh = language === "zh-CN";
+  const copy = messages(language).diffView;
   const touch = useControlDensity(layout);
   const pending = useSyncExternalStore(requests.subscribe, () => requests.get(host.id, workspaceId));
   const [saved, save] = useTabState(tab, requestSchema, null);
   const request = pending ?? (saved?.workspaceId === workspaceId ? saved : null);
   useEffect(() => { if (pending && (!saved || !sameTarget(saved, pending))) save(pending); }, [pending, saved, save]);
   const preview = useRpc(previewChangesRpc), apply = useRpc(applyChangesRpc);
-  const job = useTrackedJob(`diff-files:${request?.repositoryId}:${request?.group}:${request?.path}`, "Diff file changes", request?.repositoryPath ?? request?.repositoryId);
+  const job = useTrackedJob(`diff-files:${request?.repositoryId}:${request?.group}:${request?.path}`, { key: "diffFiles" }, request?.repositoryPath ?? request?.repositoryId);
   const [revision, setRevision] = useState(0);
   const [selectionBusy, setSelectionBusy] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -37,7 +38,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
   const [error, setError] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   useEffect(() => { setError(null); setReadError(null); setReview(null); }, [pending]);
-  useDiagnostic(readError, "Diff file result", request?.repositoryPath ?? request?.repositoryId);
+  useDiagnostic(readError, "diffResult", request?.repositoryPath ?? request?.repositoryId);
   const exclusions = settings.status === "ready" ? settings.values.workspaces[workspaceId]?.exclusions ?? [] : [];
   const { state: scan, ready } = useRepositories(workspaceId, exclusions, request ? { id: request.repositoryId, path: request.repositoryPath, ...(request.group === "history" ? {} : { file: request.path, group: request.group }) } : undefined, false, { summary: true });
   const repository = scan?.repositories.find(repository => repository.id === request?.repositoryId);
@@ -57,7 +58,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
       setRevision(value => value + 1);
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
   };
-  if (!request) return <Text style={{ color: colors.foreground, padding: 16 }}>{zh ? "从 GitTree 变更列表选择文件。" : "Select a file from GitTree changes."}</Text>;
+  if (!request) return <Text style={{ color: colors.foreground, padding: 16 }}>{copy.selectAFileFromGittreeChanges}</Text>;
   return <TooltipHost colors={colors} touch={touch}><View testID="gittree-diff-view" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <View style={{ height: touch ? 44 : 28, paddingHorizontal: 10, flexDirection: "row", alignItems: "center" }}>
       <Text selectable numberOfLines={1} style={{ flex: 1, color: colors.foregroundMuted, fontSize: 12 }}>{repository?.path ?? request.repositoryPath ?? ""}</Text>
@@ -73,10 +74,10 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
         } catch (reason) { const message = String(reason instanceof Error ? reason.message : reason); setError(message); setReadError(message); }
         finally { setPreparing(false); }
       }} />}
-    {review ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃未暂存更改" : "Confirm discard unstaged changes"} confirmLabel={zh ? "确认丢弃这些文件" : "Confirm discard these files"} cancelLabel={zh ? "取消" : "Cancel"} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} disabled={!available || !review.targets.length} testID="gittree-discard-review">
-      <Text style={{ color: colors.foreground }}>{zh ? "已暂存内容会保留，列出的未跟踪文件将被删除。" : "Staged content is preserved. Listed untracked files will be deleted."}</Text>
-      {review.targets.map(target => <Text selectable key={target.path} style={{ color: colors.foreground }}>{target.deleteUntracked ? zh ? "删除未跟踪文件: " : "Delete untracked file: " : ""}{target.path}</Text>)}
-      {review.issues.map(issue => <Text selectable key={issue.path} style={{ color: colors.statusDanger }}>{issue.path}: {issue.error}</Text>)}
+    {review ? <ConfirmDialog colors={colors} title={copy.confirmDiscardUnstagedChanges} confirmLabel={copy.confirmDiscardTheseFiles} cancelLabel={copy.cancel} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} disabled={!available || !review.targets.length} testID="gittree-discard-review">
+      <Text style={{ color: colors.foreground }}>{copy.stagedContentIsPreservedListedUntrackedFilesWill}</Text>
+      {review.targets.map(target => <Text selectable key={target.path} style={{ color: colors.foreground }}>{target.deleteUntracked ? copy.deleteUntrackedFile : ""}{target.path}</Text>)}
+      {review.issues.map(issue => <IssueDetails key={issue.path} language={language} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={{ color: colors.statusDanger }} />)}
     </ConfirmDialog> : null}
   </View></TooltipHost>;
 }

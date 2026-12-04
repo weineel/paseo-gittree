@@ -440,17 +440,17 @@ export class HistoryService {
       if (!file) fail("INVALID_SCOPE", "Historical file belongs to another commit or snapshot.");
       const entry = structuredClone(file.entry);
       const result: HistoryFile = { snapshotId, oid: file.oid, selectedParent: file.parent, entry, kind: "text", reason: null, old: { oid: entry.oldOid, mode: entry.oldMode, size: entry.oldOid ? null : 0, text: null }, new: { oid: entry.newOid, mode: entry.newMode, size: entry.newOid ? null : 0, text: null }, patch: null, warnings: [] };
-      if (entry.oldMode === "160000" || entry.newMode === "160000") return { ...result, kind: "gitlink", reason: "Submodule commit identities are shown without entering another repository." };
+      if (entry.oldMode === "160000" || entry.newMode === "160000") return { ...result, kind: "gitlink", reason: "Submodule commit identities are shown without entering another repository.", issue: { code: "HISTORY_SUBMODULE" } };
       const values = [...new Set([entry.oldOid, entry.newOid].filter((value): value is string => value !== null))];
       let infos: Map<string, { type: string; size: number }>;
       try { infos = await this.objectInfo(session.path, values, signal); }
       catch (error) {
         if (!(error instanceof GitError) || error.code !== "GIT_EXIT") throw error;
-        return { ...result, kind: "unavailable", reason: "Historical content could not be read locally. Fetch explicitly and refresh.", warnings: [error.message] };
+        return { ...result, kind: "unavailable", reason: "Historical content could not be read locally. Fetch explicitly and refresh.", issue: { code: "HISTORY_READ_FAILED" }, warnings: [error.message] };
       }
       for (const side of [result.old, result.new]) {
         const info = side.oid ? infos.get(side.oid) : undefined;
-        if (side.oid && (!info || info.type !== "blob")) return { ...result, kind: "unavailable", reason: "A historical blob is unavailable locally. Fetch explicitly and refresh." };
+        if (side.oid && (!info || info.type !== "blob")) return { ...result, kind: "unavailable", reason: "A historical blob is unavailable locally. Fetch explicitly and refresh.", issue: { code: "HISTORY_BLOB_MISSING" } };
         side.size = info?.size ?? 0;
       }
       if ((imageFormat(entry.path) || imageFormat(entry.originalPath ?? entry.path)) && ![entry.oldMode, entry.newMode].includes("120000")) {
@@ -461,16 +461,16 @@ export class HistoryService {
           { path: entry.path, exists: Boolean(entry.newOid), size: result.new.size!, bytes: await readSide(result.new) });
         if (imageFormat(entry.path) !== "svg" && imageFormat(entry.originalPath ?? entry.path) !== "svg") return { ...result, kind: "image" };
       }
-      if (entry.oldOid === entry.newOid && entry.oldMode !== entry.newMode) return { ...result, kind: "modeOnly", reason: "Only the file mode changed." };
-      if ([result.old, result.new].some(side => side.size! > MiB)) return { ...result, kind: "large", reason: "Historical content exceeds the 1 MiB per-side display limit." };
+      if (entry.oldOid === entry.newOid && entry.oldMode !== entry.newMode) return { ...result, kind: "modeOnly", reason: "Only the file mode changed.", issue: { code: "HISTORY_MODE_ONLY" } };
+      if ([result.old, result.new].some(side => side.size! > MiB)) return { ...result, kind: "large", reason: "Historical content exceeds the 1 MiB per-side display limit.", issue: { code: "HISTORY_BYTE_LIMIT" } };
       const objects = await this.contents(session.path, values, signal);
       if (values.some(value => objects.get(value)?.type !== "blob")) fail("INVALID_OBJECT", "Historical file content changed object type.");
       const oldBytes = entry.oldOid ? objects.get(entry.oldOid)!.contents : Buffer.alloc(0), newBytes = entry.newOid ? objects.get(entry.newOid)!.contents : Buffer.alloc(0);
       const oldText = decode(oldBytes), newText = decode(newBytes);
-      if (oldBytes.includes(0) || newBytes.includes(0) || oldText.warning || newText.warning) return { ...result, kind: "binary", reason: "Binary or unsupported encoded historical content is not rendered as text." };
-      if ([oldText.text, newText.text].some(text => text.split("\n").length > 20_000)) return { ...result, kind: "large", reason: "Historical text exceeds the 20,000 line display limit." };
+      if (oldBytes.includes(0) || newBytes.includes(0) || oldText.warning || newText.warning) return { ...result, kind: "binary", reason: "Binary or unsupported encoded historical content is not rendered as text.", issue: { code: "HISTORY_BINARY" } };
+      if ([oldText.text, newText.text].some(text => text.split("\n").length > 20_000)) return { ...result, kind: "large", reason: "Historical text exceeds the 20,000 line display limit.", issue: { code: "HISTORY_LINE_LIMIT" } };
       result.old.text = entry.oldOid ? oldText.text : null; result.new.text = entry.newOid ? newText.text : null;
-      if (entry.oldMode === "120000" || entry.newMode === "120000") return { ...result, kind: "symlink", reason: "Symbolic link targets are shown as stored text; links are not followed." };
+      if (entry.oldMode === "120000" || entry.newMode === "120000") return { ...result, kind: "symlink", reason: "Symbolic link targets are shown as stored text; links are not followed.", issue: { code: "HISTORY_SYMLINK" } };
       const directory = await mkdtemp(join(tmpdir(), "gittree-history-diff-"));
       try {
         const before = join(directory, "old"), after = join(directory, "new");
@@ -478,10 +478,10 @@ export class HistoryService {
         let patch: Buffer;
         try {
           patch = (await this.run(session.path, [...patchArgs, "--no-index", "--", before, after], signal, { allowedExitCodes: [0, 1], maxOutputBytes: MiB + 4096 })).stdout;
-        } catch (error) { if (error instanceof GitError && error.code === "OUTPUT_LIMIT") return { ...result, kind: "large", reason: "Historical patch exceeds the 1 MiB display limit.", old: { ...result.old, text: null }, new: { ...result.new, text: null } }; throw error; }
+        } catch (error) { if (error instanceof GitError && error.code === "OUTPUT_LIMIT") return { ...result, kind: "large", reason: "Historical patch exceeds the 1 MiB display limit.", issue: { code: "HISTORY_PATCH_LIMIT" }, old: { ...result.old, text: null }, new: { ...result.new, text: null } }; throw error; }
         const index = patch.indexOf(Buffer.from("\n@@ "));
         const hunks = index < 0 ? Buffer.alloc(0) : patch.subarray(index + 1);
-        if (hunks.length > MiB) return { ...result, kind: "large", reason: "Historical patch exceeds the 1 MiB display limit.", old: { ...result.old, text: null }, new: { ...result.new, text: null } };
+        if (hunks.length > MiB) return { ...result, kind: "large", reason: "Historical patch exceeds the 1 MiB display limit.", issue: { code: "HISTORY_PATCH_LIMIT" }, old: { ...result.old, text: null }, new: { ...result.new, text: null } };
         result.patch = hunks.toString("utf8");
       } finally { await rm(directory, { recursive: true, force: true }); }
       return result;

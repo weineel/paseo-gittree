@@ -1,3 +1,4 @@
+import { type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
@@ -27,7 +28,7 @@ interface ChangeRowProps {
   actions: ReactNode;
   trailing?: ReactNode;
   title?: string;
-  language?: "en" | "zh-CN";
+  language?: Language;
   alwaysShowActions?: boolean;
 }
 

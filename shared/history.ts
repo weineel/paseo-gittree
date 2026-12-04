@@ -1,5 +1,6 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { issueSchema } from "./operation-issue.ts";
 import { repositoryInput } from "./changes.ts";
 import { imageComparisonSchema } from "./images.ts";
 
@@ -36,7 +37,7 @@ export const historyDetailSchema = z.object({
 const sideSchema = z.object({ oid: z.string().nullable(), mode: z.string(), size: z.number().nullable(), text: z.string().nullable() });
 export const historyFileSchema = z.object({
   snapshotId: z.string(), oid: z.string(), selectedParent: z.string().nullable(), entry: historyFileEntrySchema,
-  kind: z.enum(["text", "image", "binary", "large", "unavailable", "symlink", "gitlink", "modeOnly"]), reason: z.string().nullable(),
+  kind: z.enum(["text", "image", "binary", "large", "unavailable", "symlink", "gitlink", "modeOnly"]), reason: z.string().nullable(), issue: issueSchema.optional(),
   image: imageComparisonSchema.nullable().optional(),
   old: sideSchema, new: sideSchema, /** Read-only unified hunks, without filesystem/diff headers. */
   patch: z.string().nullable(), warnings: z.array(z.string()),

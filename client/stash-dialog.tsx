@@ -1,3 +1,4 @@
+import { messages, type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { ScmCheckbox } from "./scm-controls.tsx";
 import { useEffect, useRef, useState } from "react";
@@ -5,24 +6,22 @@ import { ScrollView, Text, TextInput, View, useWindowDimensions } from "react-na
 import type { WorkflowAction, WorkflowCatalog } from "../shared/workflow-data.ts";
 import { FeedbackButton, useTouchControls } from "./button.tsx";
 import { DialogButton, DialogFrame } from "./confirm-dialog.tsx";
-import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
 
 type Props = {
-  colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryName: string; testID: string;
+  colors: PluginTheme["colors"]; language: Language; repositoryName: string; testID: string;
   busy: boolean; ready: boolean; onClose(): void; onAction(action: WorkflowAction): void;
 };
 
 export function SaveStashDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction }: Props) {
-  const zh = language === "zh-CN";
-  const t = zh ? workflowChinese : workflowEnglish;
+  const t = messages(language).workflow;
   const input = useRef<TextInput>(null);
   const [message, setMessage] = useState("");
   const [includeUntracked, setIncludeUntracked] = useState(false);
-  return <DialogFrame colors={colors} title={t.actions["stash.save"]} onShow={() => requestAnimationFrame(() => input.current?.focus())} subtitle={repositoryName} closeLabel={zh ? "关闭" : "Close"} onClose={onClose} busy={busy} testID={testID} footer={<>
+  return <DialogFrame colors={colors} title={t.actions["stash.save"]} onShow={() => requestAnimationFrame(() => input.current?.focus())} subtitle={repositoryName} closeLabel={messages(language).stashDialog.close} onClose={onClose} busy={busy} testID={testID} footer={<>
     <DialogButton colors={colors} label={t.cancel} onPress={onClose} disabled={busy} />
     <DialogButton colors={colors} label={t.actions["stash.save"]} primary disabled={!ready || busy} onPress={() => onAction({ kind: "stash.save", message, includeUntracked })} />
   </>}>
-    <Text style={{ color: colors.foreground, fontSize: 13 }}>{zh ? "说明（选填）" : "Message (optional)"}</Text>
+    <Text style={{ color: colors.foreground, fontSize: 13 }}>{messages(language).stashDialog.messageOptional}</Text>
     <TextInput ref={input} autoFocus accessibilityLabel={t.stashMessage} editable={!busy} value={message} onChangeText={setMessage}
       style={{ minHeight: 34, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.border, color: colors.foreground }} />
     <ScmCheckbox colors={colors} label={t.includeUntracked} checked={includeUntracked} onPress={() => setIncludeUntracked(!includeUntracked)} disabled={busy} />
@@ -33,8 +32,8 @@ type Selection = { selector: string; oid: string; listToken: string };
 export function ManageStashesDialog({ colors, language, repositoryName, testID, busy, ready, onClose, onAction, catalog, visible, readError, retry, running, cancelJob }: Props & {
   catalog: WorkflowCatalog | null; visible: boolean; readError: string | null; retry(): void; running: boolean; cancelJob?: () => void;
 }) {
-  const zh = language === "zh-CN";
-  const t = zh ? workflowChinese : workflowEnglish;
+  const copy = messages(language).stashDialog;
+  const t = messages(language).workflow;
   const touch = useTouchControls();
   const { height } = useWindowDimensions();
   const [selection, select] = useState<Selection | null>(null);
@@ -51,12 +50,12 @@ export function ManageStashesDialog({ colors, language, repositoryName, testID, 
     if (disabled || !selection) return;
     onAction(kind === "stash.restore" ? { kind, ...selection, restoreIndex } : { kind, ...selection });
   };
-  return <DialogFrame colors={colors} title={zh ? "管理 Stash" : "Manage stashes"} subtitle={repositoryName} closeLabel={zh ? "关闭" : "Close"} onClose={onClose} busy={busy && !running} visible={visible} testID={testID} scroll={false}
+  return <DialogFrame colors={colors} title={copy.manageStashes} subtitle={repositoryName} closeLabel={copy.close} onClose={onClose} busy={busy && !running} visible={visible} testID={testID} scroll={false}
     footer={<>
-      <DialogButton colors={colors} label={zh ? "丢弃…" : "Drop…"} danger disabled={disabled} onPress={() => apply("stash.drop")} />
+      <DialogButton colors={colors} label={copy.drop} danger disabled={disabled} onPress={() => apply("stash.drop")} />
       <View style={{ flex: 1 }} />
       {cancelJob ? <DialogButton colors={colors} label={t.cancel} onPress={cancelJob} /> : null}
-      <DialogButton colors={colors} label={zh ? "恢复" : "Restore"} primary disabled={disabled} onPress={() => apply("stash.restore")} />
+      <DialogButton colors={colors} label={copy.restore} primary disabled={disabled} onPress={() => apply("stash.restore")} />
     </>}>
     <View style={{ flexShrink: 1, minHeight: 0 }}>
       <ScrollView testID="gittree-stash-list" ref={list} accessibilityRole="radiogroup" style={{ height: Math.min(228, height * 0.35), flexShrink: 1, minHeight: 0 }}
@@ -81,9 +80,9 @@ export function ManageStashesDialog({ colors, language, repositoryName, testID, 
           <Text selectable style={{ color: colors.foreground, fontSize: 12, fontFamily: "monospace", fontWeight: "600" }}>{selected.selector}</Text>
           <ScrollView testID="gittree-stash-subject" key={selected.selector + selected.oid} style={{ flex: 1, minHeight: 0 }}><Text selectable style={{ color: colors.foreground, fontSize: 13 }}>{selected.subject}</Text></ScrollView>
           <Text selectable style={{ color: colors.foregroundMuted, fontFamily: "monospace", fontSize: 11, lineHeight: 15 }}>{selected.oid}</Text>
-        </> : <Text style={{ color: colors.foregroundMuted, fontSize: 13 }}>{zh ? "选择一条 Stash 查看详情" : "Select a stash to view its details"}</Text>}
+        </> : <Text style={{ color: colors.foregroundMuted, fontSize: 13 }}>{copy.selectAStashToViewItsDetails}</Text>}
       </View>
-      <View style={{ paddingHorizontal: 6, paddingVertical: 3 }}><ScmCheckbox colors={colors} label={zh ? "同时恢复暂存状态" : "Restore staged state"} checked={restoreIndex} onPress={() => setRestoreIndex(!restoreIndex)} disabled={busy} /></View>
+      <View style={{ paddingHorizontal: 6, paddingVertical: 3 }}><ScmCheckbox colors={colors} label={copy.restoreStagedState} checked={restoreIndex} onPress={() => setRestoreIndex(!restoreIndex)} disabled={busy} /></View>
     </View>
   </DialogFrame>;
 }

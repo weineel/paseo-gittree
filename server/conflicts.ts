@@ -2,8 +2,8 @@ import { constants } from "node:fs";
 import { open, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import type { ConflictView } from "../shared/conflicts.ts";
-import { assertSnapshot, snapshotFile, writeWorktreeFile, type FileSnapshot } from "./changes.ts";
-import { withRepositoryWrite, redactGitDiagnostic } from "./git-process.ts";
+import { assertSnapshot, ChangeError, snapshotFile, writeWorktreeFile, type FileSnapshot } from "./changes.ts";
+import { withRepositoryWrite, operationIssueCode, redactGitDiagnostic } from "./git-process.ts";
 import { readStatus, type RepositoryStatus } from "./status.ts";
 
 const MAX_BYTES = 1024 * 1024;
@@ -16,15 +16,15 @@ export interface ConflictResult {
 export interface ResolutionPlan {
   repositoryPath: string;
   targets: Array<{ view: ConflictView; snapshot: FileSnapshot }>;
-  issues: Array<{ path: string; error: string }>;
+  issues: Array<{ path: string; error: string; code?: string }>;
 }
 
 const diagnostic = (error: unknown) => redactGitDiagnostic(error instanceof Error ? error.message : String(error));
-const stale = () => new Error("Conflict content or index changed. Reload the file before saving or marking it resolved.");
+const stale = () => new ChangeError("STALE_PREVIEW", "Conflict content or index changed. Reload the file before saving or marking it resolved.");
 
 async function conflictSnapshot(repositoryPath: string, path: string, options: Options) {
   const status = await readStatus(repositoryPath, options);
-  if (!status.changes.some(change => change.path === path && change.kind === "conflict")) throw new Error("This file is no longer conflicted. Refresh the repository.");
+  if (!status.changes.some(change => change.path === path && change.kind === "conflict")) throw new ChangeError("STALE_PREVIEW", "This file is no longer conflicted. Refresh the repository.");
   const snapshot = await snapshotFile(repositoryPath, path, options);
   if (!snapshot.indexEntries.some(entry => entry.path === path && entry.stage > 0)) throw stale();
   return snapshot;
@@ -37,16 +37,16 @@ async function viewOf(snapshot: FileSnapshot, options: Options): Promise<Conflic
     kind: "text", content: null, bytes: 0, reason: null, lineEnding: "lf", markers: false,
     stages: snapshot.indexEntries.filter(entry => entry.path === snapshot.path).map(({ stage, mode, oid }) => ({ stage, mode, oid })),
   };
-  if (!working || working.kind === "missing") { view.kind = "missing"; view.reason = "The working file is deleted. Create content to keep it, or explicitly mark its deletion resolved."; }
-  else if (working.kind === "directory" || view.stages.some(entry => entry.mode === "160000")) { view.kind = "submodule"; view.reason = "Resolve this submodule's checkout in its own repository, then mark the parent pointer resolved."; }
-  else if (working.kind === "symlink") { view.kind = "symlink"; view.reason = "This is a symbolic-link entry. Edit or replace the link on the daemon host, then reload; the editor never follows its target."; }
-  else if (working.kind !== "file") { view.kind = "unsupported"; view.reason = "This entry cannot be edited as a regular text file."; }
+  if (!working || working.kind === "missing") { view.kind = "missing"; view.reason = "The working file is deleted. Create content to keep it, or explicitly mark its deletion resolved."; view.issue = { code: "CONFLICT_DELETED" }; }
+  else if (working.kind === "directory" || view.stages.some(entry => entry.mode === "160000")) { view.kind = "submodule"; view.reason = "Resolve this submodule's checkout in its own repository, then mark the parent pointer resolved."; view.issue = { code: "CONFLICT_SUBMODULE" }; }
+  else if (working.kind === "symlink") { view.kind = "symlink"; view.reason = "This is a symbolic-link entry. Edit or replace the link on the daemon host, then reload; the editor never follows its target."; view.issue = { code: "CONFLICT_SYMLINK" }; }
+  else if (working.kind !== "file") { view.kind = "unsupported"; view.reason = "This entry cannot be edited as a regular text file."; view.issue = { code: "CONFLICT_UNSUPPORTED" }; }
   else {
     const file = await open(join(snapshot.repositoryPath, snapshot.path), constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
     try {
       const info = await file.stat();
       view.bytes = info.size;
-      if (info.size > MAX_BYTES) { view.kind = "large"; view.reason = `Conflict editing is limited to ${MAX_BYTES} bytes. Edit this file on the daemon host, reload, then mark resolved.`; }
+      if (info.size > MAX_BYTES) { view.kind = "large"; view.reason = `Conflict editing is limited to ${MAX_BYTES} bytes. Edit this file on the daemon host, reload, then mark resolved.`; view.issue = { code: "CONFLICT_BYTE_LIMIT", values: { bytes: MAX_BYTES } }; }
       else {
         const chunks: Buffer[] = [];
         let size = 0;
@@ -62,7 +62,7 @@ async function viewOf(snapshot: FileSnapshot, options: Options): Promise<Conflic
           view.markers = /^(?:<{7}|={7}|>{7})(?: |$)/m.test(view.content);
           const endings = view.content.match(/\r?\n/g) ?? [];
           view.lineEnding = endings.some(ending => ending === "\r\n") ? endings.every(ending => ending === "\r\n") ? "crlf" : "mixed" : "lf";
-        } catch { view.kind = "binary"; view.reason = "This is binary or non-UTF-8 content. Resolve it with the appropriate tool, reload, then mark resolved."; }
+        } catch { view.kind = "binary"; view.reason = "This is binary or non-UTF-8 content. Resolve it with the appropriate tool, reload, then mark resolved."; view.issue = { code: "CONFLICT_BINARY" }; }
       }
     } finally { await file.close(); }
   }
@@ -98,14 +98,14 @@ export async function previewResolution(repositoryPath: string, paths: string[],
   const plan: ResolutionPlan = { repositoryPath: root, targets: [], issues: [] };
   for (const path of [...new Set(paths)]) {
     try {
-      if (options.directoryScope && options.directoryScope !== "." && path !== options.directoryScope && !path.startsWith(`${options.directoryScope}/`)) throw new Error("This file is outside the selected directory.");
+      if (options.directoryScope && options.directoryScope !== "." && path !== options.directoryScope && !path.startsWith(`${options.directoryScope}/`)) throw new ChangeError("INVALID_SCOPE", "This file is outside the selected directory.");
       const snapshot = await conflictSnapshot(root, path, options);
       if (options.expectedView && snapshot.fingerprint !== options.expectedView.fingerprint) throw stale();
       const view = await viewOf(snapshot, options);
       plan.targets.push({ snapshot, view: { ...view, content: null } });
     } catch (error) {
       if (options.signal?.aborted || options.expectedView) throw error;
-      plan.issues.push({ path, error: diagnostic(error) });
+      plan.issues.push({ path, error: diagnostic(error), ...(error instanceof ChangeError ? { code: error.code } : {}) });
     }
   }
   return plan;
@@ -124,7 +124,7 @@ export async function applyResolution(repositoryPath: string, plan: ResolutionPl
         if (!(await readStatus(repositoryPath, options)).changes.some(change => change.kind === "conflict" && change.path === target.snapshot.path)) throw stale();
         await git(["add", "-A", "--", target.snapshot.path]);
         results.push({ path: target.snapshot.path, ok: true });
-      } catch (error) { results.push({ path: target.snapshot.path, ok: false, error: diagnostic(error) }); }
+      } catch (error) { results.push({ path: target.snapshot.path, ok: false, error: diagnostic(error), code: operationIssueCode(error) }); }
     }
     return { action: "resolved", results, ...await actualStatus(repositoryPath, options) };
   }, options);

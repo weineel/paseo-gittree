@@ -70,7 +70,7 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
     });
     await step("stages one remote file and commits only that repository's actual index", async () => {
       const row = panel.getByTestId(`gittree-file-${JSON.stringify([alpha.id, "worktree", "file", "file.txt"])}`);
-      await row.getByRole("button", { name: `Stage: ${alpha.path} · Changes · file.txt (1 shown files)`, exact: true }).click();
+      await row.getByRole("button", { name: `Stage: ${alpha.path} · Changes · file.txt (1 shown file)`, exact: true }).click();
       await expect.poll(() => git(alpha.path, "show", ":file.txt")).toBe("REMOTE_ALPHA_UI_STAGE_COMMIT\n");
       await message.fill("Remote Linux UI staged commit");
       await workflow.getByRole("button", { name: "Commit", exact: true }).click();
@@ -151,7 +151,7 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       await menu.getByRole("button", { name: "Sync", exact: true }).click();
       await expect.poll(() => git(alpha.path, "rev-parse", "HEAD")).toBe(synced); await success();
       const syncRecord = (await showLogs(page)).getByTestId("gittree-log-record").filter({ hasText: alpha.path }).filter({ hasText: "Git workflow" }).first();
-      await expect(syncRecord).toContainText(/succeeded · pull[\s\S]*succeeded · push/);
+      await expect(syncRecord).toContainText(/Succeeded · Pull[\s\S]*Succeeded · Push/);
       expect(await git(fixture.remote, "rev-parse", "refs/heads/main")).toBe(synced);
       expect(await read(`${alpha.path}/sync-only.txt`)).toBe("REMOTE_SYNC_PEER\n");
       const ahead = await commitRemoteFile(alpha.path, "sync-push.txt", "SYNC_PUSH\n", "Sync must push this commit");

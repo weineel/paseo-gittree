@@ -1,12 +1,34 @@
 import type { PluginClientContext, PluginSubscriptionHandle } from "@getpaseo/plugin/client";
 import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { authResponseRpc } from "../shared/auth.ts";
-import { jobFindRpc, type JobOrigin, jobCancelRpc, jobReadRpc, jobWatch, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
-import type { WorkspaceSession } from "./workspace-session.ts";
+import { jobFindRpc, type JobOrigin, jobCancelRpc, jobReadRpc, jobWatch, type JobObservation, type JobSnapshot, type JobTicket } from "../shared/jobs.ts";
+import type { OperationIssue } from "../shared/operation-issue.ts";
+import type { LogDetail, LogText, WorkspaceSession } from "./workspace-session.ts";
 
 type Transport = Pick<PluginClientContext, "rpc" | "subscribe">;
-export interface OperationState { busy: boolean; snapshot: JobSnapshot | null; connectionError: string | null; cancelError: string | null; authError: string | null; metadata: unknown }
+interface OperationMetadata {
+  warnings?: string[];
+  warningIssues?: Array<OperationIssue | null>;
+  completedNotes?: LogText[];
+}
+export interface OperationState { busy: boolean; snapshot: JobSnapshot | null; connectionError: string | null; cancelError: string | null; authError: string | null; metadata: OperationMetadata | null }
 const message = (reason: unknown) => String(reason instanceof Error ? reason.message : reason);
+type CheckedRepository = { head: string | null; changes: number; staged: number };
+
+class UnknownGitOutcome extends Error {
+  constructor(reason: unknown, readonly checked?: CheckedRepository) {
+    const detail = checked
+      ? `Current HEAD ${checked.head ?? "(unborn)"}, ${checked.changes} changed paths, ${checked.staged} staged.`
+      : "Reopen the worktree to verify its current state.";
+    super(`Git outcome is unknown. ${detail} ${message(reason)}`);
+  }
+
+  notes(): LogText[] {
+    return this.checked
+      ? [{ key: "outcomeUnknownChecked" }, { key: "checkedState", values: { ...this.checked, head: this.checked.head ?? "∅" } }]
+      : [{ key: "outcomeUnknown" }];
+  }
+}
 
 /** Retains tickets; only an attached, interactive view observes authentication. */
 export class TrackedOperation {
@@ -22,7 +44,7 @@ export class TrackedOperation {
   private diagnostics: string[] = [];
   private disposed = false;
   private pending: { resolve(value: JobSnapshot): void; reject(reason: Error): void } | null = null;
-  constructor(private readonly transport: Transport, private readonly session: WorkspaceSession, private readonly source: string, private readonly repository?: string) {}
+  constructor(private readonly transport: Transport, private readonly session: WorkspaceSession, private readonly source: LogText, private readonly repository?: string) {}
   snapshot = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -30,12 +52,15 @@ export class TrackedOperation {
     return () => { this.listeners.delete(listener); if (!this.listeners.size) { this.release(); this.update({ snapshot: this.state.snapshot ? { ...this.state.snapshot, authPrompt: null } : null }); this.poll(); } };
   };
   private update(change: Partial<OperationState>) { this.state = { ...this.state, ...change }; this.listeners.forEach(listener => listener()); }
-  private log(snapshot: JobSnapshot | null, error?: string) {
+  private log(snapshot: JobSnapshot | null, error?: string, extra: readonly LogText[] = []) {
     if (error && !this.diagnostics.includes(error)) this.diagnostics = [...this.diagnostics, error].slice(-20);
     const metadata = this.state.metadata;
-    const notes = typeof metadata === "object" && metadata !== null && "warnings" in metadata && Array.isArray(metadata.warnings) ? metadata.warnings.filter((value): value is string => typeof value === "string") : [];
-    if (snapshot?.status === "succeeded" && typeof metadata === "object" && metadata !== null && "completedNotes" in metadata && Array.isArray(metadata.completedNotes)) notes.push(...metadata.completedNotes.filter((value): value is string => typeof value === "string"));
-    this.session.job(this.entry, this.source, this.repository, snapshot, error, [...notes, ...this.diagnostics.filter(value => value !== error)]);
+    const notes: LogDetail[] = (metadata?.warnings ?? []).map((fallback, index) => {
+      const warning = metadata?.warningIssues?.[index];
+      return warning ? { warning, fallback } : fallback;
+    });
+    if (snapshot?.status === "succeeded") notes.push(...(metadata?.completedNotes ?? []));
+    this.session.job(this.entry, this.source, this.repository, snapshot, error, [...extra, ...notes, ...this.diagnostics.filter(value => value !== error)]);
   }
   private release() { this.epoch++; if (this.timer) clearTimeout(this.timer); this.timer = null; const handle = this.handle; this.handle = null; handle?.release(); }
   private loseTicket(error: string) {
@@ -50,8 +75,16 @@ export class TrackedOperation {
       pending?.reject(reason);
     });
   }
-  private receive = (snapshot: JobSnapshot, fromWatch: boolean) => {
-    if (!this.state.busy || snapshot.id !== this.ticket?.id) return;
+  private receive = (snapshot: JobObservation, fromWatch: boolean) => {
+    if (!this.state.busy || !this.ticket) return;
+    if ("unavailable" in snapshot) {
+      const error = "Git operation is unavailable or access is denied.";
+      this.update({ connectionError: error, snapshot: this.state.snapshot ? { ...this.state.snapshot, authPrompt: null } : null });
+      this.log(this.state.snapshot, error, [{ key: "jobUnavailable" }]);
+      this.loseTicket(error);
+      return;
+    }
+    if (snapshot.id !== this.ticket.id) return;
     if (fromWatch) this.failures = 0;
     this.update({ snapshot: fromWatch ? snapshot : { ...snapshot, authPrompt: null }, ...(fromWatch ? { connectionError: null, authError: null } : {}) });
     this.log(snapshot);
@@ -69,9 +102,6 @@ export class TrackedOperation {
         const error = message(reason);
         this.update({ connectionError: error });
         this.log(this.state.snapshot, error);
-        if (/Git operation is unavailable or access is denied/.test(error)) {
-          this.loseTicket(error);
-        }
       }).finally(() => { if (epoch === this.epoch) this.poll(); });
     }, 500);
   }
@@ -84,10 +114,6 @@ export class TrackedOperation {
       const error = message(reason);
       this.update({ connectionError: error, snapshot: this.state.snapshot ? { ...this.state.snapshot, authPrompt: null } : null });
       this.log(this.state.snapshot, error);
-      if (/Git operation is unavailable or access is denied/.test(error)) {
-        this.loseTicket(error);
-        return;
-      }
       if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => this.watch(), [1000, 2000, 4000, 8000, 15000][Math.min(this.failures++, 4)]);
     };
@@ -112,19 +138,18 @@ export class TrackedOperation {
     return null;
   }
 
-  private async verifyUnknown(reason: unknown): Promise<Error> {
+  private async verifyUnknown(reason: unknown): Promise<UnknownGitOutcome> {
     const origin = this.origin;
-    let checked = "Reopen the worktree to verify its current state.";
+    let checked: CheckedRepository | undefined;
     if (origin) {
       try {
-        const actual = await this.transport.rpc(refreshRepositoryRpc, { workspaceId: origin.workspaceId, repositoryId: origin.repositoryId });
-        checked = `Current HEAD ${actual.head ?? "(unborn)"}, ${actual.changes} changed paths, ${actual.staged} staged.`;
+        checked = await this.transport.rpc(refreshRepositoryRpc, { workspaceId: origin.workspaceId, repositoryId: origin.repositoryId });
       } catch { /* Reopening the workspace will revalidate it when the daemon returns. */ }
     }
-    return new Error(`Git outcome is unknown. ${checked} ${message(reason)}`);
+    return new UnknownGitOutcome(reason, checked);
   }
 
-  run = async (start: () => Promise<JobTicket>, metadata: unknown = null, origin?: Omit<JobOrigin, "previewId"> & { previewId?: string }, lookup?: () => Promise<JobTicket | null>): Promise<JobSnapshot> => {
+  run = async (start: () => Promise<JobTicket>, metadata: OperationMetadata | null = null, origin?: Omit<JobOrigin, "previewId"> & { previewId?: string }, lookup?: () => Promise<JobTicket | null>): Promise<JobSnapshot> => {
     if (this.state.busy) throw new Error("A Git operation is already running in this view.");
     this.entry = this.session.record({ source: this.source, repository: this.repository, title: this.source, level: "running" });
     this.origin = origin; this.ticket = null; this.failures = 0; this.diagnostics = [];
@@ -147,14 +172,20 @@ export class TrackedOperation {
       return await new Promise<JobSnapshot>((resolve, reject) => { this.pending = { resolve, reject }; this.watch(); });
     } catch (error) {
       this.update({ busy: false, connectionError: message(error) });
-      this.log(this.state.snapshot, message(error)); throw error;
+      this.log(this.state.snapshot, message(error), error instanceof UnknownGitOutcome ? error.notes() : []);
+      throw error;
     }
   };
   cancel = async () => {
     if (!this.ticket || !this.state.busy) return;
+    const ticket = this.ticket;
     this.update({ cancelError: null });
-    try { this.receive(await this.transport.rpc(jobCancelRpc, this.ticket), false); }
-    catch (error) { this.update({ cancelError: message(error) }); this.log(this.state.snapshot, message(error)); }
+    try {
+      const observation = await this.transport.rpc(jobCancelRpc, ticket);
+      if (this.ticket === ticket) this.receive(observation, false);
+    } catch (error) {
+      if (this.ticket === ticket) { this.update({ cancelError: message(error) }); this.log(this.state.snapshot, message(error)); }
+    }
   };
   respond = async (promptId: string, answer: string | null) => {
     if (!this.ticket || !this.state.busy) throw new Error("The authentication request has ended.");
