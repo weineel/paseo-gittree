@@ -9,6 +9,7 @@ import type { Repository } from "../shared/discovery.ts";
 import { historyCheckRpc, historyDetailRpc, historyFileRpc, historyNextRpc, historyOpenRpc, type HistoryDetail, type HistoryFile, type HistoryFilter, type HistoryPage } from "../shared/history.ts";
 import { appendGraphRows, createGraphState, type HistoryGraphRow } from "./history-model.ts";
 import { ScmCheckbox, ScmCount, ScmIconButton } from "./scm-controls.tsx";
+import { FileImagePreview } from "./image-diff.tsx";
 
 type Colors = PluginTheme["colors"];
 type Props = { workspaceId: string; repository: Repository; colors: Colors; language: "en" | "zh-CN"; active: boolean; available?: boolean; modal?: boolean; touch?: boolean; onClose(): void };
@@ -203,10 +204,12 @@ function CommitDetail({ input, snapshotId, oid, colors, language, touch, onClose
         {detail.filesCursor ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy} style={button} onPress={() => void files()}><Text style={text}>{zh ? "加载更多文件" : "Load more files"}</Text></FeedbackButton> : null}
       </> : null}
       {file ? <View testID="gittree-history-file" style={{ gap: 8, borderTopWidth: 1, borderColor: colors.border, paddingTop: 10 }}>
-        <Text selectable style={{ ...text, fontWeight: "600" }}>{file.entry.path}</Text>
+        <Text selectable style={{ ...text, fontWeight: "600" }}>{file.entry.originalPath ? `${file.entry.originalPath} → ` : ""}{file.entry.path}</Text>
         <Text style={muted}>{zh ? "只读提交比较" : "Read-only commit comparison"} · {file.old.mode} → {file.new.mode} · {file.old.size ?? "?"} → {file.new.size ?? "?"} bytes</Text>
+        <FileImagePreview key={file.entry.token} image={file.image} scope={input} colors={colors} language={language} touch={touch} embedded>
         {file.reason ? <Text selectable style={muted}>{file.reason}</Text> : null}
         <ScrollView horizontal><Text selectable style={{ ...text, fontFamily: "monospace", fontSize: 12 }}>{visibleGitText(file.patch ?? (file.kind === "text" ? `${file.old.text ?? ""}\n→\n${file.new.text ?? ""}` : `${file.old.oid ?? "∅"}\n→\n${file.new.oid ?? "∅"}`))}</Text></ScrollView>
+        </FileImagePreview>
       </View> : null}
     </View>
   </Modal.Content></Modal>;

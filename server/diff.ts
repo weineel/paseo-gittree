@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { runGit, withRepositoryWrite, type ScopedGit } from "./git-process.ts";
 import { assertSnapshot, removeWorktreeFile, snapshotFile, writeWorktreeFile, type FileSnapshot } from "./changes.ts";
 import { readStatus } from "./status.ts";
+import { IMAGE_MAX_BYTES, imageFormat, type ImageComparison } from "../shared/images.ts";
+import { imagePreviews } from "./images.ts";
 
 export type DiffGroup = "index" | "worktree";
 export type DiffAction = "stage" | "unstage" | "discard";
@@ -29,7 +31,8 @@ export interface DiffSnapshot {
   originalPath?: string;
   group: DiffGroup;
   fingerprint: string;
-  kind: "text" | "binary" | "large" | "conflict" | "unsupported";
+  kind: "text" | "image" | "binary" | "large" | "conflict" | "unsupported";
+  image?: ImageComparison | null;
   reason: string | null;
   oldMode: string | null;
   newMode: string | null;
@@ -225,7 +228,7 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
       view.oldExists, view.newExists, view.oldBytes, view.newBytes, view.hunks,
     ])).digest("hex");
   };
-  const unavailable = async (kind: DiffSnapshot["kind"], reason: string) => {
+  const unavailable = async (kind: DiffSnapshot["kind"], reason: string | null) => {
     view.kind = kind;
     view.reason = reason;
     view.hunks = [];
@@ -236,6 +239,25 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
   if (file.indexEntries.some((entry) => entry.path === path && entry.stage !== 0)) return unavailable("conflict", "Resolve this conflicted file before selecting text changes; file viewing and conflict operations remain available.");
   if ([oldEntry?.mode, newEntry?.mode, index?.mode].some((mode) => mode === "160000")) return unavailable("unsupported", "This is a submodule change; manage its files in the discovered submodule repository.");
   if ([oldEntry?.mode, newEntry?.mode, index?.mode].some((mode) => mode === "120000") || working?.kind === "symlink" || working?.kind === "directory") return unavailable("unsupported", "Symbolic links and directory entries support file-level Git operations, not selective text changes.");
+  const blob = async (entry: { oid: string } | undefined, limit = maxBytes): Promise<Buffer | null> => {
+    if (!entry) return Buffer.alloc(0);
+    const size = await blobSize(entry);
+    if (entry === oldEntry) view.oldBytes = size;
+    else view.newBytes = size;
+    if (size > limit) return null;
+    return (await git(["cat-file", "blob", entry.oid], { signal: options.signal, maxOutputBytes: limit + 1 })).stdout;
+  };
+  const oldPath = group === "index" ? originalPath ?? path : path;
+  if (imageFormat(path) || imageFormat(oldPath)) {
+    const before = await blob(oldEntry, IMAGE_MAX_BYTES);
+    const after = group === "index" ? await blob(newEntry, IMAGE_MAX_BYTES) : (await worktreeBytes(file, path, IMAGE_MAX_BYTES)).bytes;
+    view.image = await imagePreviews.compare(file.repositoryPath,
+      { path: oldPath, exists: view.oldExists, size: view.oldBytes, bytes: before },
+      { path, exists: view.newExists, size: view.newBytes, bytes: after });
+    if (imageFormat(path) !== "svg" && imageFormat(oldPath) !== "svg") {
+      return unavailable("image", null);
+    }
+  }
   const attributes = (await git(["check-attr", "-z", "diff", "--", path], { signal: options.signal })).stdout.toString("utf8").split("\0");
   const driver = attributes[2];
   if (driver === "unset") return unavailable("binary", "Git attributes mark this file as binary; file-level Git operations remain available.");
@@ -243,14 +265,6 @@ async function loadDiff(repositoryPath: string, path: string, group: DiffGroup, 
     const binaryDriver = await git(["config", "--bool", "--get", `diff.${driver}.binary`], { signal: options.signal, allowedExitCodes: [0, 1] });
     if (binaryDriver.status === 0 && binaryDriver.stdout.toString().trim() === "true") return unavailable("binary", "The configured Git diff driver marks this file as binary; file-level Git operations remain available.");
   }
-  const blob = async (entry: { oid: string } | undefined): Promise<Buffer | null> => {
-    if (!entry) return Buffer.alloc(0);
-    const size = await blobSize(entry);
-    if (entry === oldEntry) view.oldBytes = size;
-    else view.newBytes = size;
-    if (size > maxBytes) return null;
-    return (await git(["cat-file", "blob", entry.oid], { signal: options.signal, maxOutputBytes: maxBytes + 1 })).stdout;
-  };
   const old = await blob(oldEntry);
   let target: Buffer | null;
   if (group === "index") target = await blob(newEntry);

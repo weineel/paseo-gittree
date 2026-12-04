@@ -11,6 +11,7 @@ import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { DiffCode } from "./diff-code.tsx";
 import { ScmIconButton } from "./scm-controls.tsx";
 import type { AppliedHunk } from "./diff-position.ts";
+import { FileImagePreview } from "./image-diff.tsx";
 
 export interface DiffRequest { workspaceId: string; repositoryId: string; path: string; group: "index" | "worktree"; repositoryPath?: string }
 export function DiffPanel({ request, colors, language, onClose, onFileAction, touch = false, available = true, onBusyChange, externalBusy = false, refreshRevision = 0 }: {
@@ -58,9 +59,17 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
     finally { setBusy(false); }
   };
+  const modes = diff?.kind === "text" ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
+    {([true, false] as const).map(value => <FeedbackButton colors={colors} key={String(value)} accessibilityRole="tab" aria-selected={full === value} onPress={() => setFull(value)} style={button}><Text style={{ ...text, color: full === value ? colors.accent : colors.foreground }}>{value ? zh ? "完整文件" : "Full file" : zh ? "仅看变更" : "Changes only"}</Text></FeedbackButton>)}
+  </View> : null;
+  const source = diff ? <>
+    {diff.reason ? <Text selectable style={text}>{diff.reason} ({diff.oldBytes} → {diff.newBytes} bytes)</Text> : null}
+    {diff.kind === "text" && !diff.hunks.length ? <Text style={text}>{zh ? "没有文本变更。" : "No text changes."}</Text> : null}
+    {diff.kind === "text" ? <DiffCode diff={diff} full={full} colors={colors} language={language} touch={touch} blocked={blocked} appliedHunk={appliedHunk} onApply={hunkId => void execute({ hunkIds: [hunkId] }, action)} onDiscard={hunkId => setConfirm({ hunkIds: [hunkId] })} /> : null}
+  </> : null;
   const content = <View testID="gittree-diff" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0, padding: 10, gap: 8 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <Text selectable style={{ ...text, flexGrow: 1, fontWeight: "600" }}>{request.path}</Text>
+        <Text selectable style={{ ...text, flexGrow: 1, fontWeight: "600" }}>{diff?.originalPath ? `${diff.originalPath} → ` : ""}{request.path}</Text>
         <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={zh ? "刷新 diff" : "Refresh diff"} disabled={blocked} onPress={() => setRevision(value => value + 1)} />
         <ScmIconButton colors={colors} touch={touch} icon="X" label={zh ? "关闭 diff" : "Close diff"} disabled={job.busy || externalBusy} onPress={onClose} />
       </View>
@@ -72,18 +81,16 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <ScmIconButton colors={colors} touch={touch} icon={action === "stage" ? "Plus" : "Minus"} label={`${actionLabel} ${zh ? "文件" : "file"}`} disabled={blocked} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })} />
           {request.group === "worktree" ? <ScmIconButton colors={colors} touch={touch} icon="Undo2" label={`${discardLabel} ${zh ? "文件…" : "file…"}`} danger disabled={blocked} onPress={() => onFileAction("discard", [request.path], { path: request.path, fingerprint: diff.fingerprint })} /> : null}
-          {diff.kind === "text" ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
-            {([true, false] as const).map(value => <FeedbackButton colors={colors} key={String(value)} accessibilityRole="tab" aria-selected={full === value} onPress={() => setFull(value)} style={button}><Text style={{ ...text, color: full === value ? colors.accent : colors.foreground }}>{value ? zh ? "完整文件" : "Full file" : zh ? "仅看变更" : "Changes only"}</Text></FeedbackButton>)}
-          </View> : null}
+          {!diff.image ? modes : null}
         </View>
         {confirm ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃选定内容" : "Confirm discard selection"} confirmLabel={zh ? "确认丢弃选定内容" : "Confirm discard selection"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void execute(confirm, "discard")} onCancel={() => setConfirm(null)} busy={busy || job.busy} disabled={!available} testID="gittree-selection-review">
           <Text selectable style={text}>{zh ? "确认丢弃以下文件的选定未暂存内容；已暂存内容会保留。" : "Discard the selected unstaged content in this file? Staged content is preserved."}</Text>
           <Text selectable style={text}>{request.path} · {confirm.hunkIds.length} {zh ? "块" : "hunk(s)"}</Text>
           {request.group === "worktree" && !diff.oldExists && diff.newExists && diff.hunks.every(hunk => confirm.hunkIds.includes(hunk.id)) ? <Text selectable style={{ color: colors.statusDanger }}>{zh ? "此未跟踪文件将被删除" : "This untracked file will be deleted"}: {request.path}</Text> : null}
         </ConfirmDialog> : null}
-        {diff.reason ? <Text selectable style={text}>{diff.reason} ({diff.oldBytes} → {diff.newBytes} bytes)</Text> : null}
-        {diff.kind === "text" && !diff.hunks.length ? <Text style={text}>{zh ? "没有文本变更。" : "No text changes."}</Text> : null}
-        {diff.kind === "text" ? <DiffCode diff={diff} full={full} colors={colors} language={language} touch={touch} blocked={blocked} appliedHunk={appliedHunk} onApply={hunkId => void execute({ hunkIds: [hunkId] }, action)} onDiscard={hunkId => setConfirm({ hunkIds: [hunkId] })} /> : null}
+        {diff.image ? <FileImagePreview key={JSON.stringify([request.repositoryId, request.group, request.path])} image={diff.image} scope={request} colors={colors} language={language} touch={touch}>
+          {modes}{source}
+        </FileImagePreview> : source}
       </> : null}
     </View>;
   return content;

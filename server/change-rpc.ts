@@ -8,6 +8,8 @@ import type { RepositoryScopes } from "./scope.ts";
 import { workspaceDirectory } from "./workspace.ts";
 import type { JobService } from "./jobs.ts";
 import type { JobTicket } from "../shared/jobs.ts";
+import { imageFrameRpc } from "../shared/images.ts";
+import { imagePreviews } from "./images.ts";
 
 /** Keep reviewed plans on the daemon. RPC callers cannot replace their file snapshots. */
 export function registerChangeHandlers(server: Pick<PluginServerContext, "handle">, scopes: Pick<RepositoryScopes, "resolve">, jobs: JobService) {
@@ -30,6 +32,12 @@ export function registerChangeHandlers(server: Pick<PluginServerContext, "handle
   server.handle(diffRpc, async (input, context) => {
     const repository = await resolve(input, context);
     return readDiff(repository.path, input.path, input.group);
+  });
+  server.handle(imageFrameRpc, async (input, context) => {
+    const repository = await resolve(input, context);
+    const bytes = await imagePreviews.frame(repository.path, input.id, input.frame);
+    await resolve(input, context);
+    return bytes;
   });
   server.handle(selectionRpc, async (input, context) => {
     const repository = await resolve(input, context);
@@ -75,5 +83,5 @@ export function registerChangeHandlers(server: Pick<PluginServerContext, "handle
     pending.delete(input.previewId);
     return { ...ticket };
   });
-  return () => { pending.clear(); started.clear(); };
+  return () => { pending.clear(); started.clear(); imagePreviews.close(); };
 }

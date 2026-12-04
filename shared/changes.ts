@@ -1,13 +1,15 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 import { jobTicketSchema } from "./jobs.ts";
+import { imageComparisonSchema } from "./images.ts";
 
 export const repositoryInput = z.object({ workspaceId: z.string().min(1), repositoryId: z.string().min(1) });
 export const changeGroupSchema = z.enum(["index", "worktree"]);
 export const changeActionSchema = z.enum(["stage", "unstage", "discard"]);
 export const diffSchema = z.object({
   path: z.string(), originalPath: z.string().optional(), group: changeGroupSchema,
-  fingerprint: z.string(), kind: z.enum(["text", "binary", "large", "conflict", "unsupported"]), reason: z.string().nullable(),
+  fingerprint: z.string(), kind: z.enum(["text", "image", "binary", "large", "conflict", "unsupported"]), reason: z.string().nullable(),
+  image: imageComparisonSchema.nullable().optional(),
   oldMode: z.string().nullable(), newMode: z.string().nullable(), oldExists: z.boolean(), newExists: z.boolean(), oldBytes: z.number(), newBytes: z.number(),
   baseText: z.string().nullable().default(null),
   hunks: z.array(z.object({

@@ -5,6 +5,8 @@ import { isAbsolute, join } from "node:path";
 import type { HistoryDetail, HistoryFile, HistoryFileEntry, HistoryFilter, HistoryIdentity, HistoryPage, HistoryRef, HistoryRow } from "../shared/history.ts";
 import { historyFilterSchema } from "../shared/history.ts";
 import { GitError, GitProcess, type GitResult } from "./git-process.ts";
+import { imageFormat, IMAGE_MAX_BYTES } from "../shared/images.ts";
+import { imagePreviews } from "./images.ts";
 
 const MiB = 1024 * 1024;
 const token = () => randomBytes(32).toString("base64url");
@@ -434,6 +436,14 @@ export class HistoryService {
         const info = side.oid ? infos.get(side.oid) : undefined;
         if (side.oid && (!info || info.type !== "blob")) return { ...result, kind: "unavailable", reason: "A historical blob is unavailable locally. Fetch explicitly and refresh." };
         side.size = info?.size ?? 0;
+      }
+      if ((imageFormat(entry.path) || imageFormat(entry.originalPath ?? entry.path)) && ![entry.oldMode, entry.newMode].includes("120000")) {
+        const readSide = async (value: typeof result.old) => value.oid && value.size! <= IMAGE_MAX_BYTES
+          ? (await this.run(session.path, ["cat-file", "blob", value.oid], signal, { maxOutputBytes: IMAGE_MAX_BYTES + 1 })).stdout : null;
+        result.image = await imagePreviews.compare(session.path,
+          { path: entry.originalPath ?? entry.path, exists: Boolean(entry.oldOid), size: result.old.size!, bytes: await readSide(result.old) },
+          { path: entry.path, exists: Boolean(entry.newOid), size: result.new.size!, bytes: await readSide(result.new) });
+        if (imageFormat(entry.path) !== "svg" && imageFormat(entry.originalPath ?? entry.path) !== "svg") return { ...result, kind: "image" };
       }
       if (entry.oldOid === entry.newOid && entry.oldMode !== entry.newMode) return { ...result, kind: "modeOnly", reason: "Only the file mode changed." };
       if ([result.old, result.new].some(side => side.size! > MiB)) return { ...result, kind: "large", reason: "Historical content exceeds the 1 MiB per-side display limit." };

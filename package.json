@@ -24,11 +24,13 @@
     "test": "node --disable-warning=ExperimentalWarning --experimental-transform-types --test tests/*.test.ts",
     "test:ui": "node scripts/ui-host.mjs",
     "build:highlighter": "node scripts/build-highlighter.mjs",
-    "build": "npm run build:highlighter && node scripts/build.mjs",
+    "build:image-codec": "node scripts/build-image-codec.mjs",
+    "build": "npm run build:highlighter && npm run build:image-codec && node scripts/build.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.18.2",
+    "@imagemagick/magick-wasm": "0.0.46",
     "@playwright/test": "1.65.1",
     "@tanstack/react-query": "5.90.11",
     "@types/node": "24.10.1",

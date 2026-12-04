@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-04",
+  "base": "d12544fe492af72cf1c851f9da312597debda33e",
+  "host": "Paseo 0.18.2 Web",
+  "node": {
+    "passed": 275,
+    "failed": 0,
+    "concurrency": 4
+  },
+  "imageServerTests": 13,
+  "ui": {
+    "passed": 9,
+    "failed": 0,
+    "fixture": "/private/tmp/paseo-gittree-ui-qx51cA",
+    "files": [
+      "image-diff.spec.ts",
+      "full-file-diff.spec.ts",
+      "diff-change-navigation.spec.ts"
+    ]
+  },
+  "review": {
+    "standardsRemaining": 0,
+    "specRemaining": 0
+  },
+  "nativeMobileVerified": false,
+  "baselineHistoryFailure": {
+    "base": "fb2d4015e163b12663bc09a040ccc4b40fd8ba9f",
+    "test": "tests/ui/history.spec.ts:163",
+    "evidence": "/private/tmp/paseo-gittree-ui-ojT3ZC/artifacts"
+  }
+}
