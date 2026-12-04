@@ -1,8 +1,53 @@
 import { expect, test } from "@playwright/test";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadFixture } from "./fixture.ts";
 import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
+
+test("working and staged file icons match Graph in tree and list views", async ({ page }) => {
+  const fixture = loadFixture();
+  const repository = await createUiRepository(fixture, "shared-file-icons");
+  const git = (...args: string[]) => gitInFixture(fixture, repository.path, ...args);
+  const codePath = "service.TS", textPath = "notes.txt";
+  await writeFile(join(repository.path, codePath), "export const service = true;\n");
+  await writeFile(join(repository.path, textPath), "Notes\n");
+  await git("add", "--", codePath, textPath);
+  await git("commit", "-qm", "Add service and notes");
+  const oid = (await git("rev-parse", "HEAD")).trim();
+  await unlink(join(repository.path, codePath));
+  await writeFile(join(repository.path, textPath), "Updated notes\n");
+  await git("add", "--", textPath);
+
+  const panel = await openRealGitTree(page, fixture);
+  const card = await selectUiRepository(page, repository);
+  await card.getByTestId(`gittree-commit-message-${repository.id}`).click();
+  const graph = panel.getByTestId(`gittree-history-${repository.id}`);
+  await graph.getByTestId(`gittree-history-commit-${oid}`).click();
+  const graphFile = (path: string) => graph.getByRole("button", { name: `Inspect history file: ${path} · Added`, exact: true });
+  const changeFile = (group: "worktree" | "index", path: string) => card.getByTestId(`gittree-file-${JSON.stringify([repository.id, group, "file", path])}`);
+  const deleted = changeFile("worktree", codePath);
+  const staged = changeFile("index", textPath);
+  const icon = (row: ReturnType<typeof graphFile>) => row.locator("svg").evaluate(svg => ({
+    shape: svg.innerHTML,
+    stroke: svg.getAttribute("stroke"),
+    width: svg.getAttribute("width"),
+    height: svg.getAttribute("height"),
+  }));
+
+  const codeIcon = await icon(graphFile(codePath));
+  const textIcon = await icon(graphFile(textPath));
+  expect(codeIcon.shape).not.toEqual(textIcon.shape);
+  expect(await icon(deleted.getByTestId("gittree-row-content"))).toEqual(codeIcon);
+  expect(await icon(staged.getByTestId("gittree-row-content"))).toEqual(textIcon);
+  await expect(deleted.getByText("D", { exact: true })).toBeVisible();
+  await expect(staged.getByText("M", { exact: true })).toBeVisible();
+
+  await panel.getByRole("button", { name: "List", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "List", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(await icon(deleted.getByTestId("gittree-row-content"))).toEqual(codeIcon);
+  expect(await icon(staged.getByTestId("gittree-row-content"))).toEqual(textIcon);
+  await panel.getByRole("button", { name: "Tree", exact: true }).click();
+});
 
 test("Graph aligns tracks and inline file trees, restores expansions after filtering and shows the chosen commit's file", async ({ page }) => {
   const fixture = loadFixture();

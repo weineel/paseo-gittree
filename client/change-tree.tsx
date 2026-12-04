@@ -1,5 +1,6 @@
 import { changeStatus } from "./change-status.ts";
 import { ChangeRow, changeRowIndent } from "./change-row.tsx";
+import { FileIcon } from "./file-icon.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useMemo, type ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -84,7 +85,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
       label={`${t.open}: ${repository.path} · ${groupLabel} · ${changeLabel(node.change)} · ${statusName}`}
       onPress={() => onOpenFile(node.change)} actions={buttons(node)}
       trailing={<Text aria-hidden style={{ color: statusColor, width: statusWidth, textAlign: "center", fontSize: 12, fontWeight: "600" }}>{node.status}</Text>}>
-      <Icon name="FileText" size={16} color={statusColor} />
+      <FileIcon path={node.path} />
       <Text numberOfLines={1} style={{ ...text, fontSize: 13, flexShrink: 1 }}>{changeLabel(node.change, node.name)}</Text>
     </ChangeRow>;
   };

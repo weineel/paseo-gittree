@@ -6,6 +6,7 @@ import { Platform, Text, View } from "react-native";
 import { historyDetailRpc, type HistoryDetail, type HistoryFileEntry, type HistoryRow } from "../shared/history.ts";
 import { changeStatus } from "./change-status.ts";
 import { FeedbackButton, textButtonStyle } from "./button.tsx";
+import { FileIcon } from "./file-icon.tsx";
 import { useWorkspaceSession } from "./session-context.tsx";
 import { buildPathTree, type PathNode } from "./path-tree.ts";
 import { ThroughTracks, visibleGitText } from "./history-graph.tsx";
@@ -125,7 +126,7 @@ export function CommitChild({ item, changes, scope, colors, zh, touch, openFile 
       style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 44 : 24, paddingLeft: indent, gap: 5, paddingRight: 6 }}>
       {Array.from({ length: depth + 1 }, (_, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: i * 12, width: 1, backgroundColor: colors.border }} />)}
       {directory ? <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} /> : <View style={{ width: 12 }} />}
-      <Icon name={directory ? collapsed ? "Folder" : "FolderOpen" : /\.(py|ts|tsx|js|jsx|rs|go|java|vue)$/i.test(node.path) ? "FileCode2" : "FileText"} size={15} color={directory ? colors.foregroundMuted : "#478fc4"} />
+      {directory ? <Icon name={collapsed ? "Folder" : "FolderOpen"} size={15} color={colors.foregroundMuted} /> : <FileIcon path={node.path} />}
       <Text numberOfLines={1} style={{ ...text, flex: 1 }}>{visibleGitText(entry?.originalPath ? entry.originalPath + " → " + node.name : node.name)}</Text>
       {entry && status && <Text aria-hidden style={{ fontSize: 12, fontWeight: "600", color: status.color }}>{entry.status}</Text>}
     </FeedbackButton>;
