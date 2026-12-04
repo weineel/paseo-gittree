@@ -30,20 +30,27 @@ export function textButtonStyle(colors: Colors, touch: boolean, footer = false):
   };
 }
 
-type Props = PressableProps & { colors: Colors; "aria-pressed"?: boolean; primary?: boolean; faceInset?: number };
+type Props = PressableProps & {
+  colors: Colors;
+  "aria-pressed"?: boolean;
+  variant?: "action" | "navigation";
+  primary?: boolean;
+  faceInset?: number;
+};
 
 /** Paint states inside the hit target, without moving its content or neighbours. */
-export function FeedbackButton({ colors, primary, faceInset = 0, children, style, disabled, onFocus, onBlur, onHoverIn, onHoverOut, onPress, ...props }: Props) {
+export function FeedbackButton({ colors, variant = "action", primary, faceInset = 0, children, style, disabled, onFocus, onBlur, onHoverIn, onHoverOut, onPress, ...props }: Props) {
   const touch = useTouchControls();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const selected = props["aria-pressed"] === true || props["aria-selected"] === true || props["aria-checked"] === true;
+  const action = variant === "action";
+  const selected = props["aria-pressed"] || props["aria-selected"] || (props.accessibilityRole === "radio" && props["aria-checked"] === true);
   const face: ViewStyle = { position: "absolute", top: faceInset, bottom: faceInset, left: faceInset, right: faceInset, borderRadius: 4 };
   return <Pressable {...props} disabled={disabled}
     onFocus={event => { setFocused(hasVisibleFocus(event.currentTarget)); onFocus?.(event); }}
     onBlur={event => { setFocused(false); onBlur?.(event); }}
-    onHoverIn={event => { setHovered(true); onHoverIn?.(event); }}
-    onHoverOut={event => { setHovered(false); onHoverOut?.(event); }}
+    onHoverIn={action ? event => { setHovered(true); onHoverIn?.(event); } : onHoverIn}
+    onHoverOut={action ? event => { setHovered(false); onHoverOut?.(event); } : onHoverOut}
     onPress={event => {
       if ("detail" in event.nativeEvent && event.nativeEvent.detail !== 0) setFocused(false);
       onPress?.(event);
@@ -51,8 +58,8 @@ export function FeedbackButton({ colors, primary, faceInset = 0, children, style
     style={state => [disabled && !props["aria-busy"] && { opacity: 0.45 }, typeof style === "function" ? style(state) : style,
       touch && { minWidth: 44, minHeight: 44 }, { outlineWidth: 0 }]}>
     {state => <>
-      {selected ? <View pointerEvents="none" style={[face, { backgroundColor: colors.accent, opacity: 0.16 }]} /> : null}
-      {!disabled && (state.pressed || hovered) ? <View pointerEvents="none" testID="gittree-button-feedback" style={[face, { backgroundColor: primary ? colors.accentForeground : colors.foreground, opacity: state.pressed ? 0.22 : 0.11 }]} /> : null}
+      {action && selected ? <View pointerEvents="none" style={[face, { backgroundColor: colors.accent, opacity: 0.16 }]} /> : null}
+      {action && !disabled && (state.pressed || hovered) ? <View pointerEvents="none" testID="gittree-button-feedback" style={[face, { backgroundColor: primary ? colors.accentForeground : colors.foreground, opacity: state.pressed ? 0.22 : 0.11 }]} /> : null}
       {typeof children === "function" ? children(state) : children}
       {focused && !disabled ? <View pointerEvents="none" testID="gittree-focus-ring" style={[face, { borderWidth: 2, borderColor: primary ? colors.accentForeground : colors.accent }]} /> : null}
     </>}

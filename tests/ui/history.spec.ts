@@ -138,7 +138,11 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(detail.getByRole("button", { name: "Inspect history file: side.txt", exact: true })).toHaveCount(0);
       await detail.getByRole("button", { name: "Load more files", exact: true }).click();
       await expect(detail.getByRole("button", { name: /^Inspect history file:/ })).toHaveCount(131);
-      await detail.getByRole("button", { name: "Inspect history file: side.txt", exact: true }).click();
+      const sideFile = detail.getByRole("button", { name: "Inspect history file: side.txt", exact: true });
+      await sideFile.getByText("side.txt", { exact: true }).hover();
+      await expect(sideFile.getByText("side.txt", { exact: true })).toHaveCSS("cursor", "pointer");
+      await expect(sideFile.getByTestId("gittree-button-feedback")).toHaveCount(0);
+      await sideFile.click();
       await expect(historicalFile).toContainText("Read-only commit comparison");
       await expect(historicalFile).toContainText("+HISTORY_SIDE_CONTENT");
       await expect(historicalFile).not.toContainText("LIVE_WORKTREE_NOT_HISTORICAL_BLOB");

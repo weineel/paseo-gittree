@@ -291,7 +291,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
 
           {section === "integration" && catalog ? <>
             {operationButtons()}
-            {conflicts.length ? <><Text style={muted}>{t.resolveFirst}</Text>{conflicts.map(path => <FeedbackButton colors={colors} key={path} accessibilityRole="button" accessibilityLabel={`${t.editConflict}: ${path}`} disabled={busy} style={buttonStyle} onPress={() => { setSection(null); onOpenConflict(path); }}><Text style={text}>{path}</Text></FeedbackButton>)}</> : null}
+            {conflicts.length ? <><Text style={muted}>{t.resolveFirst}</Text>{conflicts.map(path => <FeedbackButton colors={colors} variant="navigation" key={path} accessibilityRole="button" accessibilityLabel={`${t.editConflict}: ${path}`} disabled={busy} style={buttonStyle} onPress={() => { setSection(null); onOpenConflict(path); }}><Text style={text}>{path}</Text></FeedbackButton>)}</> : null}
             {branchChoices()}
             <View style={row}>
               {button(t.actions.merge, () => { if (selectedBranch) void prepare({ kind: "merge", commitOid: selectedBranch.oid }); }, !selectedBranch)}

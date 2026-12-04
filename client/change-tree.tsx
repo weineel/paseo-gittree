@@ -74,7 +74,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
       const expanded = !collapsedIds.has(node.id);
       return <View key={node.id} testID={`gittree-directory-${node.id}`}>
         <View style={{ paddingLeft: indentation, flexDirection: "row", alignItems: "center", minHeight: height }}>
-          <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={`${expanded ? t.collapse : t.expand}: ${repository.path} · ${groupLabel} · ${node.path}`}
+          <FeedbackButton colors={colors} variant="navigation" accessibilityRole="button" accessibilityLabel={`${expanded ? t.collapse : t.expand}: ${repository.path} · ${groupLabel} · ${node.path}`}
             accessibilityState={{ expanded }} aria-expanded={expanded}
             style={{ minHeight: height, flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 5 }}
             onPress={() => onToggleCollapse(node.id)}>
@@ -90,7 +90,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     const statusName = node.change.kind === "conflict" ? t.statuses.U : statusLabels[node.status] ?? node.status;
     const statusColor = node.change.kind === "conflict" ? colors.statusWarning : node.status === "D" ? colors.statusDanger : node.status === "A" || node.status === "?" ? colors.statusSuccess : colors.foregroundMuted;
     return <View key={node.id} testID={`gittree-file-${node.id}`} style={{ paddingLeft: indentation + 18, flexDirection: "row", alignItems: "center", minHeight: height }}>
-      <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={`${t.open}: ${repository.path} · ${groupLabel} · ${changeLabel(node.change)} · ${statusName}`}
+      <FeedbackButton colors={colors} variant="navigation" accessibilityRole="button" accessibilityLabel={`${t.open}: ${repository.path} · ${groupLabel} · ${changeLabel(node.change)} · ${statusName}`}
         style={{ minHeight: height, flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 5 }}
         onPress={() => onOpenFile(node.change)}>
         <Icon name="FileText" size={15} color={statusColor} />

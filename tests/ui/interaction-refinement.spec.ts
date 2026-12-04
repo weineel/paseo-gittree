@@ -1,10 +1,94 @@
 import { waitForLayout } from "./host-helpers.ts";
 import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileId, folderId, loadFixture, repositoryId } from "./fixture.ts";
 import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
+
+function hasRowFill(row: Locator) {
+  return row.evaluate(element => [element, ...Array.from(element.children)].some(child =>
+    child.getBoundingClientRect().width >= element.clientWidth - 2 &&
+    getComputedStyle(child).backgroundColor !== "rgba(0, 0, 0, 0)"));
+}
+
+test("repository path stays visible under a stationary pointer and can be selected", async ({ page }) => {
+  const fixture = loadFixture();
+  const { alpha } = fixture.repositories;
+  const panel = await openRealGitTree(page, fixture);
+  const collapse = panel.getByRole("button", { name: `Collapse or expand repository: ${alpha.path}`, exact: true });
+  const title = panel.getByRole("button", { name: `Open history: ${alpha.path}`, exact: true });
+  const tip = page.getByTestId("gittree-tooltip");
+  await collapse.focus();
+  const pointer = await title.evaluateHandle(element => {
+    const state = { leftTitle: false };
+    element.addEventListener("pointerleave", () => { state.leftTitle = true; }, { once: true });
+    return state;
+  });
+  await title.hover({ position: { x: 22, y: 12 } });
+  await expect(tip).toHaveText(alpha.path);
+  await expect(tip).toHaveCSS("opacity", "1");
+  const card = await tip.elementHandle();
+  if (!card) throw new Error("The repository path disappeared before it could be read");
+  const staysVisible = () => card.evaluate(async element => {
+    for (let frame = 0; frame < 24; frame++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      if (!element.isConnected || getComputedStyle(element).opacity !== "1") return false;
+    }
+    return true;
+  });
+  // Focusing the same title while the pointer is stationary must keep the card visible.
+  await page.keyboard.press("Tab");
+  await expect(title).toBeFocused();
+  expect(await staysVisible()).toBe(true);
+  expect(await pointer.evaluate(state => state.leftTitle)).toBe(false);
+  const path = tip.getByText(alpha.path, { exact: true });
+  await path.click({ clickCount: 3 });
+  expect(await staysVisible()).toBe(true);
+  expect(await page.evaluate(() => window.getSelection()?.toString().trim())).toBe(alpha.path);
+  await page.mouse.move(1, 1);
+  await expect(tip).toHaveCount(0);
+});
+
+test("repository, directory and file names use a pointer while inline actions highlight", async ({ page }) => {
+  const fixture = loadFixture();
+  const { alpha } = fixture.repositories;
+  const panel = await openRealGitTree(page, fixture);
+  const id = repositoryId(alpha);
+  const card = panel.getByTestId(`gittree-repository-${id}`);
+  const title = card.getByRole("button", { name: `Open history: ${alpha.path}`, exact: true });
+  const group = card.getByTestId("gittree-change-tree-worktree");
+  const directory = group.getByRole("button", { name: `Collapse folder: ${alpha.path} · Changes · src/deep`, exact: true });
+  const file = group.getByTestId(fileId(alpha, "worktree", alpha.partial));
+  const openFile = file.getByRole("button", { name: /^Open diff:/ });
+  await title.click();
+  await expect(title).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByTestId(`gittree-repository-header-${id}`)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(title.getByText(/^\d+$/)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  for (const row of [title, directory, openFile]) {
+    await row.hover();
+    await expect(row).toHaveCSS("cursor", "pointer");
+    await expect.poll(() => hasRowFill(row)).toBe(false);
+  }
+  const stage = file.getByRole("button", { name: /^Stage:/ });
+  await stage.hover();
+  await expect(stage.getByTestId("gittree-button-feedback")).toBeVisible();
+  await openFile.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(openFile).toBeFocused();
+  await expect(openFile.getByTestId("gittree-focus-ring")).toBeVisible();
+  await expect.poll(() => hasRowFill(openFile)).toBe(false);
+  const repositories = panel.getByRole("button", { name: "Repositories", exact: true });
+  const wasExpanded = await repositories.getAttribute("aria-expanded") === "true";
+  if (!wasExpanded) await repositories.click();
+  const checked = panel.getByRole("checkbox", { name: alpha.path, exact: true });
+  await expect(checked).toBeChecked();
+  await expect.poll(() => hasRowFill(checked)).toBe(false);
+  await checked.hover();
+  await expect(checked.getByTestId("gittree-button-feedback")).toBeVisible();
+  if (!wasExpanded) await repositories.click();
+});
 
 test("SCM hierarchy, hover information, compact confirmations and commit split button", async ({ page }) => {
   const fixture = loadFixture();

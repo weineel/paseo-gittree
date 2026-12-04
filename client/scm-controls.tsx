@@ -24,6 +24,6 @@ export function ScmIconButton({ colors, icon, label, onPress, touch = false, dis
   </View>;
 }
 
-export function ScmCount({ count, colors }: { count: number | string; colors: Colors }) {
-  return <Text style={{ color: colors.foregroundMuted, backgroundColor: colors.surface2, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, fontSize: 11, lineHeight: 18, textAlign: "center" }}>{count}</Text>;
+export function ScmCount({ count, colors, badge = true }: { count: number | string; colors: Colors; badge?: boolean }) {
+  return <Text style={{ color: colors.foregroundMuted, backgroundColor: badge ? colors.surface2 : undefined, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, fontSize: 11, lineHeight: 18, textAlign: "center" }}>{count}</Text>;
 }
