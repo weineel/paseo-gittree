@@ -4,9 +4,10 @@
   "icon": "assets/icon.png",
   "media": [
     "assets/source-control.png",
+    "assets/source-control-narrow.png",
     "assets/full-file-diff.png",
-    "assets/history-graph.png",
-    "assets/merge-conflict.png"
+    "assets/full-file-diff-narrow.png",
+    "assets/history-graph.png"
   ],
   "description": "Discover and manage multiple Git repositories in a workspace, with tree-first source control.",
   "requirements": { "paseo": ">=0.18.2" },

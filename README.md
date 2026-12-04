@@ -12,9 +12,11 @@ The implementation includes incremental discovery and local refresh, independent
 
 The Source Control layout follows the pinned VS Code reference: repository toolbars, a full-width Commit split button, nested change groups and inline file actions. File diffs open in a dedicated GitTree Diff workspace tab; narrow layouts put history in a collapsible bottom group. Confirmations use compact dialogs. See the [layout contract](docs/design/source-control-layout.md) and [navigation compatibility](docs/research/paseo-diff-navigation.md). The execution log distinguishes implementation, verification and outstanding acceptance; this is not a completed-release claim. See the separate [interaction refinement verification](docs/verification/ui-interaction-refinement.md) for this revision.
 
-![Two repositories in GitTree beside a TypeScript diff in Paseo's Midnight theme](assets/source-control.png)
+![Wide-screen GitTree source control and TypeScript diff in Paseo's Midnight theme](assets/source-control.png)
 
-[Full-file diff](assets/full-file-diff.png) · [History graph](assets/history-graph.png) · [Merge conflict editor](assets/merge-conflict.png)
+![Narrow-screen GitTree source control with history in a collapsible bottom group](assets/source-control-narrow.png)
+
+[Wide-screen full-file diff](assets/full-file-diff.png) · [Narrow-screen full-file diff](assets/full-file-diff-narrow.png) · [History graph](assets/history-graph.png)
 
 [Real Web Light/Dark appearance checks](docs/verification/evidence/phase-7/web-theme-cde/README.md) verified Source Control, five diff rows and a basic history graph through the host Appearance settings; these are separate from native Desktop theme acceptance.
 
