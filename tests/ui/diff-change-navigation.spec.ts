@@ -21,12 +21,14 @@ test("diff change navigation follows reading, modes, refresh and removed blocks 
   const toolbar = diff.getByTestId("gittree-diff-navigation");
   const count = toolbar.getByTestId("gittree-diff-change-count");
   const previous = toolbar.getByRole("button", { name: "Previous change", exact: true });
+  const first = toolbar.getByRole("button", { name: "Go to first change", exact: true });
   const next = toolbar.getByRole("button", { name: "Next change", exact: true });
   const hunk = (index: number) => diff.getByTestId(`gittree-diff-hunk-h${index}`);
   const lines = diff.getByTestId("gittree-diff-lines");
   const top = () => lines.evaluate(element => element.scrollTop);
   const changed = (line: number) => diff.getByText(`"changed-${line}"`, { exact: true });
   await expect(count).toHaveText("1 / 3");
+  await expect(first).toBeEnabled();
   await expect(hunk(0)).toBeVisible();
   await expect(changed(180)).toBeVisible();
   await diff.screenshot({ path: join(fixture.output, "diff-change-navigation.png"), animations: "disabled" });
@@ -66,6 +68,10 @@ test("diff change navigation follows reading, modes, refresh and removed blocks 
     throw error;
   }
   await expect(count).toHaveText("1 / 3");
+  await first.click();
+  await expect(changed(180)).toBeInViewport();
+  await expect(hunk(0)).toBeInViewport();
+  await lines.hover();
   await page.mouse.wheel(0, 100_000);
   await expect(count).toHaveText("3 / 3");
   expect(await diff.locator('[data-testid^="gittree-diff-line-"]').count()).toBeLessThan(500);
@@ -97,6 +103,7 @@ test("diff change navigation follows reading, modes, refresh and removed blocks 
   await expect(changed(1800)).toBeVisible();
   await hunk(1).getByRole("button", { name: "Stage hunk", exact: true }).click();
   await expect(count).toHaveText("1 / 1");
+  await expect(first).toBeEnabled();
   await expect(changed(180)).toBeVisible();
   await expect(previous).toBeDisabled();
   await expect(next).toBeDisabled();

@@ -1,6 +1,7 @@
+import { FeedbackButton, textButtonStyle, useTouchControls } from "./button.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Modal, ScrollView, Text, TextInput, View } from "react-native";
 import type { AuthPrompt } from "../shared/auth.ts";
 import type { useTrackedJob } from "./use-job.ts";
 import { LogNotice } from "./diagnostics.tsx";
@@ -9,14 +10,15 @@ import { ConfirmDialog } from "./confirm-dialog.tsx";
 type TrackedJob = ReturnType<typeof useTrackedJob>;
 type Props = { job: TrackedJob; colors: PluginTheme["colors"]; language: "en" | "zh-CN"; repositoryPath?: string; compact?: boolean; touch?: boolean; beforeOpenLog?(): void };
 
-export function JobInteraction({ job, colors, language, repositoryPath, touch = true, beforeOpenLog }: Props) {
+export function JobInteraction({ job, colors, language, repositoryPath, touch: touchOverride, beforeOpenLog }: Props) {
   const zh = language === "zh-CN";
   const text = { color: colors.foreground };
-  const button = { minHeight: touch ? 44 : 28, paddingHorizontal: 8, paddingVertical: touch ? 10 : 4, borderWidth: 1, borderColor: colors.border, borderRadius: 4 };
+  const layoutTouch = useTouchControls();
+  const button = textButtonStyle(colors, touchOverride ?? layoutTouch);
   return <View style={{ gap: 8 }}>
-    {job.busy && job.canCancel ? <Pressable accessibilityRole="button" style={button} onPress={() => void job.cancel()}><Text style={text}>{zh ? "取消 Git 操作" : "Cancel Git operation"}</Text></Pressable> : null}
+    {job.busy && job.canCancel ? <FeedbackButton colors={colors} accessibilityRole="button" style={button} onPress={() => void job.cancel()}><Text style={text}>{zh ? "取消 Git 操作" : "Cancel Git operation"}</Text></FeedbackButton> : null}
     <LogNotice error={job.connectionError || job.cancelError} colors={colors} language={language} beforeOpen={beforeOpenLog} />
-    {job.connectionError ? <Pressable accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></Pressable> : null}
+    {job.connectionError ? <FeedbackButton colors={colors} accessibilityRole="button" style={button} onPress={job.retry}><Text style={text}>{zh ? "重新连接操作" : "Reconnect operation"}</Text></FeedbackButton> : null}
     {job.snapshot?.authPrompt && job.busy ? <AuthDialog key={job.snapshot.authPrompt.id} prompt={job.snapshot.authPrompt} job={job} colors={colors} language={language} repositoryPath={repositoryPath} /> : null}
   </View>;
 }
@@ -27,7 +29,7 @@ function AuthDialog({ prompt, job, colors, language, repositoryPath }: Props & {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const text = { color: colors.foreground };
-  const button = { minHeight: 44, padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 6 };
+  const button = textButtonStyle(colors, useTouchControls());
   const submit = async (value: string | null) => {
     if (sending) return;
     setSending(true); setAnswer(""); setError(null);
@@ -39,7 +41,7 @@ function AuthDialog({ prompt, job, colors, language, repositoryPath }: Props & {
     {repositoryPath ? <Text selectable style={text}>{repositoryPath}</Text> : null}
     <Text selectable style={text}>{prompt.message}</Text>
     <Text style={text}>{zh ? "请通过可信渠道核对目标主机和指纹，默认拒绝。" : "Verify the target host and fingerprint through a trusted source. The default is to reject."}</Text>
-    <Pressable accessibilityRole="button" disabled={sending} style={button} onPress={() => void submit("no")}><Text style={text}>{zh ? "拒绝此主机密钥" : "Reject host key"}</Text></Pressable>
+    <FeedbackButton colors={colors} accessibilityRole="button" disabled={sending} style={button} onPress={() => void submit("no")}><Text style={text}>{zh ? "拒绝此主机密钥" : "Reject host key"}</Text></FeedbackButton>
     {error || job.authError ? <Text accessibilityRole="alert" style={text}>{error ?? job.authError}</Text> : null}
   </ConfirmDialog>;
   return <Modal visible animationType="fade" onRequestClose={() => void submit(null)}>
@@ -49,11 +51,11 @@ function AuthDialog({ prompt, job, colors, language, repositoryPath }: Props & {
       <Text selectable style={text}>{prompt.message}</Text>
       <>
         <TextInput testID="gittree-auth-answer" accessibilityLabel={zh ? "认证回答" : "Authentication answer"} value={answer} onChangeText={setAnswer} secureTextEntry={prompt.kind !== "username"} autoCapitalize="none" autoCorrect={false} autoComplete="off" textContentType="none" importantForAutofill="no" editable={!sending} maxLength={8192} onSubmitEditing={() => void submit(answer)} style={{ ...text, minHeight: 44, padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 6 }} />
-        <Pressable accessibilityRole="button" disabled={sending || !answer.length} style={button} onPress={() => void submit(answer)}><Text style={text}>{zh ? "提交认证回答" : "Submit authentication answer"}</Text></Pressable>
+        <FeedbackButton colors={colors} accessibilityRole="button" disabled={sending || !answer.length} style={button} onPress={() => void submit(answer)}><Text style={text}>{zh ? "提交认证回答" : "Submit authentication answer"}</Text></FeedbackButton>
       </>
       <Text style={{ color: colors.foregroundMuted }}>{zh ? "回答只用于当前操作，提示会自动过期。" : "This answer is for the current operation. The prompt expires automatically."}</Text>
       {error || job.authError ? <Text accessibilityRole="alert" style={text}>{error ?? job.authError}</Text> : null}
-      <Pressable accessibilityRole="button" disabled={sending} style={button} onPress={() => void submit(null)}><Text style={text}>{zh ? "取消认证和操作" : "Cancel authentication and operation"}</Text></Pressable>
+      <FeedbackButton colors={colors} accessibilityRole="button" disabled={sending} style={button} onPress={() => void submit(null)}><Text style={text}>{zh ? "取消认证和操作" : "Cancel authentication and operation"}</Text></FeedbackButton>
     </ScrollView>
   </Modal>;
 }

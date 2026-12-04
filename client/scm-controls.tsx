@@ -1,23 +1,26 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { hasVisibleFocus, useTooltip } from "./tooltip.tsx";
+import { Text, View } from "react-native";
+import { FeedbackButton, hasVisibleFocus } from "./button.tsx";
+import { useTooltip } from "./tooltip.tsx";
 
 type Colors = PluginTheme["colors"];
 
-export function ScmIconButton({ colors, icon, label, onPress, touch = false, disabled = false, active, busy = false, danger = false }: {
-  colors: Colors; icon: string; label: string; onPress(): void; touch?: boolean; disabled?: boolean; active?: boolean; busy?: boolean; danger?: boolean;
+export function ScmIconButton({ colors, icon, label, onPress, touch = false, disabled = false, active, busy = false, danger = false, menuOpen }: {
+  colors: Colors; icon: string; label: string; onPress(): void; touch?: boolean; disabled?: boolean; active?: boolean; busy?: boolean; danger?: boolean; menuOpen?: boolean;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
   const tip = useTooltip(label);
+  const hit = touch ? 44 : 24;
   return <View ref={tip.anchor} collapsable={false}>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} aria-pressed={active} aria-busy={busy}
-      onHoverIn={() => { setHovered(true); if (!touch) tip.show(); }} onHoverOut={() => { setHovered(false); tip.hide(); }} onFocus={event => { const visible = hasVisibleFocus(event.currentTarget); setFocused(visible); if (visible && !touch) tip.show(); }} onBlur={() => { setFocused(false); tip.hide(); }} onPress={event => { const native = event.nativeEvent; if (touch || !("detail" in native) || native.detail !== 0) setFocused(false); setHovered(false); tip.hide(); onPress(); }}
-      style={({ pressed }) => ({ width: touch ? 44 : 28, height: touch ? 44 : 28, alignItems: "center", justifyContent: "center", borderRadius: 4, opacity: disabled && !busy ? 0.35 : 1, backgroundColor: active ? colors.surface1 : hovered || pressed ? colors.surface2 : "transparent", borderWidth: 1, borderColor: focused || active ? colors.accent : "transparent" })}>
-      <Icon name={busy ? "Clock" : icon} size={16} color={busy ? colors.accent : danger ? colors.statusDanger : active ? colors.accent : colors.foregroundMuted} />
-    </Pressable>
+    <FeedbackButton colors={colors} faceInset={(hit - 22) / 2} accessibilityRole="button" accessibilityLabel={label}
+      aria-haspopup={menuOpen === undefined ? undefined : "menu"} aria-expanded={menuOpen}
+      disabled={disabled} aria-pressed={active} aria-busy={busy}
+      onHoverIn={() => { if (!touch && !menuOpen) tip.show(); }} onHoverOut={tip.hide}
+      onFocus={event => { if (hasVisibleFocus(event.currentTarget) && !touch) tip.show(); }} onBlur={tip.hide}
+      onPress={() => { tip.hide(); onPress(); }}
+      style={{ width: hit, height: hit, alignItems: "center", justifyContent: "center", opacity: disabled && !busy ? 0.35 : 1 }}>
+      <Icon name={busy ? "Clock" : icon} size={16} color={busy || active ? colors.accent : danger ? colors.statusDanger : colors.foregroundMuted} />
+    </FeedbackButton>
   </View>;
 }
 

@@ -299,10 +299,9 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await history.getByRole("button", { name: "Close history", exact: true }).click();
       const panel = page.getByTestId("gittree-panel");
       await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
-      await page.getByRole("button", { name: "简体中文", exact: true }).click();
+      await page.getByRole("radio", { name: "简体中文", exact: true }).click();
       languageRestored = false;
-      await expect(page.getByRole("button", { name: "English", exact: true })).toBeVisible();
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
       await page.setViewportSize({ width: 600, height: 900 });
       await waitForLayout(page, false);
       await openHistory(data.repository, true);
@@ -320,10 +319,9 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await page.keyboard.press("Escape");
       await history.getByRole("button", { name: "关闭历史", exact: true }).click();
       await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click();
-      await page.getByRole("button", { name: "English", exact: true }).click();
-      await expect(page.getByRole("button", { name: "简体中文", exact: true })).toBeVisible();
+      await page.getByRole("radio", { name: "English", exact: true }).click();
+      await page.getByRole("button", { name: "保存", exact: true }).click();
       languageRestored = true;
-      await page.keyboard.press("Escape");
       await page.setViewportSize({ width: 1440, height: 1100 });
       await waitForLayout(page, true);
       expect(await data.unchangedState()).toEqual(initialState);
@@ -336,10 +334,9 @@ test("real per-repository history paginates retained snapshots and reads merge-p
         const options = page.getByRole("button", { name: "源代码管理选项", exact: true });
         for (let attempt = 0; attempt < 4 && !await options.isVisible(); attempt++) await page.keyboard.press("Escape");
         await options.click();
-        await page.getByRole("button", { name: "English", exact: true }).click();
-        await expect(page.getByRole("button", { name: "简体中文", exact: true })).toBeVisible();
+        await page.getByRole("radio", { name: "English", exact: true }).click();
+        await page.getByRole("button", { name: "保存", exact: true }).click();
         languageRestored = true;
-        await page.keyboard.press("Escape");
       } catch { /* The private host is still cleaned up by the harness. */ }
     }
     await writeFile(join(fixture.output, "history-ui-summary.json"), JSON.stringify({

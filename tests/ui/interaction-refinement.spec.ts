@@ -36,6 +36,22 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   await expect(page.getByTestId("gittree-tooltip")).toHaveCount(0);
   const list = panel.getByRole("button", { name: "List", exact: true });
   const tree = panel.getByRole("button", { name: "Tree", exact: true });
+  await tree.hover();
+  await expect(tree.getByTestId("gittree-button-feedback")).toBeVisible();
+  expect((await tree.boundingBox())?.width).toBe(24);
+  expect((await tree.getByTestId("gittree-button-feedback").boundingBox())?.width).toBe(22);
+  const tip = page.getByTestId("gittree-tooltip");
+  await expect(tip).toHaveText("Tree");
+  await expect(tip).toHaveCSS("opacity", "1");
+  expect((await tip.boundingBox())!.width).toBeLessThan(64);
+  // Top toolbar has no clearance above; the tooltip flips below the trigger.
+  expect((await tip.boundingBox())!.y).toBeGreaterThanOrEqual((await tree.boundingBox())!.y + 24);
+  await repositoryToggle.hover();
+  await workflow.getByRole("button", { name: "More Git actions", exact: true }).hover();
+  await expect(tip).toHaveText("More Git actions");
+  await expect(tip).toHaveCSS("opacity", "1");
+  const repoMore = await workflow.getByRole("button", { name: "More Git actions", exact: true }).boundingBox();
+  expect((await tip.boundingBox())!.y + (await tip.boundingBox())!.height).toBeLessThanOrEqual(repoMore!.y);
   await list.click();
   await expect(list).toHaveAttribute("aria-pressed", "true");
   await expect(tree).toHaveAttribute("aria-pressed", "false");
@@ -51,9 +67,20 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   const mainCommit = await controls.getByRole("button", { name: "Commit", exact: true }).boundingBox();
   const dropdown = await controls.getByRole("button", { name: "Commit options", exact: true }).boundingBox();
   expect(Math.abs(input!.width - mainCommit!.width - dropdown!.width)).toBeLessThanOrEqual(2);
-  await controls.getByRole("button", { name: "Commit options", exact: true }).click();
+  const commitButton = controls.getByRole("button", { name: "Commit", exact: true });
+  const arrowButton = controls.getByRole("button", { name: "Commit options", exact: true });
+  expect(dropdown!.width).toBe(28);
+  await commitButton.hover();
+  await expect(commitButton.getByTestId("gittree-button-feedback")).toBeVisible();
+  await arrowButton.hover();
+  await expect(commitButton.getByTestId("gittree-button-feedback")).toHaveCount(0);
+  await expect(arrowButton.getByTestId("gittree-button-feedback")).toBeVisible();
+  await arrowButton.click();
   for (const name of ["Commit", "Commit (Amend)", "Commit & Push", "Commit & Sync"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Commit (Amend)", exact: true }).click();
+  const amend = page.getByRole("menuitem", { name: "Commit (Amend)", exact: true });
+  await amend.hover();
+  expect((await amend.getByTestId("gittree-button-feedback").boundingBox())!.width).toBeCloseTo((await amend.boundingBox())!.width, 0);
+  await amend.click();
   const review = page.getByTestId(`gittree-workflow-review-${id}`);
   await expect(review).toBeVisible();
   const reviewBounds = await review.boundingBox();
@@ -67,11 +94,13 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   await discard.click();
   await page.getByTestId("gittree-discard-review").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.mouse.move(1, 1);
-  await expect.poll(() => discard.evaluate(element => getComputedStyle(element).borderColor)).toBe("rgba(0, 0, 0, 0)");
+  await expect(discard.getByTestId("gittree-focus-ring")).toHaveCount(0);
   await untracked.getByRole("button", { name: /^Stage:/ }).focus();
   await page.keyboard.press("Shift+Tab");
   await expect(discard).toBeFocused();
-  expect(await discard.evaluate(element => getComputedStyle(element).borderColor)).toBe(await tree.evaluate(element => getComputedStyle(element).borderColor));
+  await expect(discard.getByTestId("gittree-focus-ring")).toHaveCSS("border-top-width", "2px");
+  await expect(tree).toHaveAttribute("aria-pressed", "true");
+  await expect(tree.getByTestId("gittree-focus-ring")).toHaveCount(0);
   // Collapse and graph selection share settings; a second click must survive
   // the first write instead of being silently ignored while it is pending.
   for (let attempt = 0; attempt < 3; attempt++) {

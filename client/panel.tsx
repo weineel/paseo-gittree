@@ -1,7 +1,8 @@
+import { FeedbackButton } from "./button.tsx";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useSettings, useWorkspace } from "@getpaseo/plugin/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { preferences, workspacePreferencesSchema, type WorkspacePreferences } from "../shared/preferences.ts";
 import type { Repository } from "../shared/discovery.ts";
 import { chinese, english } from "./messages.ts";
@@ -9,7 +10,8 @@ import type { DiffRequest } from "./diff-panel.tsx";
 import { WorkflowControls } from "./workflow-controls.tsx";
 import { ConflictEditor, type ConflictRequest } from "./conflict-editor.tsx";
 import { ResolutionReviewPanel, type ResolutionRequest } from "./resolution-review.tsx";
-import { Icon, Modal as HostModal } from "@getpaseo/plugin/client/ui";
+import { SourceControlOptions } from "./source-control-options.tsx";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
 import { TitleInfo, TooltipHost, useTooltipDismiss } from "./tooltip.tsx";
@@ -26,11 +28,10 @@ export function GitTreePanel(props: PluginWorkspacePanelProps & { onOpenDiff(req
   const colors = props.theme.colors;
   useDiagnostic(settings.status === "error" || settings.status === "invalid" ? String(settings.error) : null, "Workspace settings");
   if (!workspace?.directory) return <View style={{ flex: 1 }} />;
-  if (settings.status !== "ready") return <View style={{ flex: 1, backgroundColor: colors.surface0 }}>{settings.status !== "loading" ? <Pressable accessibilityRole="button" onPress={() => void settings.reload()}><Text style={{ color: colors.foreground }}>{english.retry}</Text></Pressable> : null}</View>;
+  if (settings.status !== "ready") return <View style={{ flex: 1, backgroundColor: colors.surface0 }}>{settings.status !== "loading" ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => void settings.reload()}><Text style={{ color: colors.foreground }}>{english.retry}</Text></FeedbackButton> : null}</View>;
   const current = settings.values.workspaces[props.workspaceId] ?? workspacePreferencesSchema.parse({});
-  return <TooltipHost colors={colors}><WorkspacePanel key={`${props.host.id}:${props.workspaceId}`} {...props} directory={workspace.directory} workspaceName={workspace.name} preferences={current} preferencesRevision={settings.revision} language={settings.values.language} saving={settings.saving} saveError={settings.saveError ? String(settings.saveError) : null}
-    savePreferences={value => settings.save({ ...settings.values, workspaces: { ...settings.values.workspaces, [props.workspaceId]: value } }, settings.revision)}
-    toggleLanguage={() => settings.save({ ...settings.values, language: settings.values.language === "en" ? "zh-CN" : "en" }, settings.revision)} /></TooltipHost>;
+  return <TooltipHost colors={colors} touch={props.layout.platform !== "web" || props.layout.compact}><WorkspacePanel key={`${props.host.id}:${props.workspaceId}`} {...props} directory={workspace.directory} workspaceName={workspace.name} preferences={current} preferencesRevision={settings.revision} language={settings.values.language} saving={settings.saving} saveError={settings.saveError ? String(settings.saveError) : null}
+    savePreferences={(value, language = settings.values.language) => settings.save({ ...settings.values, language, workspaces: { ...settings.values.workspaces, [props.workspaceId]: value } }, settings.revision)} /></TooltipHost>;
 }
 
 interface WorkspacePanelProps extends PluginWorkspacePanelProps {
@@ -38,11 +39,10 @@ interface WorkspacePanelProps extends PluginWorkspacePanelProps {
   directory: string; workspaceName: string; preferences: WorkspacePreferences; language: "en" | "zh-CN";
   preferencesRevision: string;
   saving: boolean; saveError: string | null;
-  savePreferences(value: WorkspacePreferences): Promise<boolean>;
-  toggleLanguage(): Promise<boolean>;
+  savePreferences(value: WorkspacePreferences, language?: "en" | "zh-CN"): Promise<boolean>;
 }
 
-function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, language, toggleLanguage, onOpenDiff }: WorkspacePanelProps) {
+function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, language, onOpenDiff }: WorkspacePanelProps) {
   const t = language === "zh-CN" ? chinese : english;
   const { session } = useWorkspaceSession();
   const log = useLogSnapshot();
@@ -72,7 +72,6 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const [openedHistories, setOpenedHistories] = useState<string[]>([]);
   const [conflictRequest, setConflictRequest] = useState<ConflictRequest | null>(null);
   const [resolutionRequest, setResolutionRequest] = useState<ResolutionRequest | null>(null);
-  const [exclusionsDraft, setExclusionsDraft] = useState(prefs.exclusions.join("\n"));
   const exclusionsKey = JSON.stringify(prefs.exclusions);
   const exclusions = useMemo(() => [...prefs.exclusions], [exclusionsKey]);
   const preferred = useRef(prefs.selectedRepositories);
@@ -144,7 +143,6 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
     }
   }, [state?.phase, state?.coverageComplete, state?.complete, prefs.selectionInitialized, saving]);
   const repositories = state?.repositories.filter(repo => repo.path.toLocaleLowerCase().includes(search.toLocaleLowerCase()) || repo.status?.branch?.toLocaleLowerCase().includes(search.toLocaleLowerCase())) ?? [];
-  const button = { paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: 6 };
   const text = { color: colors.foreground };
   const muted = { color: colors.foregroundMuted };
   const toggle = (repository: Repository) => {
@@ -168,22 +166,22 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
       <ScmIconButton colors={colors} touch={touch} icon="List" label={t.list} active={prefs.view === "list"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "list" })} />
       <ScmIconButton colors={colors} touch={touch} icon="Search" label={language === "zh-CN" ? "筛选变更" : "Filter changes"} active={showFilter || !!fileSearch} onPress={() => setShowFilter(value => !value)} />
       <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={t.refresh} onPress={refresh} />
-      <ScmIconButton colors={colors} touch={touch} icon="Ellipsis" label={language === "zh-CN" ? "源代码管理选项" : "Source Control options"} onPress={() => { setExclusionsDraft(prefs.exclusions.join("\n")); setShowOptions(true); }} />
+      <ScmIconButton colors={colors} touch={touch} icon="Ellipsis" label={language === "zh-CN" ? "源代码管理选项" : "Source Control options"} onPress={() => setShowOptions(true)} />
     </View>);
-  const repositoriesHeader = (<TitleInfo language={language} text={`${t.workspace}: ${workspaceName}\n${state?.root ?? directory}`}>{events => <Pressable {...events} accessibilityRole="button" accessibilityLabel={t.repositories} aria-expanded={repositoryPicker} accessibilityState={{ expanded: repositoryPicker }} onPress={() => { dismissTooltip?.(); setRepositoryPicker(value => !value); }} style={{ minHeight: rowHeight, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.surface1 }}>
+  const repositoriesHeader = (<TitleInfo language={language} text={`${t.workspace}: ${workspaceName}\n${state?.root ?? directory}`}>{events => <FeedbackButton colors={colors} {...events} accessibilityRole="button" accessibilityLabel={t.repositories} aria-expanded={repositoryPicker} accessibilityState={{ expanded: repositoryPicker }} onPress={() => { dismissTooltip?.(); setRepositoryPicker(value => !value); }} style={{ minHeight: rowHeight, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.surface1 }}>
             <Icon name={repositoryPicker ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
             <Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{t.repositories.toLocaleUpperCase()}</Text>
             <Text style={{ ...muted, fontSize: 11 }}>{state?.repositories.filter(repository => selected.includes(repository.id)).length ?? 0} {t.selected}</Text>
             <ScmCount colors={colors} count={state?.repositories.length ?? 0} />
-          </Pressable>}</TitleInfo>);
+          </FeedbackButton>}</TitleInfo>);
   const repositoriesContent = <ScrollView testID="gittree-repositories" style={{ flex: 1, minHeight: 0 }} keyboardShouldPersistTaps="handled">{repositoryPicker ? <View style={{ paddingHorizontal: 8, paddingVertical: 6, gap: 4 }}>
             <TextInput accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor={colors.foregroundMuted} value={search} onChangeText={setSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} />
-            {repositories.map(repository => <Pressable key={repository.id} accessibilityRole="checkbox" accessibilityLabel={repository.path} aria-checked={selected.includes(repository.id)} accessibilityState={{ checked: selected.includes(repository.id), disabled: saving }} disabled={saving} onPress={() => toggle(repository)} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 4 }}>
+            {repositories.map(repository => <FeedbackButton colors={colors} key={repository.id} accessibilityRole="checkbox" accessibilityLabel={repository.path} aria-checked={selected.includes(repository.id)} accessibilityState={{ checked: selected.includes(repository.id), disabled: saving }} disabled={saving} onPress={() => toggle(repository)} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 4 }}>
               <Icon name={selected.includes(repository.id) ? "SquareCheck" : "Square"} size={15} color={selected.includes(repository.id) ? colors.accent : colors.foregroundMuted} />
               <Text numberOfLines={1} style={{ ...text, fontSize: 12, flex: 1 }}>{nameOf(repository)}</Text>
               <Text numberOfLines={1} style={{ ...muted, fontSize: 11, maxWidth: 150 }}>{repository.status?.branch ?? (repository.status?.head ? t.detached : t.unborn)}</Text>
               <ScmCount colors={colors} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} />
-            </Pressable>)}
+            </FeedbackButton>)}
           </View> : null}</ScrollView>;
   const changesContent = <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled" onScroll={() => dismissTooltip?.()} scrollEventThrottle={32}>{showFilter ? <View style={{ padding: 8 }}><TextInput accessibilityLabel={language === "zh-CN" ? "搜索变更" : "Search changes"} placeholder={language === "zh-CN" ? "搜索变更" : "Search changes"} placeholderTextColor={colors.foregroundMuted} value={fileSearch} onChangeText={setFileSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} /></View> : null}
 
@@ -191,8 +189,8 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
           {cards.map(repository => <View key={repository.id} testID={`gittree-repository-${repository.id}`} style={{ display: selected.includes(repository.id) && repositories.some(item => item.id === repository.id) ? "flex" : "none", borderBottomWidth: 1, borderColor: colors.border }}>
             <WorkflowControls visible={changesExpanded && selected.includes(repository.id) && repositories.some(tree => tree.id === repository.id)} onDetail={onMenuDetail} workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} collapsed={collapsed.includes(JSON.stringify([repository.id, "repository"]))} onSelectGraph={() => openHistory(repository.id)} onOpenConflict={path => setConflictRequest({ workspaceId, repositoryId: repository.id, path })}
               renderHeader={toolbar => <View testID={`gittree-repository-header-${repository.id}`} style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 4, backgroundColor: historyRepositoryId === repository.id ? colors.surface2 : colors.surface1 }}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "折叠或展开仓库" : "Collapse or expand repository"}: ${repository.path}`} aria-expanded={!collapsed.includes(JSON.stringify([repository.id, "repository"]))} aria-busy={saving || collapseDirty || graphDirty} onPress={() => { openHistory(repository.id); toggleCollapse(JSON.stringify([repository.id, "repository"])); }} style={{ width: touch ? 44 : 24, minHeight: rowHeight, alignItems: "center", justifyContent: "center" }}><Icon name={collapsed.includes(JSON.stringify([repository.id, "repository"])) ? "ChevronRight" : "ChevronDown"} size={13} color={colors.foregroundMuted} /></Pressable>
-                <TitleInfo language={language} text={`${repository.path}${repository.source === "parent" ? `\n${t.parent}` : ""}${repository.kind === "worktree" ? `\n${t.worktree}` : repository.kind === "submodule" ? `\n${t.submodule}` : ""}`}>{events => <Pressable {...events} accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "打开历史" : "Open history"}: ${repository.path}`} onPress={() => openHistory(repository.id)} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...text, fontSize: 13, fontWeight: "600", flex: 1 }}>{nameOf(repository)}</Text><ScmCount count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} colors={colors} /></Pressable>}</TitleInfo>
+                <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "折叠或展开仓库" : "Collapse or expand repository"}: ${repository.path}`} aria-expanded={!collapsed.includes(JSON.stringify([repository.id, "repository"]))} faceInset={touch ? 11 : 1} aria-busy={saving || collapseDirty || graphDirty} onPress={() => { openHistory(repository.id); toggleCollapse(JSON.stringify([repository.id, "repository"])); }} style={{ width: touch ? 44 : 24, height: touch ? 44 : 24, alignItems: "center", justifyContent: "center" }}><Icon name={collapsed.includes(JSON.stringify([repository.id, "repository"])) ? "ChevronRight" : "ChevronDown"} size={16} color={colors.foregroundMuted} /></FeedbackButton>
+                <TitleInfo language={language} text={`${repository.path}${repository.source === "parent" ? `\n${t.parent}` : ""}${repository.kind === "worktree" ? `\n${t.worktree}` : repository.kind === "submodule" ? `\n${t.submodule}` : ""}`}>{events => <FeedbackButton colors={colors} {...events} accessibilityRole="button" accessibilityLabel={`${language === "zh-CN" ? "打开历史" : "Open history"}: ${repository.path}`} aria-pressed={historyRepositoryId === repository.id} onPress={() => openHistory(repository.id)} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...text, fontSize: 13, fontWeight: "600", flex: 1, color: historyRepositoryId === repository.id ? colors.accent : colors.foreground }}>{nameOf(repository)}</Text><ScmCount count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} colors={colors} /></FeedbackButton>}</TitleInfo>
                 {toolbar}
               </View>}>
               <RepositoryChanges workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} preferences={prefs} collapsed={collapsed} search={fileSearch} onToggleCollapse={toggleCollapse} onOpenDiff={showDiff} onOpenConflict={(paths, directory) => { if (paths.length === 1 && !directory) setConflictRequest({ workspaceId, repositoryId: repository.id, path: paths[0] }); else setResolutionRequest({ workspaceId, repositoryId: repository.id, paths, directoryScope: directory }); }} />
@@ -201,11 +199,11 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
           {state?.phase === "watching" && !state.repositories.length ? <Text style={{ ...muted, fontSize: 12, padding: 12 }}>{t.noRepositories}</Text> : null}
           {state?.repositories.length && !selected.length ? <Text style={{ ...muted, fontSize: 12, padding: 12 }}>{t.selectRepositories}</Text> : null}
         </View></ScrollView>;
-  const graphHeader = (<Pressable testID="gittree-graph-toggle" accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "提交图" : "Graph"} aria-expanded={wide ? showGraph : graphExpanded} aria-busy={saving || graphDirty} onPress={() => { const expanded = !(wide ? showGraph : graphExpanded); setShowGraph(expanded); setGraphExpanded(expanded); markGraphDirty(); }} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, backgroundColor: colors.surface1 }}><Icon name={(wide ? showGraph : graphExpanded) ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{language === "zh-CN" ? "提交图" : "GRAPH"}</Text><Text numberOfLines={1} style={{ ...muted, maxWidth: 160, fontSize: 11 }}>{state?.repositories.find(repository => repository.id === historyRepositoryId) ? nameOf(state.repositories.find(repository => repository.id === historyRepositoryId)!) : ""}</Text></Pressable>);
+  const graphHeader = (<FeedbackButton colors={colors} testID="gittree-graph-toggle" accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "提交图" : "Graph"} aria-expanded={wide ? showGraph : graphExpanded} aria-busy={saving || graphDirty} onPress={() => { const expanded = !(wide ? showGraph : graphExpanded); setShowGraph(expanded); setGraphExpanded(expanded); markGraphDirty(); }} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, backgroundColor: colors.surface1 }}><Icon name={(wide ? showGraph : graphExpanded) ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{language === "zh-CN" ? "提交图" : "GRAPH"}</Text><Text numberOfLines={1} style={{ ...muted, maxWidth: 160, fontSize: 11 }}>{state?.repositories.find(repository => repository.id === historyRepositoryId) ? nameOf(state.repositories.find(repository => repository.id === historyRepositoryId)!) : ""}</Text></FeedbackButton>);
   const graphContent = <View testID="gittree-editor" style={{ flex: 1, minHeight: 0 }}>{historyViews}
         {(wide || graphExpanded) && (!historyRepositoryId || (wide && !showGraph)) ? <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}><Text style={muted}>{language === "zh-CN" ? "选择仓库以查看提交图" : "Select a repository to view its graph"}</Text></View> : null}</View>;
-  const changesHeader = <Pressable accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "仓库变更区" : "Repository changes"} aria-expanded={changesExpanded} onPress={() => setChangesExpanded(value => !value)} style={{ height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, backgroundColor: colors.surface1 }}><Icon name={changesExpanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600" }}>{language === "zh-CN" ? "仓库变更" : "CHANGES"}</Text></Pressable>;
-  const logHeader = <View style={{ height: rowHeight, flexDirection: "row", alignItems: "center", backgroundColor: colors.surface1 }}><Pressable testID="gittree-log-toggle" accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "日志" : "Logs"} aria-expanded={log.expanded} onPress={session.toggle} style={{ flex: 1, height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}><Icon name={log.expanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{language === "zh-CN" ? "日志" : "LOGS"}</Text><ScmCount colors={colors} count={log.records.length} /></Pressable><ScmIconButton colors={colors} label={language === "zh-CN" ? "清空日志" : "Clear logs"} icon="Trash2" touch={touch} onPress={session.clear} /></View>;
+  const changesHeader = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "仓库变更区" : "Repository changes"} aria-expanded={changesExpanded} onPress={() => setChangesExpanded(value => !value)} style={{ height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, backgroundColor: colors.surface1 }}><Icon name={changesExpanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600" }}>{language === "zh-CN" ? "仓库变更" : "CHANGES"}</Text></FeedbackButton>;
+  const logHeader = <View style={{ height: rowHeight, flexDirection: "row", alignItems: "center", backgroundColor: colors.surface1 }}><FeedbackButton colors={colors} testID="gittree-log-toggle" accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "日志" : "Logs"} aria-expanded={log.expanded} onPress={session.toggle} style={{ flex: 1, height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}><Icon name={log.expanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{language === "zh-CN" ? "日志" : "LOGS"}</Text><ScmCount colors={colors} count={log.records.length} /></FeedbackButton><ScmIconButton colors={colors} label={language === "zh-CN" ? "清空日志" : "Clear logs"} icon="Trash2" touch={touch} onPress={session.clear} /></View>;
   return <View testID="gittree-panel" onLayout={event => setPaneWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <WorkspaceLayout wide={wide} touch={touch} colors={colors} header={toolbar} sections={[
       { id: "repositories", header: repositoriesHeader, expanded: repositoryPicker, content: repositoriesContent },
@@ -213,16 +211,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
       { id: "graph", header: graphHeader, expanded: wide ? showGraph : graphExpanded, content: graphContent },
       { id: "logs", header: logHeader, expanded: log.expanded, content: <LogContent colors={colors} language={language} /> },
     ]} />
-    <HostModal open={showOptions} title={language === "zh-CN" ? "源代码管理选项" : "Source Control options"} onOpenChange={setShowOptions}>
-      <HostModal.Content><View style={{ gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={language === "zh-CN" ? "紧凑目录" : "Compact folders"} aria-pressed={prefs.compactFolders} disabled={saving} style={{ ...button, flexDirection: "row", gap: 8, alignItems: "center" }} onPress={() => void savePreferences({ ...prefs, compactFolders: !prefs.compactFolders })}><Icon name={prefs.compactFolders ? "SquareCheck" : "Square"} size={16} color={colors.foregroundMuted} /><Text style={text}>{language === "zh-CN" ? "紧凑目录" : "Compact folders"}</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={saving} style={button} onPress={() => void toggleLanguage()}><Text style={text}>{t.language}</Text></Pressable>
-        <Text selectable style={{ ...muted, fontSize: 12 }}>{state?.root ?? directory}</Text>
-        <Text style={text}>{t.exclusions}</Text><Text style={{ ...muted, fontSize: 12 }}>{t.exclusionsHint}</Text>
-        <TextInput accessibilityLabel={t.exclusions} multiline value={exclusionsDraft} onChangeText={setExclusionsDraft} style={{ ...text, minHeight: 72, borderWidth: 1, borderColor: colors.border, padding: 8 }} />
-        <Pressable accessibilityRole="button" disabled={saving} style={button} onPress={async () => { const paths = exclusionsDraft.split("\n").filter(Boolean); if (await savePreferences({ ...prefs, exclusions: paths })) { setShowOptions(false); refresh(); } }}><Text style={text}>{t.save}</Text></Pressable>
-      </View></HostModal.Content>
-    </HostModal>
+    {showOptions ? <SourceControlOptions colors={colors} language={language} prefs={prefs} root={state?.root ?? directory} saving={saving} saveError={saveError} savePreferences={savePreferences} onClose={() => setShowOptions(false)} /> : null}
     {conflictRequest ? <ConflictEditor available={scanAvailable} request={conflictRequest} colors={colors} language={language} onClose={() => setConflictRequest(null)} /> : null}
     {resolutionRequest ? <ResolutionReviewPanel available={scanAvailable} request={resolutionRequest} colors={colors} language={language} onClose={() => setResolutionRequest(null)} /> : null}
 

@@ -24,7 +24,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
   const betaMessage = workflow.getByRole("textbox", { name: "Commit message", exact: true });
   const review = page.getByTestId(`gittree-workflow-review-${repositoryId(beta)}`);
   const menu = page.getByTestId(`gittree-workflow-menu-${repositoryId(beta)}`);
-  const open = async (category: "Branches" | "Stash" | "Merge, rebase and cherry-pick" | "Remote operations" | "Commit options") => {
+  const open = async (category: "Branches" | "Save stash…" | "Manage stashes…" | "Merge, rebase and cherry-pick" | "Remote operations" | "Commit options") => {
     record({ type: "menu-before-open", category, refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true }).isDisabled() });
     const opened = await openWorkflowMenu(page, repositoryId(beta), category);
     record({ type: "menu-after-open", category, refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true }).isDisabled() });
@@ -108,7 +108,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
   const refresh = async () => {
     await closeWorkflowMenu(page, repositoryId(beta));
     await workflow.getByRole("button", { name: "More Git actions", exact: true }).click();
-    await menu.getByRole("button", { name: "Refresh Git controls", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Refresh Git controls", exact: true }).click();
     await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   };
   const confirm = async () => {
@@ -259,32 +259,35 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       const extra = join(beta.path, "ui-stash-extra.txt");
       await editWorkingFile(fixture, beta, beta.outside, "STASHED_UI_EDIT\n");
       await writeFile(extra, "STASHED_UI_UNTRACKED\n");
-      await open("Stash");
+      await open("Save stash…");
       await menu.getByRole("textbox", { name: "Stash message", exact: true }).fill("UI stash entry");
       await menu.getByRole("checkbox", { name: /Include untracked files/ }).click();
       await menu.getByRole("button", { name: "Save stash", exact: true }).click();
       await expect.poll(() => git(fixture, beta, "status", "--porcelain=v2")).toBe("");
       await success();
       expect(await access(extra).then(() => true, () => false)).toBe(false);
-      await open("Stash");
+      await open("Manage stashes…");
       await menu.getByRole("radio", { name: /stash@\{0\}:.*UI stash entry/ }).click();
       const stash = (await git(fixture, beta, "rev-parse", "stash@{0}")).trim();
-      record({ type: "stash-restore-ui-before-click", disabled: await menu.getByRole("button", { name: "Restore stash", exact: true }).isDisabled(), opacity: await menu.evaluate(element => {
+      record({ type: "stash-restore-ui-before-click", disabled: await menu.getByRole("button", { name: "Restore", exact: true }).isDisabled(), opacity: await menu.evaluate(element => {
         let value = 1;
         for (let node: Element | null = element; node; node = node.parentElement) value *= Number(getComputedStyle(node).opacity);
         return value;
       }), refreshDisabled: await workflow.getByRole("button", { name: "More Git actions", exact: true, includeHidden: true }).isDisabled(), radioChecked: await menu.getByRole("radio", { name: /stash@\{0\}:.*UI stash entry/ }).getAttribute("aria-checked") });
-      await menu.getByRole("button", { name: "Restore stash", exact: true }).click();
+      await menu.getByRole("button", { name: "Restore", exact: true }).click();
       record({ type: "stash-restore-ui-after-click", menuVisible: await menu.isVisible() });
       await expect.poll(() => readWorkingFile(fixture, beta, beta.outside)).toBe("STASHED_UI_EDIT\n");
       await success();
       expect(await readFile(extra, "utf8")).toBe("STASHED_UI_UNTRACKED\n");
       expect((await git(fixture, beta, "rev-parse", "stash@{0}")).trim()).toBe(stash);
-      await open("Stash");
-      await menu.getByRole("button", { name: "Drop stash…", exact: true }).click();
+      await open("Manage stashes…");
+      await menu.getByRole("radio", { name: /UI stash entry/ }).click();
+      await menu.getByRole("button", { name: "Drop…", exact: true }).click();
       await expect(review).toContainText(stash);
       await confirm();
       await expect.poll(() => git(fixture, beta, "stash", "list")).toBe("");
+      await expect(menu.getByText("No stashes in this repository.")).toBeVisible();
+      await closeWorkflowMenu(page, repositoryId(beta));
       await success();
       expect(await readWorkingFile(fixture, beta, beta.outside)).toBe("STASHED_UI_EDIT\n");
       await betaMessage.fill("UI stash recovery commit");

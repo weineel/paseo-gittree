@@ -1,4 +1,4 @@
-import { expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
+import { openRealGitTree, expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import { access, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -32,9 +32,9 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
   };
   const toggleCompactFolders = async () => {
     await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
-    await page.getByRole("button", { name: "Compact folders", exact: true }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Compact folders", exact: true })).toHaveCount(0);
+    await page.getByRole("switch", { name: "Compact folders", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("switch", { name: "Compact folders", exact: true })).toHaveCount(0);
   };
 
   try {
@@ -330,4 +330,42 @@ test("real Paseo long Git filter job outlives the client RPC timeout", async ({ 
       device: "Desktop Chromium and real installed Paseo daemon; controlled real Git clean filters, no mock RPC",
     }, null, 2), { mode: 0o600 });
   }
+});
+
+test("Source Control options discard the entire draft and save all three settings together", async ({ page }) => {
+  const fixture = loadFixture();
+  const panel = await openRealGitTree(page, fixture);
+  const open = () => panel.getByRole("button", { name: /^(Source Control options|源代码管理选项)$/ }).click();
+  const dialog = page.getByTestId("gittree-options");
+  const compact = dialog.getByRole("switch");
+  const paths = dialog.getByRole("textbox");
+  await open();
+  const original = await compact.getAttribute("aria-checked");
+  const originalPaths = await paths.inputValue();
+  for (const dismiss of ["Escape", "Close", "Cancel"]) {
+    await expect(dialog.getByRole("radio", { name: "English" })).toBeChecked();
+    await expect(compact).toHaveAttribute("aria-checked", original!);
+    await expect(paths).toHaveValue(originalPaths);
+    await compact.click();
+    await paths.fill("local-draft");
+    await dialog.getByRole("radio", { name: "简体中文" }).click();
+    if (dismiss === "Escape") await page.keyboard.press(dismiss);
+    else await dialog.getByRole("button", { name: dismiss, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await open();
+  }
+  await compact.click();
+  await paths.fill("ignored-options-fixture");
+  await dialog.getByRole("radio", { name: "简体中文" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await page.reload();
+  await open();
+  await expect(dialog.getByRole("radio", { name: "简体中文" })).toBeChecked();
+  await expect(compact).toHaveAttribute("aria-checked", original === "true" ? "false" : "true");
+  await expect(paths).toHaveValue("ignored-options-fixture");
+  await paths.fill(originalPaths);
+  await compact.click();
+  await dialog.getByRole("radio", { name: "English" }).click();
+  await dialog.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Source Control options" })).toBeVisible();
 });

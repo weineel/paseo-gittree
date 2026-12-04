@@ -1,8 +1,9 @@
+import { FeedbackButton, textButtonStyle, useTouchControls } from "./button.tsx";
 import { useDiagnostic, LogNotice, ViewLogButton } from "./diagnostics.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Modal, ScrollView, Text, TextInput, View } from "react-native";
 import { conflictFindRpc, conflictDeleteRpc, conflictReadRpc, conflictSaveRpc, resolutionApplyRpc, resolutionPreviewRpc, type ConflictView, type ResolutionReview } from "../shared/conflicts.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useSessionState } from "./session-context.tsx";
@@ -35,7 +36,7 @@ export function ConflictEditor({ request, colors, language, available = true, on
   const busy = job.busy || loading || !available;
   const savedJob = job.snapshot?.status === "succeeded" && job.snapshot.result?.type === "conflict" && job.snapshot.result.action === "saved" ? job.snapshot.id : null;
   const text = { color: colors.foreground };
-  const button = { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 6 };
+  const button = textButtonStyle(colors, useTouchControls());
   useEffect(() => {
     let live = true;
     const atStart = edits.current;
@@ -94,8 +95,8 @@ export function ConflictEditor({ request, colors, language, available = true, on
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <Text selectable style={{ ...text, fontSize: 18, flexGrow: 1 }}>{zh ? "编辑冲突" : "Edit conflict"}: {request.path}</Text>
         <ViewLogButton colors={colors} language={language} beforeOpen={onClose} />
-        <Pressable accessibilityRole="button" disabled={busy} style={button} onPress={() => { if (dirty) setConfirmReload(true); else reload(); }}><Text style={text}>{zh ? "重新读取文件" : "Reload conflict file"}</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={job.busy} style={button} onPress={close}><Text style={text}>{zh ? "关闭冲突编辑器" : "Close conflict editor"}</Text></Pressable>
+        <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy} style={button} onPress={() => { if (dirty) setConfirmReload(true); else reload(); }}><Text style={text}>{zh ? "重新读取文件" : "Reload conflict file"}</Text></FeedbackButton>
+        <FeedbackButton colors={colors} accessibilityRole="button" disabled={job.busy} style={button} onPress={close}><Text style={text}>{zh ? "关闭冲突编辑器" : "Close conflict editor"}</Text></FeedbackButton>
       </View>
       <Text style={{ color: colors.foregroundMuted }}>{zh ? "手动编辑并保存，再显式标记解决；保存本身不会暂存或继续当前操作。" : "Edit and save, then explicitly mark resolved. Saving does not stage the file or continue the Git operation."}</Text>
       <LogNotice error={error} colors={colors} language={language} beforeOpen={onClose} />
@@ -108,9 +109,9 @@ export function ConflictEditor({ request, colors, language, available = true, on
         {view.markers ? <Text style={{ color: colors.statusWarning }}>{zh ? "文件仍有冲突标记，请手动检查。" : "Conflict markers remain; inspect and edit them manually."}</Text> : null}
         {editable ? <TextInput testID="gittree-conflict-content" accessibilityLabel={zh ? "冲突文件内容" : "Conflict file content"} multiline value={draft} onChangeText={value => { edits.current++; setDraft(value); }} editable={!busy} autoCapitalize="none" autoCorrect={false} style={{ ...text, fontFamily: "monospace", minHeight: 260, textAlignVertical: "top", padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 6 }} /> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {editable ? <Pressable accessibilityRole="button" disabled={busy || !dirty} style={button} onPress={() => void saveDraft()}><Text style={text}>{zh ? "保存冲突文件" : "Save conflict file"}</Text></Pressable> : null}
-          <Pressable accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => void reviewResolution()}><Text style={text}>{zh ? "标记已解决…" : "Mark resolved…"}</Text></Pressable>
-          {view.kind !== "submodule" ? <Pressable accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => setConfirmDelete(true)}><Text style={{ color: colors.statusDanger }}>{zh ? "采用删除并标记解决…" : "Use deletion and mark resolved…"}</Text></Pressable> : null}
+          {editable ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !dirty} style={button} onPress={() => void saveDraft()}><Text style={text}>{zh ? "保存冲突文件" : "Save conflict file"}</Text></FeedbackButton> : null}
+          <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => void reviewResolution()}><Text style={text}>{zh ? "标记已解决…" : "Mark resolved…"}</Text></FeedbackButton>
+          {view.kind !== "submodule" ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => setConfirmDelete(true)}><Text style={{ color: colors.statusDanger }}>{zh ? "采用删除并标记解决…" : "Use deletion and mark resolved…"}</Text></FeedbackButton> : null}
         </View>
         {dirty ? <Text style={text}>{zh ? "请先保存草稿，再标记解决。" : "Save the draft before marking it resolved."}</Text> : null}
         {review ? <ConfirmDialog colors={colors} title={zh ? "标记冲突已解决" : "Mark conflict resolved"} confirmLabel={zh ? "确认标记解决" : "Confirm mark resolved"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void applyResolution()} onCancel={() => setReview(null)} busy={job.busy} disabled={busy || !review.targets.length}>

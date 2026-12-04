@@ -1,7 +1,8 @@
+import { FeedbackButton, textButtonStyle } from "./button.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { diffRpc, selectionRpc, type FileDiff } from "../shared/changes.ts";
 import { useTrackedJob } from "./use-job.ts";
 import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
@@ -41,7 +42,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
     void read(request).then(value => { if (live) setDiff(value); }, reason => { if (live) { const message = String(reason?.message ?? reason); setError(message); setReadError(message); } }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [read, request.workspaceId, request.repositoryId, request.path, request.group, revision, refreshRevision, available]);
-  const button = { minHeight: touch ? 44 : 28, paddingHorizontal: 8, paddingVertical: touch ? 10 : 4, borderWidth: 1, borderColor: colors.border, borderRadius: 4 };
+  const button = textButtonStyle(colors, touch);
   const text = { color: colors.foreground };
   const action = request.group === "index" ? "unstage" : "stage";
   const actionLabel = action === "stage" ? zh ? "暂存" : "Stage" : zh ? "取消暂存" : "Unstage";
@@ -72,7 +73,7 @@ export function DiffPanel({ request, colors, language, onClose, onFileAction, to
           <ScmIconButton colors={colors} touch={touch} icon={action === "stage" ? "Plus" : "Minus"} label={`${actionLabel} ${zh ? "文件" : "file"}`} disabled={blocked} onPress={() => onFileAction(action, [request.path], { path: request.path, fingerprint: diff.fingerprint })} />
           {request.group === "worktree" ? <ScmIconButton colors={colors} touch={touch} icon="Undo2" label={`${discardLabel} ${zh ? "文件…" : "file…"}`} danger disabled={blocked} onPress={() => onFileAction("discard", [request.path], { path: request.path, fingerprint: diff.fingerprint })} /> : null}
           {diff.kind === "text" ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
-            {([true, false] as const).map(value => <Pressable key={String(value)} accessibilityRole="tab" aria-selected={full === value} onPress={() => setFull(value)} style={{ ...button, backgroundColor: full === value ? colors.surface2 : colors.surface0, borderColor: full === value ? colors.accent : colors.border }}><Text style={text}>{value ? zh ? "完整文件" : "Full file" : zh ? "仅看变更" : "Changes only"}</Text></Pressable>)}
+            {([true, false] as const).map(value => <FeedbackButton colors={colors} key={String(value)} accessibilityRole="tab" aria-selected={full === value} onPress={() => setFull(value)} style={{ ...button, backgroundColor: full === value ? colors.surface2 : colors.surface0, borderColor: colors.border }}><Text style={{ ...text, color: full === value ? colors.accent : colors.foreground }}>{value ? zh ? "完整文件" : "Full file" : zh ? "仅看变更" : "Changes only"}</Text></FeedbackButton>)}
           </View> : null}
         </View>
         {confirm ? <ConfirmDialog colors={colors} title={zh ? "确认丢弃选定内容" : "Confirm discard selection"} confirmLabel={zh ? "确认丢弃选定内容" : "Confirm discard selection"} cancelLabel={zh ? "取消" : "Cancel"} onConfirm={() => void execute(confirm, "discard")} onCancel={() => setConfirm(null)} busy={busy || job.busy} disabled={!available} testID="gittree-selection-review">

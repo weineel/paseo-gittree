@@ -1,14 +1,15 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { TouchControls, hasVisibleFocus } from "./button.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 type Anchor = { measureInWindow(callback: (x: number, y: number, width: number, height: number) => void): void };
-type Tip = { owner: object; text: string; x: number; y: number; width: number; interactive: boolean };
+type Tip = { request: number; text: string; x: number; y: number; width: number; height: number; interactive: boolean };
 const TipContext = createContext<{ colors: PluginTheme["colors"]; show(owner: object, anchor: Anchor | null, text: string, interactive: boolean): void; hide(owner?: object): void; dismiss(): void; cancelHide(): void } | null>(null);
 
 /** Render above the scroll content, rather than inside a row's stacking context. */
-export function TooltipHost({ colors, children }: { colors: PluginTheme["colors"]; children: ReactNode }) {
+export function TooltipHost({ colors, touch, children }: { touch: boolean; colors: PluginTheme["colors"]; children: ReactNode }) {
   const root = useRef<View>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [tip, setTip] = useState<Tip | null>(null);
@@ -22,26 +23,20 @@ export function TooltipHost({ colors, children }: { colors: PluginTheme["colors"
     timer.current = setTimeout(() => { pendingOwner.current = null; setTip(null); }, 100);
   };
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return <TipContext.Provider value={{ colors, cancelHide, hide, dismiss() { cancelHide(); epoch.current++; pendingOwner.current = null; setTip(null); }, show(owner, anchor, text, interactive) {
+  return <TouchControls.Provider value={touch}><TipContext.Provider value={{ colors, cancelHide, hide, dismiss() { cancelHide(); epoch.current++; pendingOwner.current = null; setTip(null); }, show(owner, anchor, text, interactive) {
     cancelHide(); pendingOwner.current = owner; const request = ++epoch.current;
     anchor?.measureInWindow((x, y, width, height) => root.current?.measureInWindow((rx, ry) => {
       if (request !== epoch.current) return;
-      const cardWidth = Math.min(320, Math.max(160, size.width - 16));
-      setTip({ owner, text, interactive, width: cardWidth, x: Math.max(8, Math.min(x - rx + width - cardWidth, size.width - cardWidth - 8)), y: Math.max(8, Math.min(y - ry + height + 5, size.height - 110)) });
+      setTip({ request, text, interactive, x: x - rx, y: y - ry, width, height });
     }));
   } }}>
     <View ref={root} collapsable={false} onLayout={event => setSize(event.nativeEvent.layout)} style={{ flex: 1, minHeight: 0 }}>
       {children}
       {tip ? <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000 }}>
-        <Pressable testID="gittree-tooltip" pointerEvents={tip.interactive ? "auto" : "none"} onHoverIn={cancelHide} onHoverOut={() => hide()} onLayout={event => {
-          const height = event.nativeEvent.layout.height;
-          if (tip.y + height > size.height - 8) setTip(value => value === tip ? { ...value, y: Math.max(8, size.height - height - 8) } : value);
-        }} style={{ position: "absolute", left: tip.x, top: tip.y, width: tip.width, padding: 8, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: 4 }}>
-          <Text selectable={tip.interactive} style={{ color: colors.foreground, fontSize: 11 }}>{tip.text}</Text>
-        </Pressable>
+        <TooltipCard key={tip.request} tip={tip} size={size} colors={colors} onEnter={cancelHide} onLeave={() => hide()} />
       </View> : null}
     </View>
-  </TipContext.Provider>;
+  </TipContext.Provider></TouchControls.Provider>;
 }
 
 export function useTooltip(text: string, interactive = false) {
@@ -54,10 +49,18 @@ export function useTooltip(text: string, interactive = false) {
 
 export function useTooltipDismiss() { return useContext(TipContext)?.dismiss; }
 
-/** Web supplies focus-visible; native focus continues to use the platform event. */
-export function hasVisibleFocus(target: unknown): boolean {
-  if (typeof target === "object" && target !== null && "matches" in target && typeof target.matches === "function") return Boolean(target.matches(":focus-visible"));
-  return true;
+function TooltipCard({ tip, size, colors, onEnter, onLeave }: {
+  tip: Tip; size: { width: number; height: number }; colors: PluginTheme["colors"]; onEnter(): void; onLeave(): void;
+}) {
+  const [card, setCard] = useState({ width: 0, height: 0 });
+  const left = Math.max(8, Math.min(tip.x + (tip.width - card.width) / 2, size.width - card.width - 8));
+  const above = tip.y - card.height - 4;
+  const top = above >= 8 ? above : Math.max(8, Math.min(tip.y + tip.height + 4, size.height - card.height - 8));
+  return <Pressable testID="gittree-tooltip" accessible={false} pointerEvents={tip.interactive ? "auto" : "none"} onHoverIn={onEnter} onHoverOut={onLeave}
+    onLayout={({ nativeEvent: { layout } }) => setCard(previous => previous.width === layout.width && previous.height === layout.height ? previous : layout)}
+    style={{ position: "absolute", left: card.width ? left : 8, top, maxWidth: Math.min(320, Math.max(0, size.width - 16)), opacity: card.width ? 1 : 0, paddingHorizontal: 8, paddingVertical: 5, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: 4 }}>
+    <Text selectable={tip.interactive} style={{ color: colors.foreground, fontSize: 11 }}>{tip.text}</Text>
+  </Pressable>;
 }
 
 export function TitleInfo({ text, children, language = "en" }: { text: string; children(events: { onHoverIn(): void; onHoverOut(): void; onFocus(event: { currentTarget?: unknown }): void; onBlur(): void; onLongPress(): void }): ReactNode; language?: "en" | "zh-CN" }) {

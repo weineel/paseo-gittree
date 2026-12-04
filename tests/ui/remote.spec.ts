@@ -1,3 +1,4 @@
+import { closeWorkflowMenu, expectLog, expectWorkflowCompleted, openWorkflowMenu } from "./host-helpers.ts";
 import { expect, test } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
@@ -32,11 +33,13 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
   const message = workflow.getByRole("textbox", { name: "Commit message", exact: true });
   const completed: string[] = [];
   const step = async (name: string, work: () => Promise<void>) => { console.log(`Remote Linux step: ${name}`); await test.step(name, work); completed.push(name); };
-  const success = async () => {
-    await expect(workflow.getByText("Operation completed", { exact: true })).toBeVisible();
-    await expect(workflow.getByRole("button", { name: "Cancel Git operation", exact: true })).toHaveCount(0);
+  const success = () => expectWorkflowCompleted(page, workflow, alpha.path);
+  const menu = page.getByTestId(`gittree-workflow-menu-${alpha.id}`);
+  const open = (category: Parameters<typeof openWorkflowMenu>[2]) => openWorkflowMenu(page, alpha.id, category);
+  const refresh = async () => {
+    await workflow.getByRole("button", { name: "More Git actions" }).click();
+    await page.getByRole("menuitem", { name: "Refresh Git controls" }).click();
   };
-  const refresh = async () => { await workflow.getByRole("button", { name: "Refresh Git controls", exact: true }).click(); await expect(workflow.getByText("Reading Git references…", { exact: true })).toHaveCount(0); };
   const confirm = async () => { await expect(review).toBeVisible(); await review.getByRole("button", { name: "Confirm operation", exact: true }).click(); await expect(review).toHaveCount(0); };
   const commitRemoteFile = async (directory: string, path: string, content: string, title: string) => { await write(`${directory}/${path}`, content); await git(directory, "add", "--", path); await git(directory, "commit", "--quiet", "--message", title); return git(directory, "rev-parse", "HEAD"); };
   let betaHead = "", linkedHead = "";
@@ -50,12 +53,15 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       await workspaceButton.click(); await expect(page).toHaveURL(fixture.workspaceURL);
       if (!(await panel.isVisible())) { await page.getByTestId("workspace-new-tab-button").first().click(); await page.getByRole("menuitem", { name: "GitTree", exact: true }).click(); }
       await expect(panel).toBeVisible();
+      const picker = panel.getByRole("button", { name: "Repositories", exact: true });
+      if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
       for (const repository of [alpha, beta, worktree]) {
         const checkbox = panel.getByRole("checkbox", { name: repository.path, exact: true });
         await expect(checkbox).toBeVisible();
         if (await checkbox.getAttribute("aria-checked") !== "true") await checkbox.click();
       }
       await expect(panel.getByRole("checkbox", { name: worktree.path, exact: true })).toContainText("Worktree");
+      await picker.click();
       await expect(workflow).toBeVisible();
       betaHead = await git(beta.path, "rev-parse", "HEAD"); linkedHead = await git(worktree.path, "rev-parse", "HEAD");
       expect(await git(alpha.path, "rev-parse", "--show-toplevel")).toBe(`${alpha.path}\n`);
@@ -76,28 +82,35 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       expect(await git(worktree.path, "rev-parse", "HEAD")).toBe(linkedHead);
     });
     await step("creates and switches real remote branches", async () => {
-      await workflow.getByRole("button", { name: "Branches, stash and integration", exact: true }).click();
-      await workflow.getByRole("textbox", { name: "New branch name", exact: true }).fill("ui/remote-feature");
-      await workflow.getByRole("button", { name: "Create branch", exact: true }).click();
+      await open("Branches");
+      await menu.getByRole("textbox", { name: "New branch name", exact: true }).fill("ui/remote-feature");
+      await menu.getByRole("button", { name: "Create branch", exact: true }).click();
       await expect.poll(() => git(alpha.path, "branch", "--show-current")).toBe("ui/remote-feature\n"); await success();
-      await workflow.getByRole("radio", { name: "main", exact: true }).click();
-      await workflow.getByRole("button", { name: "Switch branch", exact: true }).click();
+      await open("Branches");
+      await menu.getByRole("radio", { name: "main", exact: true }).click();
+      await menu.getByRole("button", { name: "Switch branch", exact: true }).click();
       await expect.poll(() => git(alpha.path, "branch", "--show-current")).toBe("main\n"); await success();
     });
     await step("saves, restores and drops an exact remote stash including untracked content", async () => {
       await write(`${alpha.path}/file.txt`, "REMOTE_STASHED_EDIT\n"); await write(`${alpha.path}/stash-extra.txt`, "REMOTE_STASHED_UNTRACKED\n");
-      await workflow.getByRole("textbox", { name: "Stash message", exact: true }).fill("remote Linux stash");
-      const include = workflow.getByRole("checkbox", { name: /Include untracked files/ });
+      await open("Save stash…");
+      await menu.getByRole("textbox", { name: "Stash message", exact: true }).fill("remote Linux stash");
+      const include = menu.getByRole("checkbox", { name: /Include untracked files/ });
       if (await include.getAttribute("aria-checked") !== "true") await include.click();
-      await workflow.getByRole("button", { name: "Save stash", exact: true }).click();
+      await menu.getByRole("button", { name: "Save stash", exact: true }).click();
       await expect.poll(() => git(alpha.path, "status", "--porcelain=v2")).toBe(""); await success();
       const stash = await git(alpha.path, "rev-parse", "stash@{0}");
-      await workflow.getByRole("radio", { name: /stash@\{0\}:.*remote Linux stash/ }).click();
-      await workflow.getByRole("button", { name: "Restore stash", exact: true }).click();
+      await open("Manage stashes…");
+      await menu.getByRole("radio", { name: /stash@\{0\}:.*remote Linux stash/ }).click();
+      await menu.getByRole("button", { name: "Restore", exact: true }).click();
       await expect.poll(() => read(`${alpha.path}/file.txt`)).toBe("REMOTE_STASHED_EDIT\n"); await success();
       expect(await read(`${alpha.path}/stash-extra.txt`)).toBe("REMOTE_STASHED_UNTRACKED\n");
       expect(await git(alpha.path, "rev-parse", "stash@{0}")).toBe(stash);
-      await workflow.getByRole("button", { name: "Drop stash…", exact: true }).click(); await confirm();
+      await open("Manage stashes…");
+      await menu.getByRole("radio", { name: /remote Linux stash/ }).click();
+      await menu.getByRole("button", { name: "Drop…", exact: true }).click(); await confirm();
+      await expect(menu.getByText("No stashes in this repository.")).toBeVisible();
+      await closeWorkflowMenu(page, alpha.id);
       await expect.poll(() => git(alpha.path, "stash", "list")).toBe(""); await success();
       await message.fill("Remote Linux UI smart stash recovery commit");
       await workflow.getByRole("button", { name: "Commit", exact: true }).click(); await confirm();
@@ -105,8 +118,8 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       expect(await git(alpha.path, "status", "--porcelain=v2")).toBe("");
     });
     await step("publishes explicit upstream to a real bare repository on the remote daemon machine", async () => {
-      await refresh(); await workflow.getByRole("radio", { name: /fixture-origin/ }).click();
-      await workflow.getByRole("button", { name: "Publish branch…", exact: true }).click();
+      await refresh(); await open("Remote operations"); await menu.getByRole("radio", { name: /fixture-origin/ }).click();
+      await menu.getByRole("button", { name: "Publish branch…", exact: true }).click();
       await expect(review).toContainText("main → fixture-origin/main"); await confirm();
       await expect.poll(() => git(alpha.path, "for-each-ref", "--format=%(upstream:short)", "refs/heads/main")).toBe("fixture-origin/main\n"); await success();
       expect(await git(fixture.remote, "rev-parse", "refs/heads/main")).toBe(await git(alpha.path, "rev-parse", "HEAD"));
@@ -116,24 +129,28 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       const remoteHead = await commitRemoteFile(fixture.peer, "peer-only.txt", "REMOTE_PEER_COMMIT\n", "Remote peer commit");
       await git(fixture.peer, "push", "--quiet", "origin", "main");
       const localBefore = await git(alpha.path, "rev-parse", "HEAD");
-      await workflow.getByRole("button", { name: "Fetch", exact: true }).click();
+      await open("Remote operations");
+      await menu.getByRole("button", { name: "Fetch", exact: true }).click();
       await expect.poll(() => git(alpha.path, "rev-parse", "refs/remotes/fixture-origin/main")).toBe(remoteHead); await success();
       expect(await git(alpha.path, "rev-parse", "HEAD")).toBe(localBefore);
-      await workflow.getByRole("button", { name: "Pull", exact: true }).click();
+      await open("Remote operations");
+      await menu.getByRole("button", { name: "Pull", exact: true }).click();
       await expect.poll(() => git(alpha.path, "rev-parse", "HEAD")).toBe(remoteHead); await success();
       expect(await read(`${alpha.path}/peer-only.txt`)).toBe("REMOTE_PEER_COMMIT\n");
       expect(await git(alpha.path, "config", "pull.ff")).toBe("only\n");
     });
     await step("Push and ordered Sync update the actual remote refs", async () => {
       const pushed = await commitRemoteFile(alpha.path, "push-only.txt", "REMOTE_LOCAL_PUSH\n", "Remote UI push candidate"); await refresh();
-      await workflow.getByRole("button", { name: "Push", exact: true }).click();
+      await open("Remote operations");
+      await menu.getByRole("button", { name: "Push", exact: true }).click();
       await expect.poll(() => git(fixture.remote, "rev-parse", "refs/heads/main")).toBe(pushed); await success();
       await git(fixture.peer, "pull", "--quiet", "--ff-only");
       const synced = await commitRemoteFile(fixture.peer, "sync-only.txt", "REMOTE_SYNC_PEER\n", "Remote UI sync candidate");
       await git(fixture.peer, "push", "--quiet", "origin", "main");
-      await workflow.getByRole("button", { name: "Sync", exact: true }).click();
+      await open("Remote operations");
+      await menu.getByRole("button", { name: "Sync", exact: true }).click();
       await expect.poll(() => git(alpha.path, "rev-parse", "HEAD")).toBe(synced); await success();
-      await expect(workflow.getByTestId(`gittree-workflow-steps-${alpha.id}`)).toContainText(/pull[\s\S]*push/);
+      await expectLog(page, /pull[\s\S]*push/);
       expect(await git(fixture.remote, "rev-parse", "refs/heads/main")).toBe(synced);
       expect(await read(`${alpha.path}/sync-only.txt`)).toBe("REMOTE_SYNC_PEER\n");
     });
@@ -142,14 +159,19 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
       const row = panel.getByTestId(`gittree-file-${JSON.stringify([alpha.id, "worktree", "file", "external-observed.txt"])}`);
       await expect(row).toBeVisible();
       await git(alpha.path, "branch", "ui/remote-external-ref", "HEAD");
-      await expect(workflow.getByRole("radio", { name: "ui/remote-external-ref", exact: true })).toBeVisible();
+      await open("Branches");
+      await expect(menu.getByRole("radio", { name: "ui/remote-external-ref", exact: true })).toBeVisible();
+      await closeWorkflowMenu(page, alpha.id);
       await page.context().setOffline(true);
       await write(`${alpha.path}/while-disconnected.txt`, "REMOTE_OFFLINE_UPDATE\n");
       await page.context().setOffline(false);
       const offlineRow = panel.getByTestId(`gittree-file-${JSON.stringify([alpha.id, "worktree", "file", "while-disconnected.txt"])}`);
       await expect(offlineRow).toBeVisible({ timeout: 30_000 });
       await page.reload({ waitUntil: "domcontentloaded" }); await expect(panel).toBeVisible();
+      const picker = panel.getByRole("button", { name: "Repositories", exact: true });
+      if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
       await expect(panel.getByRole("checkbox", { name: alpha.path, exact: true })).toBeChecked();
+      await picker.click();
       await expect(offlineRow).toBeVisible();
       expect(await read(`${alpha.path}/while-disconnected.txt`)).toBe("REMOTE_OFFLINE_UPDATE\n");
       expect(await git(beta.path, "rev-parse", "HEAD")).toBe(betaHead);

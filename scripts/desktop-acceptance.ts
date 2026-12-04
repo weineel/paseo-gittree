@@ -163,7 +163,7 @@ async function main() {
       await expect(panel).toBeVisible();
       const chineseOptions = panel.getByRole("button", { name: "源代码管理选项", exact: true });
       originalChinese = await chineseOptions.isVisible();
-      if (originalChinese) { await chineseOptions.click(); await page.getByRole("button", { name: "English", exact: true }).click(); await page.keyboard.press("Escape"); }
+      if (originalChinese) { await chineseOptions.click(); await page.getByRole("radio", { name: "English", exact: true }).click(); await page.getByRole("button", { name: "保存", exact: true }).click(); }
       await expect(panel.getByText("SOURCE CONTROL", { exact: true })).toBeVisible();
       themeObservation = { background: await panel.evaluate(node => getComputedStyle(node).backgroundColor), explicitHostThemeSwitch: "Not exercised in this native core run; follow-up host appearance verification remains separate." };
       expect(page.url().startsWith("paseo://app/")).toBe(true);
@@ -227,17 +227,17 @@ async function main() {
       const stashContent = `${await readFile(join(alpha!.path, "content.txt"), "utf8")}DESKTOP_STASH_FRESH_EDIT\n`;
       await writeFile(join(alpha!.path, "content.txt"), stashContent);
       await closeWorkflowMenu(page, alpha!.id);
-      menu = await openWorkflowMenu(page, alpha!.id, "Stash");
+      menu = await openWorkflowMenu(page, alpha!.id, "Save stash…");
       await menu.getByRole("textbox", { name: "Stash message", exact: true }).fill("Desktop saved work");
       await menu.getByRole("button", { name: "Save stash", exact: true }).click();
       await expect.poll(() => git("status", "--porcelain=v2")).toBe("");
-      await closeWorkflowMenu(page, alpha!.id); menu = await openWorkflowMenu(page, alpha!.id, "Stash");
+      await closeWorkflowMenu(page, alpha!.id); menu = await openWorkflowMenu(page, alpha!.id, "Manage stashes…");
       await menu.getByRole("radio", { name: /stash@\{0\}:.*Desktop saved work/ }).click();
-      await menu.getByRole("button", { name: "Restore stash", exact: true }).click();
+      await menu.getByRole("button", { name: "Restore", exact: true }).click();
       await expect.poll(() => readFile(join(alpha!.path, "content.txt"), "utf8")).toBe(stashContent);
-      await closeWorkflowMenu(page, alpha!.id); menu = await openWorkflowMenu(page, alpha!.id, "Stash");
+      await closeWorkflowMenu(page, alpha!.id); menu = await openWorkflowMenu(page, alpha!.id, "Manage stashes…");
       await menu.getByRole("radio", { name: /stash@\{0\}:.*Desktop saved work/ }).click();
-      await menu.getByRole("button", { name: "Drop stash…", exact: true }).click();
+      await menu.getByRole("button", { name: "Drop…", exact: true }).click();
       await page.getByTestId(`gittree-workflow-review-${alpha!.id}`).getByRole("button", { name: "Confirm operation", exact: true }).click();
       await expect.poll(() => git("stash", "list")).toBe("");
       await closeWorkflowMenu(page, alpha!.id);
@@ -286,7 +286,7 @@ async function main() {
     await step("shows Chinese history and preserves its loaded graph in a real narrower Desktop pane", async () => {
       await panel.getByTestId("gittree-graph-toggle").click();
       await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
-      await page.getByRole("button", { name: "简体中文", exact: true }).click(); await page.keyboard.press("Escape");
+      await page.getByRole("radio", { name: "简体中文", exact: true }).click(); await page.getByRole("button", { name: "Save", exact: true }).click();
       await panel.getByRole("button", { name: `打开历史: ${historyData!.repository.path}`, exact: true }).click();
       if (await panel.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await panel.getByTestId("gittree-graph-toggle").click();
       await expect(history.getByText("125", { exact: true })).toBeVisible();
@@ -302,7 +302,7 @@ async function main() {
       await expect(page.getByRole("dialog").filter({ has: history })).toHaveCount(0);
       await history.screenshot({ path: join(output, "desktop-narrow-split-history.png"), animations: "disabled" });
       await panel.getByTestId("gittree-graph-toggle").click();
-      await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click(); await page.getByRole("button", { name: "English", exact: true }).click(); await page.keyboard.press("Escape");
+      await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click(); await page.getByRole("radio", { name: "English", exact: true }).click(); await page.getByRole("button", { name: "保存", exact: true }).click();
     });
     await step("delivers HTTPS username and masked password to an owner job in the actual Desktop client", async () => {
       const repository = await createUiRepository(fixture, "desktop-auth"); transport = await createAuthenticatedGitTransport(fixture);
@@ -367,7 +367,7 @@ async function main() {
   } catch (error) { failures.push(error instanceof Error ? error.message : String(error)); throw error; }
   finally {
     if (!transportClosed) await transport?.close();
-    if (originalChinese && await panel.isVisible()) { try { await panel.getByRole("button", { name: "Source Control options", exact: true }).click(); await page.getByRole("button", { name: "简体中文", exact: true }).click(); await page.keyboard.press("Escape"); } catch {} }
+    if (originalChinese && await panel.isVisible()) { try { await panel.getByRole("button", { name: "Source Control options", exact: true }).click(); await page.getByRole("radio", { name: "简体中文", exact: true }).click(); await page.getByRole("button", { name: "Save", exact: true }).click(); } catch {} }
     const after = await fingerprint();
     const environment = { os: (await execute("sw_vers", ["-productVersion"])).stdout.trim(), arch: process.arch, shell: process.env.SHELL, electron: await page.context().newCDPSession(page).then(async c => { try { return await c.send("Browser.getVersion"); } finally { await c.detach(); } }), appProtocol: page.url().split(":")[0], daemonVersion: status.daemonVersion, daemonWorkerPid: status.workerPid, cliVersion: "0.18.2" };
     await writeFile(join(output, "desktop-summary.json"), JSON.stringify({ completed, failures, environment, sourceVerification: { before, after, unchanged: before === after }, nativeNarrowPane, themeObservation, detailForeground, nativeResizeAttempts, automaticReconnection, amendBranch, authCompleted, authentication: transport ? { tlsVerification: true, transport: "Node HTTPS with git-http-backend", counts: transport.counts, homeInspection, ownerClient: "native Paseo Electron", observerIsolation: "not repeated in this Desktop run" } : null, coverage: "Actual installed Paseo Electron Desktop 0.18.2 and isolated real daemon. No standalone plugin/Chrome substitute, physical phone or remote-daemon claim. Credentials stayed in memory; TLS private key removed.", workspace: { id: fixture.workspaceId, path: fixture.workspace }, cleanup: "Transport closed; resource cleanup is owned by scripts/desktop-host.mjs when invoked through that harness." }, null, 2), { mode: 0o600 });

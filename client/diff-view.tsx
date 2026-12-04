@@ -57,7 +57,7 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
   };
   if (!request) return <Text style={{ color: colors.foreground, padding: 16 }}>{zh ? "从 GitTree 变更列表选择文件。" : "Select a file from GitTree changes."}</Text>;
-  return <TooltipHost colors={colors}><View testID="gittree-diff-view" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
+  return <TooltipHost colors={colors} touch={touch}><View testID="gittree-diff-view" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <Text selectable style={{ color: colors.foregroundMuted, paddingHorizontal: 10, paddingTop: 8, fontSize: 12 }}>{scan?.repositories.find(repository => repository.id === request.repositoryId)?.path ?? request.repositoryPath ?? ""}</Text>
     <LogNotice error={error} colors={colors} language={language} />
     <JobInteraction job={job} colors={colors} language={language} compact touch={touch} />

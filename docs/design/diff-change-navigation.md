@@ -2,6 +2,8 @@
 
 2026-12-03。状态：两轮设计已确认，实现与本地验收完成，按用户要求单独提交。延续[完整文件 Diff](full-file-diff.md)，结果见[验收记录](../verification/diff-change-navigation.md)。
 
+2026-12-04 追加并确认文件级「定位到第一个变更块」按钮。完整文件和仅看变更均可从顶部导航直接回到首块标题，显示 `1 / N` 时也可重新定位。已在本地 Paseo 0.18.2 宿主验证。[首块按钮设计](tooltips-menus-and-settings.md#first-hunk-button)
+
 ## 用户已明确的目标
 
 - 切换到完整文件模式时，默认定位到第一个变更块。

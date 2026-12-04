@@ -1,12 +1,13 @@
+import { FeedbackButton, textButtonStyle } from "./button.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { Change, Repository } from "../shared/discovery.ts";
 import { previewSchema } from "../shared/workflow-data.ts";
 import type { WorkflowAction, WorkflowCatalog, WorkflowPreview, WorkflowResult } from "../shared/workflow-data.ts";
-import { catalogRpc, workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
+import { workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
 import { workflowChinese, workflowEnglish } from "./workflow-messages.ts";
@@ -16,6 +17,7 @@ import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { useWorkflowCatalog } from "./use-workflow-catalog.ts";
 import { useSessionState } from "./session-context.tsx";
 import { useDiagnostic, LogNotice } from "./diagnostics.tsx";
+import { SaveStashDialog, ManageStashesDialog } from "./stash-dialog.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 export interface WorkflowControlsProps {
@@ -35,7 +37,7 @@ export interface WorkflowControlsProps {
 }
 
 type ReviewedOperation = WorkflowPreview & { previewId: string };
-type Section = "menu" | "commit" | "branches" | "stash" | "integration" | "remotes";
+type Section = "commit" | "branches" | "stashSave" | "stashManage" | "integration" | "remotes";
 const hasStaged = (change: Change) => change.kind !== "conflict" && change.kind !== "untracked" && ![".", "?", " "].includes(change.indexStatus);
 
 export function WorkflowControls({ workspaceId, repository, colors, language, touch = false, available = true, onOpenConflict, onSelectGraph, renderHeader, collapsed = false, visible = true, onDetail, children }: WorkflowControlsProps) {
@@ -49,14 +51,11 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const [pendingAfter, setPendingAfter] = useState<"push" | "sync" | null>(null);
   const [retryRemote, setRetryRemote] = useState<WorkflowAction | null>(null);
   const [section, setSection] = useState<Section | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [branchRef, setBranchRef] = useState("");
   const [newBranchName, setNewBranchName] = useState("");
   const [renamedBranch, setRenamedBranch] = useState("");
   const [checkoutNew, setCheckoutNew] = useState(true);
-  const [stashMessage, setStashMessage] = useState("");
-  const [includeUntracked, setIncludeUntracked] = useState(false);
-  const [restoreIndex, setRestoreIndex] = useState(false);
-  const [stashOid, setStashOid] = useState("");
   const [remoteName, setRemoteName] = useState("");
   const [remoteBranch, setRemoteBranch] = useState("");
   const [cherryPickOid, setCherryPickOid] = useState("");
@@ -71,7 +70,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const mounted = useRef(true);
   const readyCatalog = useRef<WorkflowCatalog | null>(null);
   const busy = preparing || job.busy;
-  const menuActive = section !== null || review !== null;
+  const menuActive = dropdownOpen || section !== null || review !== null;
   useEffect(() => {
     if (!visible || !collapsed || !menuActive || !onDetail) return;
     onDetail(repository.id, true);
@@ -89,7 +88,6 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   useEffect(() => {
     if (!catalog) return;
     setBranchRef(previous => catalog.branches.some(branch => branch.ref === previous) ? previous : catalog.branches.find(branch => branch.current && !branch.remote)?.ref ?? "");
-    setStashOid(previous => catalog.stashes.some(stash => stash.oid === previous) ? previous : "");
     setRemoteName(previous => catalog.remotes.some(remote => remote.name === previous) ? previous : "");
   }, [catalog]);
 
@@ -116,7 +114,8 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   }, [job.snapshot, job.busy]);
 
   const execute = async (plan: ReviewedOperation, confirmed: boolean) => {
-    setSection(null); setReview(null); setError(null); setResult(null); setActiveAction(plan.action.kind);
+    if (plan.action.kind !== "stash.drop") setSection(null);
+    setReview(null); setError(null); setResult(null); setActiveAction(plan.action.kind);
     try {
       const completed = await job.run(() => runWorkflow({ ...input, previewId: plan.previewId, confirmed }), plan, { ...input, previewId: plan.previewId });
       if (!mounted.current) return;
@@ -149,7 +148,8 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       const plan = await preview({ ...input, action });
       if (!mounted.current) return;
       if (plan.blockers.length || plan.confirmations.length || forceReview) {
-        setSection(null); setReview(plan); setPreparing(false); locked.current = false;
+        if (action.kind !== "stash.drop") setSection(null);
+        setReview(plan); setPreparing(false); locked.current = false;
       } else {
         await execute(plan, false);
       }
@@ -159,8 +159,10 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     }
   };
 
+  const reviewAction = review?.action;
+  const staleStash = (reviewAction?.kind === "stash.drop" || reviewAction?.kind === "stash.restore") && reviewAction.listToken !== catalog?.stashToken;
   const confirm = () => {
-    if (!review || review.blockers.length || locked.current || busy || !ready || readyCatalog.current !== catalog) return;
+    if (!review || staleStash || review.blockers.length || locked.current || busy || !ready || readyCatalog.current !== catalog) return;
     locked.current = true; setPreparing(true);
     void execute(review, true);
   };
@@ -173,7 +175,6 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
 
   useDiagnostic(readError || catalogError, "Git workflow", repository.path);
   const selectedBranch = catalog?.branches.find((branch) => branch.ref === branchRef);
-  const selectedStash = catalog?.stashes.find((stash) => stash.oid === stashOid);
   const selectedRemote = catalog?.remotes.find((remote) => remote.name === remoteName);
   const selectedLocal = selectedBranch && !selectedBranch.remote ? selectedBranch : undefined;
   const status = repository.status ?? catalog?.status;
@@ -182,18 +183,18 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const hasIndex = status?.changes.some(hasStaged) ?? false;
   const text = { color: colors.foreground, fontSize: 12 };
   const muted = { color: colors.foregroundMuted, fontSize: 12 };
-  const height = touch ? 44 : 28;
-  const buttonStyle = { minHeight: height, paddingHorizontal: 10, paddingVertical: touch ? 9 : 4, borderRadius: 4, borderWidth: 1, borderColor: colors.border, justifyContent: "center" as const };
+  const height = touch ? 44 : 26;
+  const buttonStyle = textButtonStyle(colors, touch);
   const fieldStyle = { ...text, minHeight: height, borderWidth: 1, borderColor: colors.border, borderRadius: 4, paddingHorizontal: 8, paddingVertical: touch ? 10 : 5 };
   const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, alignItems: "center" as const };
-  const button = (label: string, action: () => void, disabled = false, primary = false) => <Pressable key={label} accessibilityRole="button" disabled={busy || !ready || disabled} style={{ ...buttonStyle, opacity: busy || !ready || disabled ? 0.45 : 1, backgroundColor: primary ? colors.accent : colors.surface1 }} onPress={action}><Text style={{ ...text, color: primary ? colors.accentForeground : colors.foreground }}>{label}</Text></Pressable>;
-  const checkbox = (label: string, value: boolean, change: () => void) => <Pressable accessibilityRole="checkbox" aria-checked={value} accessibilityState={{ checked: value, disabled: busy }} disabled={busy} style={{ ...buttonStyle, ...row }} onPress={change}><Icon name={value ? "SquareCheck" : "Square"} size={15} color={colors.foregroundMuted} /><Text style={text}>{label}</Text></Pressable>;
+  const button = (label: string, action: () => void, disabled = false, primary = false) => <FeedbackButton colors={colors} primary={primary} key={label} accessibilityRole="button" disabled={busy || !ready || disabled} style={{ ...buttonStyle, opacity: busy || !ready || disabled ? 0.45 : 1, backgroundColor: primary ? colors.accent : colors.surface1 }} onPress={action}><Text style={{ ...text, color: primary ? colors.accentForeground : colors.foreground }}>{label}</Text></FeedbackButton>;
+  const checkbox = (label: string, value: boolean, change: () => void) => <FeedbackButton colors={colors} accessibilityRole="checkbox" aria-checked={value} accessibilityState={{ checked: value, disabled: busy }} disabled={busy} style={{ ...buttonStyle, ...row }} onPress={change}><Icon name={value ? "SquareCheck" : "Square"} size={15} color={colors.foregroundMuted} /><Text style={text}>{label}</Text></FeedbackButton>;
   const actionName = (action: WorkflowAction) => action.kind === "commit" && action.after ? action.after === "push" ? t.commitPush : t.commitSync : t.actions[action.kind];
-  const sectionTitles = { menu: t.more, commit: t.commitOptions, branches: t.branches, stash: t.stash, integration: t.integrationMenu, remotes: t.remoteOperations };
-  const branchChoices = () => catalog?.branches.length ? catalog.branches.map((branch) => <Pressable key={branch.ref} accessibilityRole="radio" aria-checked={branchRef === branch.ref} accessibilityLabel={`${branch.name}${branch.remote ? ` (${t.remoteRef})` : ""}`} accessibilityState={{ checked: branchRef === branch.ref, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, borderColor: branchRef === branch.ref ? colors.accent : colors.border }} onPress={() => setBranchRef(branch.ref)}>
-    <View style={row}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text style={text}>{branch.name}{branch.current ? ` (${t.current})` : ""}{branch.remote ? ` (${t.remoteRef})` : ""}</Text></View><Text selectable numberOfLines={1} style={{ ...muted, fontSize: 10 }}>{branch.oid}</Text>
-  </Pressable>) : <Text style={muted}>{t.noBranches}</Text>;
-  const remoteChoices = () => <View style={row}>{catalog?.remotes.map((remote) => <Pressable key={remote.name} accessibilityRole="radio" accessibilityLabel={remote.name} aria-checked={remoteName === remote.name} accessibilityState={{ checked: remoteName === remote.name, disabled: busy }} disabled={busy} style={{ ...buttonStyle, borderColor: remoteName === remote.name ? colors.accent : colors.border }} onPress={() => setRemoteName(remote.name)}><Text style={text}>{remote.name}</Text></Pressable>)}</View>;
+  const sectionTitles = { commit: t.commitOptions, branches: t.branches, stashSave: language === "zh-CN" ? "保存 Stash…" : "Save stash…", stashManage: language === "zh-CN" ? "管理 Stash…" : "Manage stashes…", integration: t.integrationMenu, remotes: t.remoteOperations };
+  const branchChoices = () => catalog?.branches.length ? catalog.branches.map((branch) => <FeedbackButton colors={colors} key={branch.ref} accessibilityRole="radio" aria-checked={branchRef === branch.ref} accessibilityLabel={`${branch.name}${branch.remote ? ` (${t.remoteRef})` : ""}`} accessibilityState={{ checked: branchRef === branch.ref, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, flexDirection: "column", alignItems: "flex-start" }} onPress={() => setBranchRef(branch.ref)}>
+    <View style={row}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text style={{ ...text, color: branchRef === branch.ref ? colors.accent : colors.foreground }}>{branch.name}{branch.current ? ` (${t.current})` : ""}{branch.remote ? ` (${t.remoteRef})` : ""}</Text></View><Text selectable numberOfLines={1} style={{ ...muted, fontSize: 10 }}>{branch.oid}</Text>
+  </FeedbackButton>) : <Text style={muted}>{t.noBranches}</Text>;
+  const remoteChoices = () => <View style={row}>{catalog?.remotes.map((remote) => <FeedbackButton colors={colors} key={remote.name} accessibilityRole="radio" accessibilityLabel={remote.name} aria-checked={remoteName === remote.name} accessibilityState={{ checked: remoteName === remote.name, disabled: busy }} disabled={busy} style={{ ...buttonStyle, borderColor: colors.border }} onPress={() => setRemoteName(remote.name)}><Text style={{ ...text, color: remoteName === remote.name ? colors.accent : colors.foreground }}>{remote.name}</Text></FeedbackButton>)}</View>;
   const reviewDetails = (action: WorkflowAction) => {
     switch (action.kind) {
       case "branch.switch": case "branch.delete": return `${action.branch} · ${action.expectedOid}`;
@@ -221,19 +222,27 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const refresh = () => { void refreshRepo(input).catch(reason => setReadError(String(reason instanceof Error ? reason.message : reason))); };
   const sync = () => { void catalogQuery.load().then(value => value.upstream ? void prepare({ kind: "sync" }) : setSection("remotes")).catch(reason => setError(String(reason instanceof Error ? reason.message : reason))); };
   const toolbar = <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: height, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></Pressable>
+    <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: height, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></FeedbackButton>
     {width >= 360 ? <ScmIconButton colors={colors} icon={repository.status?.upstream ? "RefreshCw" : "CloudUpload"} label={repository.status?.upstream ? t.syncShort : t.publishShort} touch={touch} disabled={busy || !available} onPress={sync} /> : null}
     {width >= 550 ? <><ScmIconButton colors={colors} icon="Download" label={t.actions.fetch} touch={touch} disabled={busy || !available} onPress={() => void prepare({ kind: "fetch" })} /><ScmIconButton colors={colors} icon="Check" label={t.commit} touch={touch} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} /></> : null}
     {width >= 460 ? <ScmIconButton colors={colors} icon="RefreshCw" label={t.refresh} touch={touch} disabled={busy || loading} onPress={refresh} /> : null}
-    <ScmIconButton colors={colors} icon="Ellipsis" label={t.more} touch={touch} disabled={busy || !available} onPress={() => setSection("menu")} />
+    <ActionMenu colors={colors} label={t.more} touch={touch} ellipsis disabled={busy || !available} onOpenChange={setDropdownOpen} items={[
+      ...(["branches", "stashSave", "stashManage", "integration", "remotes", "commit"] as const).map(key => ({ label: sectionTitles[key], onPress: () => setSection(key) })),
+      { label: status?.upstream ? t.syncShort : t.publishShort, onPress: sync, disabled: busy || !available, divider: true },
+      { label: t.actions.fetch, onPress: () => void prepare({ kind: "fetch" }), disabled: !ready || !catalog?.remotes.length },
+      { label: t.refresh, onPress: refresh, disabled: busy || loading },
+    ]} />
   </View>;
+  const stashProps = { colors, language, repositoryName: repository.path.split("/").filter(Boolean).at(-1) ?? repository.path,
+    testID: `gittree-workflow-menu-${repository.id}`, busy, ready, onClose: () => setSection(null),
+    onAction: (action: WorkflowAction) => void prepare(action, action.kind === "stash.drop") };
   return <View testID={`gittree-workflow-${repository.id}`} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     {renderHeader ? renderHeader(toolbar) : toolbar}
     <View style={{ display: collapsed ? "none" : "flex" }}>
     <View testID={`gittree-commit-controls-${repository.id}`} style={{ gap: 8, paddingLeft: 20, paddingRight: 8, paddingTop: 8, paddingBottom: 6 }}>
     <TextInput testID={`gittree-commit-message-${repository.id}`} accessibilityLabel={t.message} accessibilityHint={hasIndex ? t.stagedOnly : t.smartCommit} placeholder={t.message} placeholderTextColor={colors.foregroundMuted} multiline editable={!busy} value={message} onFocus={onSelectGraph} onPressIn={onSelectGraph} onChangeText={setMessage} style={{ ...fieldStyle, height: 48, minHeight: 48, maxHeight: 48, textAlignVertical: "top" }} />
     <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.accent, borderRadius: 4 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.commit} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} style={{ flex: 1, minHeight: touch ? 44 : 30, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy || !ready || !message.trim() ? 0.4 : 1 }}><Icon name="Check" size={16} color={colors.accentForeground} /><Text style={{ ...text, color: colors.accentForeground }}>{t.commit}</Text></Pressable>
+      <FeedbackButton colors={colors} primary accessibilityRole="button" accessibilityLabel={t.commit} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} style={{ flex: 1, minHeight: touch ? 44 : 30, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, opacity: busy || !available || !repository.status || !message.trim() ? 0.4 : 1 }}><Icon name="Check" size={16} color={colors.accentForeground} /><Text style={{ ...text, color: colors.accentForeground }}>{t.commit}</Text></FeedbackButton>
       <ActionMenu colors={colors} touch={touch} label={t.commitOptions} disabled={busy || !available || !repository.status || !message.trim()} items={[
         { label: t.commit, onPress: () => void prepare({ kind: "commit", message }) },
         { label: t.commitAmend, onPress: () => void prepare({ kind: "amend", message }), disabled: !repository.status?.head },
@@ -245,19 +254,14 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} />
     {retryRemote ? button(t.retryRemote, () => void prepare(retryRemote, retryRemote.kind === "publish")) : null}
     {operationButtons()}
-    {conflicts.length ? <Pressable accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></Pressable> : null}
+    {conflicts.length ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => setSection("integration")} style={{ minHeight: height, justifyContent: "center" }}><Text style={{ ...text, color: colors.statusWarning }}>{t.conflicts} · {conflicts.length}</Text></FeedbackButton> : null}
     </View>
     <View style={{ paddingLeft: 20, paddingBottom: 12 }}>{children}</View>
     </View>
 
-    <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section !== null} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
+    <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section !== null && section !== "stashSave" && section !== "stashManage"} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
       <Modal.Content contentContainerStyle={{ padding: 16, gap: 10 }}>
         <View testID={`gittree-workflow-menu-${repository.id}`} style={{ gap: 10 }}>
-          {section !== "menu" ? <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={() => setSection("menu")} style={{ minHeight: height, ...row }}><Icon name="ArrowLeft" size={15} color={colors.foregroundMuted} /><Text style={muted}>{t.back}</Text></Pressable> : null}
-          {section === "menu" ? <>{([
-            ["branches", "GitBranch", t.branches], ["stash", "Archive", t.stash], ["integration", "GitMerge", t.integrationMenu], ["remotes", "ArrowDownUp", t.remoteOperations], ["commit", "GitCommitHorizontal", t.commitOptions],
-          ] as const).map(([destination, icon, label]) => <Pressable key={destination} accessibilityRole="button" accessibilityLabel={label} onPress={() => setSection(destination)} style={{ ...buttonStyle, ...row, paddingHorizontal: 10 }}><Icon name={icon} size={16} color={colors.foregroundMuted} /><Text style={{ ...text, flex: 1 }}>{label}</Text><Icon name="ChevronRight" size={14} color={colors.foregroundMuted} /></Pressable>)}<View style={row}>{button(catalog?.upstream ? t.syncShort : t.publishShort, sync)}{button(t.actions.fetch, () => void prepare({ kind: "fetch" }), !catalog?.remotes.length)}<Pressable accessibilityRole="button" disabled={busy || loading} style={buttonStyle} onPress={() => { setSection(null); refresh(); }}><Text style={text}>{t.refresh}</Text></Pressable></View></> : null}
-
           {section === "commit" ? <>
             <Text style={muted}>{hasIndex ? t.stagedOnly : t.smartCommit}</Text>
             <Text style={muted}>{t.amendWarning}</Text>
@@ -278,22 +282,9 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
             {button(t.actions["branch.create"], () => { if (catalog.head) void prepare({ kind: "branch.create", name: newBranchName, startOid: catalog.head, expectedHead: catalog.head, checkout: checkoutNew }); }, !catalog.head || !newBranchName)}
           </> : null}
 
-          {section === "stash" && catalog ? <>
-            <TextInput accessibilityLabel={t.stashMessage} placeholder={t.stashMessage} placeholderTextColor={colors.foregroundMuted} editable={!busy} value={stashMessage} onChangeText={setStashMessage} style={fieldStyle} />
-            {checkbox(t.includeUntracked, includeUntracked, () => setIncludeUntracked(value => !value))}
-            {button(t.actions["stash.save"], () => void prepare({ kind: "stash.save", message: stashMessage, includeUntracked }))}
-            {catalog.stashes.length ? catalog.stashes.map(stash => <Pressable key={`${stash.selector}:${stash.oid}`} accessibilityRole="radio" aria-checked={stashOid === stash.oid} accessibilityLabel={`${stash.selector}: ${stash.subject}`} accessibilityState={{ checked: stashOid === stash.oid, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, borderColor: stashOid === stash.oid ? colors.accent : colors.border }} onPress={() => setStashOid(stash.oid)}><Text style={text}>{stash.selector}: {stash.subject}</Text><Text selectable numberOfLines={1} style={{ ...muted, fontSize: 10 }}>{stash.oid}</Text></Pressable>) : <Text style={muted}>{t.noStashes}</Text>}
-            <Text style={muted}>{t.keepStash}</Text>
-            {checkbox(t.restoreIndex, restoreIndex, () => setRestoreIndex(value => !value))}
-            <View style={row}>
-              {button(t.actions["stash.restore"], () => { if (selectedStash) void prepare({ kind: "stash.restore", selector: selectedStash.selector, oid: selectedStash.oid, listToken: catalog.stashToken, restoreIndex }); }, !selectedStash)}
-              {button(t.actions["stash.drop"], () => { if (selectedStash) void prepare({ kind: "stash.drop", selector: selectedStash.selector, oid: selectedStash.oid, listToken: catalog.stashToken }, true); }, !selectedStash)}
-            </View>
-          </> : null}
-
           {section === "integration" && catalog ? <>
             {operationButtons()}
-            {conflicts.length ? <><Text style={muted}>{t.resolveFirst}</Text>{conflicts.map(path => <Pressable key={path} accessibilityRole="button" accessibilityLabel={`${t.editConflict}: ${path}`} disabled={busy} style={buttonStyle} onPress={() => { setSection(null); onOpenConflict(path); }}><Text style={text}>{path}</Text></Pressable>)}</> : null}
+            {conflicts.length ? <><Text style={muted}>{t.resolveFirst}</Text>{conflicts.map(path => <FeedbackButton colors={colors} key={path} accessibilityRole="button" accessibilityLabel={`${t.editConflict}: ${path}`} disabled={busy} style={buttonStyle} onPress={() => { setSection(null); onOpenConflict(path); }}><Text style={text}>{path}</Text></FeedbackButton>)}</> : null}
             {branchChoices()}
             <View style={row}>
               {button(t.actions.merge, () => { if (selectedBranch) void prepare({ kind: "merge", commitOid: selectedBranch.oid }); }, !selectedBranch)}
@@ -324,7 +315,9 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       </Modal.Content>
     </Modal>
 
-    {review ? <ConfirmDialog colors={colors} title={t.review} confirmLabel={t.confirm} cancelLabel={t.cancel} onConfirm={confirm} onCancel={() => setReview(null)} busy={busy} disabled={!ready || readyCatalog.current !== catalog || !!review.blockers.length} testID={`gittree-workflow-review-${repository.id}`}>
+    {section === "stashSave" ? <SaveStashDialog {...stashProps} /> : null}
+    {section === "stashManage" ? <ManageStashesDialog {...stashProps} catalog={catalog} readError={catalogError} visible={!review} /> : null}
+    {review ? <ConfirmDialog colors={colors} title={t.review} confirmLabel={t.confirm} cancelLabel={t.cancel} onConfirm={confirm} onCancel={() => setReview(null)} busy={busy} disabled={!ready || staleStash || readyCatalog.current !== catalog || !!review.blockers.length} testID={`gittree-workflow-review-${repository.id}`}>
           <Text selectable style={muted}>{repository.path}</Text>
           <Text style={{ ...text, fontWeight: "600" }}>{actionName(review.action)}</Text>
           <Text selectable style={text}>{reviewDetails(review.action)}</Text>
@@ -334,6 +327,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
           {review.action.kind === "branch.delete" ? <Text style={{ color: colors.statusWarning }}>{t.deleteBranchWarning}</Text> : null}
           {review.action.kind === "stash.drop" ? <Text style={{ color: colors.statusWarning }}>{t.dropStashWarning}</Text> : null}
           {review.action.kind === "abort" ? <Text style={{ color: colors.statusWarning }}>{t.abortWarning}</Text> : null}
+          {staleStash ? <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{language === "zh-CN" ? "Stash 列表已变更，请重新选择条目。" : "The stash list changed. Select the entry again."}</Text> : null}
           {review.blockers.length ? <View accessibilityRole="alert"><Text style={{ color: colors.statusDanger }}>{t.blockers}</Text>{review.blockers.map((blocker, index) => <Text selectable key={index} style={{ color: colors.statusDanger }}>{blocker}</Text>)}</View> : null}
           {review.warnings.length ? <View><Text style={text}>{t.warnings}</Text>{review.warnings.map((warning, index) => <Text selectable key={index} style={muted}>{warning}</Text>)}</View> : null}
           <Text style={{ ...text, fontWeight: "600" }}>{review.stageAll ? t.stageAll : t.scope}</Text>

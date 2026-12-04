@@ -56,6 +56,7 @@ export function DiffCode({ diff, full, colors, language, touch, blocked, onApply
   };
   return <View style={{ flex: 1, minHeight: 0, gap: 4 }}>
     {position.layout.hunks.length ? <View testID="gittree-diff-navigation" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      <ScmIconButton colors={colors} touch={touch} icon="ArrowUpToLine" label={zh ? "定位到第一个变更块" : "Go to first change"} onPress={() => position.navigate(0)} />
       {navigation(position.current)}
       <Text testID="gittree-diff-change-count" accessibilityLabel={zh ? `第 ${position.current + 1} 块，共 ${position.layout.hunks.length} 块变更` : `Change ${position.current + 1} of ${position.layout.hunks.length}`} style={{ color: colors.foregroundMuted, fontSize: 12 }}>{position.current + 1} / {position.layout.hunks.length}</Text>
     </View> : null}
