@@ -304,9 +304,9 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
     section, ...[header, group, folder].map(row => row.getByTestId("gittree-row-content").first()),
   ].map(row => row.locator("svg").first().evaluate(icon => icon.getBoundingClientRect().x)));
   expect(repositoryX - sectionX).toBe(12);
-  expect(groupX).toBe(sectionX);
+  expect(groupX).toBe(repositoryX);
   expect(folderX - groupX).toBe(12);
-  expect((await workflow.getByRole("textbox", { name: "Commit message" }).boundingBox())!.x).toBe(groupX);
+  expect((await workflow.getByRole("textbox", { name: "Commit message" }).boundingBox())!.x).toBe(repositoryX);
   expect((await header.boundingBox())!.x).toBe((await group.boundingBox())!.x);
   const stageXs = await Promise.all([
     group.getByRole("button", { name: `Stage: ${alpha.path} · Changes (4 shown files)`, exact: true }),
