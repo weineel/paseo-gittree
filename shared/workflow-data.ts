@@ -8,7 +8,10 @@ const message = z.string().max(1024 * 1024).refine((value) => !value.includes("\
 export const operationKindSchema = z.enum(["merge", "rebase", "cherry-pick", "revert"]);
 export const actionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("commit"), message, after: z.enum(["push", "sync"]).optional(), publish: z.object({ remote: name, remoteBranch: name }).optional() }),
-  z.object({ kind: z.literal("amend"), message }),
+  z.discriminatedUnion("reuseMessage", [
+    z.object({ kind: z.literal("amend"), reuseMessage: z.literal(true) }),
+    z.object({ kind: z.literal("amend"), reuseMessage: z.literal(false).optional(), message }),
+  ]),
   z.object({ kind: z.literal("branch.switch"), branch: name, expectedOid: oid }),
   z.object({ kind: z.literal("branch.create"), name, startOid: oid, expectedHead: oid.optional(), checkout: z.boolean() }),
   z.object({ kind: z.literal("branch.rename"), branch: name, name, expectedOid: oid }),

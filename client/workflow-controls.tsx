@@ -111,7 +111,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     setResult(value);
     if (!trackedPlan) return;
     const committed = !!value.committedOid || value.steps.some(step => step.name === "commit" && step.state === "succeeded");
-    if (committed || value.state === "succeeded" && trackedPlan.action.kind === "amend") setMessage("");
+    if (committed || value.state === "succeeded" && trackedPlan.action.kind === "amend" && !trackedPlan.action.reuseMessage) setMessage("");
     if (committed && value.state !== "succeeded" && trackedPlan.action.kind === "commit" && trackedPlan.action.after) {
       const action = trackedPlan.action;
       setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: trackedPlan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
@@ -128,7 +128,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       const value = completed.result.result;
       setResult(value);
       const committed = !!value.committedOid || value.steps.some(step => step.name === "commit" && step.state === "succeeded");
-      if ((value.state === "succeeded" && (plan.action.kind === "commit" || plan.action.kind === "amend")) || committed) setMessage("");
+      if ((value.state === "succeeded" && (plan.action.kind === "commit" || plan.action.kind === "amend" && !plan.action.reuseMessage)) || committed) setMessage("");
       if (committed && value.state !== "succeeded" && plan.action.kind === "commit" && plan.action.after) {
         const action = plan.action;
         setRetryRemote(action.publish ? { kind: "publish", remote: action.publish.remote, localBranch: plan.branch!, remoteBranch: action.publish.remoteBranch } : action.after === "sync" && !value.steps.some(step => step.name === "pull" && step.state === "succeeded") ? { kind: "sync" } : { kind: "push" });
@@ -190,6 +190,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const conflicts = status?.changes.filter(change => change.kind === "conflict").map(change => change.path) ?? [];
   const operation = status?.operation;
   const hasIndex = status?.changes.some(hasStaged) ?? false;
+  const hasMessage = !!message.trim();
   const text = { color: colors.foreground, fontSize: 12 };
   const muted = { color: colors.foregroundMuted, fontSize: 12 };
   const height = touch ? 44 : 26;
@@ -198,7 +199,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, alignItems: "center" as const };
   const button = (label: string, action: () => void, disabled = false, primary = false) => <FeedbackButton colors={colors} primary={primary} key={label} accessibilityRole="button" disabled={busy || !ready || disabled} style={{ ...buttonStyle, opacity: busy || !ready || disabled ? 0.45 : 1, backgroundColor: primary ? colors.accent : colors.surface1 }} onPress={action}><Text style={{ ...text, color: primary ? colors.accentForeground : colors.foreground }}>{label}</Text></FeedbackButton>;
   const checkbox = (label: string, value: boolean, change: () => void) => <ScmCheckbox colors={colors} label={label} checked={value} disabled={busy} onPress={change} style={{ ...buttonStyle, ...row }} />;
-  const actionName = (action: WorkflowAction) => action.kind === "commit" && action.after ? action.after === "push" ? t.commitPush : t.commitSync : t.actions[action.kind];
+  const actionName = (action: WorkflowAction) => action.kind === "amend" && action.reuseMessage ? t.commitAmendReuse : action.kind === "commit" && action.after ? action.after === "push" ? t.commitPush : t.commitSync : t.actions[action.kind];
   const sectionTitles = { commit: t.commitOptions, branches: t.branches, stashSave: copy.saveStash, stashManage: copy.manageStashes, integration: t.integrationMenu, remotes: t.remoteOperations };
   const branchChoices = () => catalog?.branches.length ? catalog.branches.map((branch) => <FeedbackButton colors={colors} key={branch.ref} accessibilityRole="radio" aria-checked={branchRef === branch.ref} accessibilityLabel={`${branch.name}${branch.remote ? ` (${t.remoteRef})` : ""}`} accessibilityState={{ checked: branchRef === branch.ref, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, flexDirection: "column", alignItems: "flex-start" }} onPress={() => setBranchRef(branch.ref)}>
     <View style={row}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text style={{ ...text, color: branchRef === branch.ref ? colors.accent : colors.foreground }}>{branch.name}{branch.current ? ` (${t.current})` : ""}{branch.remote ? ` (${t.remoteRef})` : ""}</Text></View><Text selectable numberOfLines={1} style={{ ...muted, fontSize: 10 }}>{branch.oid}</Text>
@@ -217,7 +218,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       case "fetch": return action.remote ?? "";
       case "continue": case "abort": return action.operation;
       case "commit": return `${action.message}${action.publish ? `\n${t.publishShort}: ${action.publish.remote}/${action.publish.remoteBranch}` : ""}`;
-      case "amend": return action.message;
+      case "amend": return action.reuseMessage ? t.reuseHeadMessage : action.message;
       case "stash.save": return action.message;
       default: return catalog?.upstream ?? "";
     }
@@ -252,11 +253,12 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     <TextInput testID={`gittree-commit-message-${repository.id}`} accessibilityLabel={t.message} accessibilityHint={hasIndex ? t.stagedOnly : t.smartCommit} placeholder={t.message} placeholderTextColor={colors.foregroundMuted} multiline editable={!busy} value={message} onFocus={onSelectGraph} onPressIn={onSelectGraph} onChangeText={setMessage} style={{ ...fieldStyle, height: 48, minHeight: 48, maxHeight: 48, textAlignVertical: "top" }} />
     <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.accent, borderRadius: 4 }}>
       <FeedbackButton colors={colors} primary accessibilityRole="button" accessibilityLabel={t.commit} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} style={{ flex: 1, minHeight: touch ? 44 : 30, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, opacity: busy || !available || !repository.status || !message.trim() ? 0.4 : 1 }}><Icon name="Check" size={16} color={colors.accentForeground} /><Text style={{ ...text, color: colors.accentForeground }}>{t.commit}</Text></FeedbackButton>
-      <ActionMenu colors={colors} touch={touch} label={t.commitOptions} disabled={busy || !available || !repository.status || !message.trim()} items={[
-        { label: t.commit, onPress: () => void prepare({ kind: "commit", message }) },
-        { label: t.commitAmend, onPress: () => void prepare({ kind: "amend", message }), disabled: !repository.status?.head },
-        { label: t.commitPush, onPress: () => void prepareCommit("push") },
-        { label: t.commitSync, onPress: () => void prepareCommit("sync") },
+      <ActionMenu colors={colors} touch={touch} label={t.commitOptions} disabled={busy || !available || !repository.status} items={[
+        { label: t.commit, onPress: () => void prepare({ kind: "commit", message }), disabled: !hasMessage },
+        { label: t.commitAmend, onPress: () => void prepare({ kind: "amend", message }), disabled: !repository.status?.head || !hasMessage },
+        { label: t.commitAmendReuse, onPress: () => void prepare({ kind: "amend", reuseMessage: true }), disabled: !repository.status?.head },
+        { label: t.commitPush, onPress: () => void prepareCommit("push"), disabled: !hasMessage },
+        { label: t.commitSync, onPress: () => void prepareCommit("sync"), disabled: !hasMessage },
       ]} />
     </View>
     <LogNotice error={catalogError || error} colors={colors} language={language} />
@@ -275,6 +277,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
             <Text style={muted}>{hasIndex ? t.stagedOnly : t.smartCommit}</Text>
             <Text style={muted}>{t.amendWarning}</Text>
             {button(t.amend, () => void prepare({ kind: "amend", message }), !catalog?.head || !message.trim())}
+            {button(t.commitAmendReuse, () => void prepare({ kind: "amend", reuseMessage: true }), !catalog?.head)}
           </> : null}
 
           {section === "branches" && catalog ? <>

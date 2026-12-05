@@ -43,6 +43,8 @@ export default {
     commit: "提交",
     amend: "修改上次提交…",
     commitAmend: "提交（修改上次提交）",
+    commitAmendReuse: "修改上次提交（沿用原資訊）",
+    reuseHeadMessage: "沿用目前 HEAD 的提交資訊。",
     commitPush: "提交並推送",
     commitSync: "提交並同步",
     committedRemoteFailed: "提交已成功，遠端步驟未完成。",

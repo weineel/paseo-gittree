@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { actionSchema, catalogSchema, previewSchema, workflowResultSchema, type WorkflowAction } from "../shared/workflow-data.ts";
-import { GitProcess, runGit } from "../server/git-process.ts";
+import { GitProcess, runGit, type ScopedGit } from "../server/git-process.ts";
 import { previewWorkflow, readWorkflowCatalog, runWorkflow, type RunWorkflowOptions } from "../server/workflows.ts";
 
 async function temporary(work: (repository: string, directory: string) => Promise<void>) {
@@ -237,6 +237,128 @@ test("amend requires rewrite confirmation, preserves author and rejects a change
   const stale = await previewWorkflow(repository, { kind: "amend", message: "old preview" });
   await runGit(repository, ["commit", "--quiet", "--allow-empty", "-m", "external"], { write: true });
   assert.equal((await runWorkflow(repository, stale, { confirmed: true })).code, "STALE_PREVIEW");
+}));
+
+test("amend action keeps message-required requests compatible and accepts explicit HEAD reuse", () => {
+  assert.deepEqual(actionSchema.parse({ kind: "amend", message: "replacement" }), { kind: "amend", message: "replacement" });
+  assert.deepEqual(actionSchema.parse({ kind: "amend", reuseMessage: false, message: "replacement" }), { kind: "amend", reuseMessage: false, message: "replacement" });
+  assert.deepEqual(actionSchema.parse({ kind: "amend", reuseMessage: true }), { kind: "amend", reuseMessage: true });
+  assert.throws(() => actionSchema.parse({ kind: "amend" }));
+  assert.throws(() => actionSchema.parse({ kind: "amend", reuseMessage: false }));
+});
+
+test("amend reusing HEAD preserves its multiline message and author while committing only the staged index", async () => temporary(async (repository) => {
+  await commit(repository, { "file.txt": "base\n" }, "Original subject\n\nOriginal body.\nAnother line.");
+  const original = (await runGit(repository, ["show", "-s", "--format=%B%x00%an%x00%ae%x00%aI", "HEAD"])).stdout;
+  await runGit(repository, ["config", "user.name", "Current Committer"]);
+  await runGit(repository, ["config", "user.email", "committer@example.invalid"]);
+  await writeFile(join(repository, "file.txt"), "staged\n");
+  await runGit(repository, ["add", "--", "file.txt"], { write: true });
+  await writeFile(join(repository, "file.txt"), "working\n");
+  const commits: Array<{ args: readonly string[]; input: string | Buffer | undefined }> = [];
+  class ObservedGitProcess extends GitProcess {
+    override async withWrite<T>(cwd: string, work: (git: ScopedGit) => Promise<T>, options: { signal?: AbortSignal } = {}): Promise<T> {
+      return super.withWrite(cwd, git => work((args, settings) => {
+        if (args[0] === "commit") commits.push({ args, input: settings?.input });
+        return git(args, settings);
+      }), options);
+    }
+  }
+  const { preview, result } = await perform(repository, { kind: "amend", reuseMessage: true }, { confirmed: true, gitProcess: new ObservedGitProcess() });
+  previewSchema.parse(preview);
+  assert.deepEqual(preview.confirmations, ["amend"]);
+  assert.equal(preview.stageAll, false);
+  assert.deepEqual(preview.paths, ["file.txt"]);
+  assert.equal(result.state, "succeeded", result.error);
+  assert.deepEqual(commits, [{ args: ["commit", "--amend", "-C", "HEAD"], input: undefined }]);
+  assert.deepEqual((await runGit(repository, ["show", "-s", "--format=%B%x00%an%x00%ae%x00%aI", "HEAD"])).stdout, original);
+  assert.equal((await runGit(repository, ["show", "-s", "--format=%cn <%ce>", "HEAD"])).stdout.toString(), "Current Committer <committer@example.invalid>\n");
+  assert.equal((await runGit(repository, ["show", "HEAD:file.txt"])).stdout.toString(), "staged\n");
+  assert.equal(await readFile(join(repository, "file.txt"), "utf8"), "working\n");
+}));
+
+test("amend reusing HEAD requires confirmation before smart staging its explicit paths", async () => temporary(async (repository) => {
+  await commit(repository, { "file.txt": "base\n" }, "Keep this message");
+  await writeFile(join(repository, "file.txt"), "next\n");
+  await writeFile(join(repository, "new.txt"), "new\n");
+  const preview = await previewWorkflow(repository, { kind: "amend", reuseMessage: true });
+  assert.equal(preview.stageAll, true);
+  assert.deepEqual(preview.confirmations, ["amend", "stage-all"]);
+  assert.deepEqual(preview.paths.sort(), ["file.txt", "new.txt"]);
+  assert.equal((await runWorkflow(repository, preview)).code, "CONFIRMATION_REQUIRED");
+  assert.equal((await runGit(repository, ["diff", "--cached", "--name-only"])).stdout.length, 0);
+  const result = await runWorkflow(repository, preview, { confirmed: true });
+  assert.equal(result.state, "succeeded", result.error);
+  assert.equal((await runGit(repository, ["show", "HEAD:file.txt"])).stdout.toString(), "next\n");
+  assert.equal((await runGit(repository, ["show", "HEAD:new.txt"])).stdout.toString(), "new\n");
+  assert.equal((await runGit(repository, ["show", "-s", "--format=%s", "HEAD"])).stdout.toString(), "Keep this message\n");
+  assert.deepEqual(result.steps.map(step => [step.name, step.state]), [["stage:file.txt", "succeeded"], ["stage:new.txt", "succeeded"], ["amend", "succeeded"]]);
+}));
+
+test("amend reusing HEAD permits a clean repository while legacy amend still requires a message", async () => temporary(async (repository) => {
+  await commit(repository, { "file.txt": "base\n" }, "Keep this message");
+  const original = (await runGit(repository, ["show", "-s", "--format=%B%x00%T%x00%P", "HEAD"])).stdout;
+  const legacy = await previewWorkflow(repository, { kind: "amend", message: "" });
+  assert.ok(legacy.blockerIssues?.some(issue => issue?.code === "COMMIT_MESSAGE_REQUIRED"));
+  const { preview, result } = await perform(repository, { kind: "amend", reuseMessage: true }, { confirmed: true });
+  assert.deepEqual(preview.blockers, []);
+  assert.deepEqual(preview.paths, []);
+  assert.equal(preview.stageAll, false);
+  assert.equal(result.state, "succeeded", result.error);
+  assert.deepEqual((await runGit(repository, ["show", "-s", "--format=%B%x00%T%x00%P", "HEAD"])).stdout, original);
+}));
+
+test("amend reusing HEAD blocks an unborn repository before staging any changes", async () => temporary(async repository => {
+  await writeFile(join(repository, "file.txt"), "first\n");
+  const preview = await previewWorkflow(repository, { kind: "amend", reuseMessage: true });
+  assert.ok(preview.blockerIssues?.some(issue => issue?.code === "AMEND_NO_HEAD"));
+  assert.ok(!preview.blockerIssues?.some(issue => issue?.code === "COMMIT_MESSAGE_REQUIRED"));
+  assert.equal((await runWorkflow(repository, preview, { confirmed: true })).code, "WORKFLOW_BLOCKED");
+  assert.equal((await runGit(repository, ["ls-files", "--stage"])).stdout.length, 0);
+  assert.equal((await readWorkflowCatalog(repository)).head, null);
+}));
+
+test("amend reusing HEAD blocks actual conflicts without changing the index", async () => temporary(async repository => {
+  const { side, main } = await conflictFixture(repository);
+  await runGit(repository, ["merge", "--no-edit", side], { allowedExitCodes: [1], write: true });
+  const index = (await runGit(repository, ["ls-files", "--stage", "-z"])).stdout;
+  const preview = await previewWorkflow(repository, { kind: "amend", reuseMessage: true });
+  assert.ok(preview.blockerIssues?.some(issue => issue?.code === "COMMIT_CONFLICTS"));
+  assert.ok(preview.blockerIssues?.some(issue => issue?.code === "WORKFLOW_IN_PROGRESS"));
+  const result = await runWorkflow(repository, preview, { confirmed: true });
+  assert.equal(result.code, "WORKFLOW_BLOCKED");
+  assert.equal(await head(repository), main);
+  assert.deepEqual((await runGit(repository, ["ls-files", "--stage", "-z"])).stdout, index);
+}));
+
+test("amend reusing HEAD rejects a stale HEAD without rewriting the newer commit", async () => temporary(async repository => {
+  await commit(repository, { "file.txt": "base\n" });
+  const preview = await previewWorkflow(repository, { kind: "amend", reuseMessage: true });
+  await runGit(repository, ["commit", "--quiet", "--allow-empty", "-m", "external"], { write: true });
+  const newer = await head(repository);
+  const result = await runWorkflow(repository, preview, { confirmed: true });
+  assert.equal(result.code, "STALE_PREVIEW");
+  assert.equal(await head(repository), newer);
+  assert.ok(result.steps.every(step => step.state === "skipped"));
+}));
+
+test("amend reusing HEAD runs hooks and preserves smart-staged content after hook rejection", async () => temporary(async (repository, directory) => {
+  await commit(repository, { "file.txt": "base\n" }, "Original message");
+  const before = await head(repository);
+  const evidence = join(directory, "amend-hook-evidence");
+  const hook = join(repository, ".git/hooks/pre-commit");
+  await writeFile(hook, `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(evidence)},process.env.TEST_WORKFLOW_IDENTITY||'missing');process.stderr.write('controlled amend hook rejection\\n');process.exit(1);\n`);
+  await chmod(hook, 0o755);
+  await writeFile(join(repository, "file.txt"), "next\n");
+  const runner = new GitProcess({ env: { TEST_WORKFLOW_IDENTITY: "kept" } });
+  const { result } = await perform(repository, { kind: "amend", reuseMessage: true }, { confirmed: true, gitProcess: runner });
+  assert.equal(result.state, "failed");
+  assert.match(result.error!, /controlled amend hook rejection/);
+  assert.equal(await readFile(evidence, "utf8"), "kept");
+  assert.deepEqual(result.steps.map(step => [step.name, step.state]), [["stage:file.txt", "succeeded"], ["amend", "failed"]]);
+  assert.equal((await runGit(repository, ["show", ":file.txt"])).stdout.toString(), "next\n");
+  assert.equal((await runGit(repository, ["show", "HEAD:file.txt"])).stdout.toString(), "base\n");
+  assert.equal(await head(repository), before);
 }));
 
 test("creates, switches, renames and safely deletes branches, with expected OID validation", async () => temporary(async (repository) => {

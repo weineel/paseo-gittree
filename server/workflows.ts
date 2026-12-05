@@ -251,7 +251,7 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
   const block = async (work: () => Promise<void>) => { try { await work(); } catch (error) { blocker(redactGitDiagnostic(error instanceof Error ? error.message : String(error)), error instanceof WorkflowError ? { code: error.code } : undefined); } };
   if (catalog.operation && action.kind !== "continue" && action.kind !== "abort" && action.kind !== "fetch") blocker(`A ${catalog.operation} operation is already in progress. Resolve it and use Continue or Abort.`, { code: "WORKFLOW_IN_PROGRESS" });
   if (action.kind === "commit" || action.kind === "amend") {
-    if (!action.message.trim()) blocker("Enter a commit message.", { code: "COMMIT_MESSAGE_REQUIRED" });
+    if ((action.kind === "commit" || !action.reuseMessage) && !action.message.trim()) blocker("Enter a commit message.", { code: "COMMIT_MESSAGE_REQUIRED" });
     if (catalog.conflicts.length) blocker("Resolve and mark every conflict before committing.", { code: "COMMIT_CONFLICTS" });
     if (action.kind === "amend") {
       confirmations.push("amend");
@@ -447,7 +447,11 @@ export async function runWorkflow(repositoryPath: string, prepared: PreparedWork
           }
           break;
         }
-        case "amend": await assertCommitScope(root, current, git, options.signal); await run("amend", ["commit", "--amend", "--file=-"], action.message); break;
+        case "amend":
+          await assertCommitScope(root, current, git, options.signal);
+          if (action.reuseMessage) await run("amend", ["commit", "--amend", "-C", "HEAD"]);
+          else await run("amend", ["commit", "--amend", "--file=-"], action.message);
+          break;
         case "branch.switch": await run(action.kind, ["switch", "--", action.branch]); break;
         case "branch.create": await run(action.kind, action.checkout ? ["switch", "--create", action.name, action.startOid] : ["branch", "--", action.name, action.startOid]); break;
         case "branch.rename": await run(action.kind, ["branch", "--move", action.branch, action.name]); break;

@@ -170,7 +170,7 @@ export class AuthBroker {
   }
 
   private async initialize(ticket: JobTicket, operationSignal: AbortSignal): Promise<AuthSession> {
-    const directory = await mkdtemp("/tmp/gt-auth-");
+    const directory = await mkdtemp(join(process.env.GITTREE_AUTH_TMPDIR ?? "/tmp", "gt-auth-"));
     const socketPath = join(directory, "ipc.sock");
     const capability = randomBytes(32).toString("base64url");
     const lifetime = AbortSignal.any([operationSignal, AbortSignal.timeout(this.operationTimeoutMs)]);

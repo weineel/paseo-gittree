@@ -22,6 +22,8 @@ node scripts/ui-host.mjs
 
 `workflows.spec.ts` 核验各仓库独立提交草稿及刷新、折叠、取消选择后的恢复，暂存提交与 smart commit、amend、分支操作、外部引用自动刷新、stash、合并/变基/cherry-pick、发布上游和 Fetch/Pull/Push/Sync。所有 remote 都是本次 `/tmp` fixture 内的裸仓库。
 
+`amend-reuse-message.spec.ts` 使用单独的真实仓库验收 `Amend (Reuse Last Message)`：空提交说明时下拉仍可打开，普通提交、修改说明的 amend、Push/Sync 组合项禁用；取消确认保持 HEAD 和 index。确认后直接读取 Git commit 对象，核验原多行说明、原作者及作者时间完整保留、提交数量不增加，并验证同文件的未暂存尾部和另一个未暂存文件没有进入 staged-only amend。随后通过真实 smart staging 暂存全部剩余路径，核验草稿没有用于提交且成功后保留。网络请求仅在内存观察，断言 action 精确为 `{kind: "amend", reuseMessage: true}`，不模拟 RPC。结果写入 `amend-reuse-message-ui-summary.json`；可单跑 `node scripts/ui-host.mjs tests/ui/amend-reuse-message.spec.ts`。
+
 `conflicts.spec.ts` 在单独 `conflict-ui` 仓库通过真实 Merge 创建冲突，验证未保存草稿的关闭确认、过期保存与过期解决拒绝、保存并不自动解决、显式解决后 Continue。它以仓库本地的真实 Git fsmonitor hook 暂停一次读取，核验读取期间编辑器不可编辑及读取完成后排队输入不丢失；没有替换 RPC 响应。
 
 `authentication.spec.ts` 在单独 `auth-ui` 仓库连接真实 TLS + Basic 认证 `git-http-backend`，使用临时 CA 并保持 TLS 验证开启。测试取消认证、发布及上游结果、密码输入遮罩、另一独立 BrowserContext 实时与重连 replay 不收到认证提示或回答，并检查 daemon home 的设置与日志无本次随机凭据。该用例清空 helper 链，不创建 credential store；随机回答与网络 frame 仅在内存处理，不写入截图、trace 或断言值。TLS 私钥在结束时移除。
@@ -45,6 +47,8 @@ node scripts/ui-host.mjs
 - `GITTREE_PASEO_CLI`：安装的 CLI 完整路径。
 - `GITTREE_PASEO_APP_DIST`：该版本 bundled Web 客户端目录。
 - `GITTREE_CHROME_EXECUTABLE`：Chrome/Chromium 可执行文件。
+- `TMPDIR`：隔离 UI 宿主临时根目录的父目录；需要运行文件全部位于 checkout 内时，指向其下已创建的临时目录。
+- `GITTREE_AUTH_TMPDIR`：Git 认证 broker 的 Unix socket 临时目录父目录，默认 `/tmp`。与 `TMPDIR` 一起指定可将运行文件限制在 checkout 内；路径宜短，避免 Unix socket 路径长度限制。
 
 `node scripts/ui-host.mjs --prepare-only` 仅准备并保持隔离宿主，用 SIGINT/SIGTERM 退出。它输出真实 workspace URL；路由依据为 Paseo 固定提交 `7762ce06398a365a31befd507da9319d0175b6b6` 的 `buildHostWorkspaceRoute`，不是猜测新接口。
 

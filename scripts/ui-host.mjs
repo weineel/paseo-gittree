@@ -92,7 +92,7 @@ export async function createUiHost({ signal, installSource = repositoryRoot, ins
   if (cliVersion !== "0.18.2") throw new Error(`This baseline suite requires installed Paseo 0.18.2, found ${cliVersion}.`);
   const appDist = inheritedEnvironment.GITTREE_PASEO_APP_DIST ?? resolve(dirname(cli), "..", "app-dist");
   await access(join(appDist, "index.html"));
-  const root = await realpath(await mkdtemp(join(process.platform === "win32" ? tmpdir() : "/tmp", "paseo-gittree-ui-")));
+  const root = await realpath(await mkdtemp(join(inheritedEnvironment.TMPDIR ?? (process.platform === "win32" ? tmpdir() : "/tmp"), "paseo-gittree-ui-")));
   await chmod(root, 0o700);
   const home = join(root, "daemon-home");
   const workspace = join(root, "non-git-workspace");

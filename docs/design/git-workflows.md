@@ -74,6 +74,7 @@ type Operation = {
 | Commit | `git commit --file=-`，只提交现有 index | 不使用 `-a`、路径参数或 `--include` 隐式收录 worktree；不覆盖 author/committer，不绕过 hooks、签名或仓库配置。失败保留用户输入和 index。 |
 | 智能提交 | 无 staged 内容但有变化时，先列出本仓库实际要暂存的文件并取得 stageAllToken；确认后复核精确内容，逐项暂存，再运行普通 commit | 使用现有安全变更预览/批处理，不能用不受边界约束的 `git add -A` 顺带收录嵌套仓库。任何暂存失败或范围变化都停止 commit，报告已暂存与失败文件，不清空现场。 |
 | Amend | `git commit --amend --file=-` | 展示将改写的 HEAD、提交信息与 staged 范围后确认；HEAD 变化则拒绝旧确认。message-only amend 可在干净 index 上执行；如果需要把未暂存变化纳入，则沿用智能提交确认。 |
+| Amend（沿用原信息） | `git commit --amend -C HEAD` | 无须输入提交信息，忽略并保留输入框草稿；沿用 amend 的范围预览、确认与过期检查，以及无暂存内容时的智能暂存。详见[交互合同](amend-reuse-head-message.md)。 |
 | Branch 列表 | `for-each-ref` 返回本地/远端 ref、OID、upstream 与 HEAD；格式字段使用明确分隔 | 不通过人类彩色输出猜分支；不将远端 ref 当成本地分支直接覆盖。 |
 | Switch | `git switch -- <local-branch>` | 对照 expectedOid；不使用 force/discard，不自动 stash。另一个 worktree 正在使用该分支或变更阻碍切换时保留 Git 错误。 |
 | Create | `git branch -- <name> <start-oid>`；需同时切换时用 `git switch --create <name> <start-oid>` | 不使用 `-f`；存在同名 ref 时拒绝。若实现拆成创建、切换两步，必须分别报告结果，不能在第二步失败时宣称全部未发生。 |

@@ -43,6 +43,8 @@ export default {
     commit: "Commit",
     amend: "Amend…",
     commitAmend: "Commit (Amend)",
+    commitAmendReuse: "Amend (Reuse Last Message)",
+    reuseHeadMessage: "Reuse the current HEAD commit message.",
     commitPush: "Commit & Push",
     commitSync: "Commit & Sync",
     committedRemoteFailed: "Commit succeeded; remote steps did not complete.",
