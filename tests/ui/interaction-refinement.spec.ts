@@ -304,7 +304,7 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
     section, ...[header, group, folder].map(row => row.getByTestId("gittree-row-content").first()),
   ].map(row => row.locator("svg").first().evaluate(icon => icon.getBoundingClientRect().x)));
   expect(repositoryX - sectionX).toBe(12);
-  expect(groupX - repositoryX).toBe(12);
+  expect(groupX).toBe(sectionX);
   expect(folderX - groupX).toBe(12);
   expect((await workflow.getByRole("textbox", { name: "Commit message" }).boundingBox())!.x).toBe(groupX);
   expect((await header.boundingBox())!.x).toBe((await group.boundingBox())!.x);
@@ -353,6 +353,7 @@ test("SCM hierarchy, hover information, compact confirmations and commit split b
   const input = await controls.getByRole("textbox").boundingBox();
   const mainCommit = await controls.getByRole("button", { name: "Commit", exact: true }).boundingBox();
   const dropdown = await controls.getByRole("button", { name: "Commit options", exact: true }).boundingBox();
+  expect(mainCommit!.x).toBe(input!.x);
   expect(Math.abs(input!.width - mainCommit!.width - dropdown!.width)).toBeLessThanOrEqual(2);
   const commitButton = controls.getByRole("button", { name: "Commit", exact: true });
   const arrowButton = controls.getByRole("button", { name: "Commit options", exact: true });

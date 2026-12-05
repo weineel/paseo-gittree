@@ -56,7 +56,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   });
 
   const renderNode = (node: ChangeTreeNode, depth: number): ReactNode => {
-    const indentation = changeRowIndent(3 + depth);
+    const indentation = changeRowIndent(1 + depth);
     if (node.kind === "directory") {
       const expanded = !collapsedIds.has(node.id);
       return <View key={node.id} testID={`gittree-directory-${node.id}`}>
@@ -83,7 +83,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     const rows = children.map(node => renderNode(node, depth));
     if (view === "list") return rows;
     // Center one continuous guide beneath the parent row's 13px chevron.
-    const left = changeRowIndent(2 + depth) + 6;
+    const left = changeRowIndent(depth) + 6;
     return <View>
       <View testID="gittree-indent-guide" pointerEvents="none" aria-hidden
         style={{ position: "absolute", top: 0, bottom: 0, left, width: 1, backgroundColor: colors.border }} />
@@ -94,11 +94,11 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
   const countBadge = (value: string | number) => <View style={{ width: statusWidth, alignItems: "center" }}><ScmCount language={language} count={value} colors={colors} /></View>;
   const groupActions = count ? actions.map(action => <ScmIconButton key={action} colors={colors} touch={touch} disabled={disabled} icon={action === "discard" ? "Undo2" : action === "unstage" ? "Minus" : group === "conflict" ? "Check" : "Plus"} label={`${actionLabel(action)}: ${repository.path} · ${groupLabel} (${fileCount(count)})`} danger={action === "discard"} onPress={() => onAction(action, nodes.flatMap(pathsForNode), { directory: "." })} />) : null;
   return <View testID={`gittree-change-tree-${group}`}>
-    <ChangeRow row={[repository.id, group, "group"]} colors={colors} indent={changeRowIndent(2)} expanded={expandedGroup} label={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`}
+    <ChangeRow row={[repository.id, group, "group"]} colors={colors} indent={changeRowIndent(0)} expanded={expandedGroup} label={`${expandedGroup ? t.collapse : t.expand}: ${repository.path} · ${groupLabel}`}
       onPress={() => onToggleCollapse(groupId)} actions={groupActions} trailing={countBadge(search ? `${formatNumber(language, count)}/${formatNumber(language, total)}` : count)}>
       <Icon name={expandedGroup ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
       <Text style={{ ...text, fontSize: 12, fontWeight: "600" }}>{groupLabel}</Text>
     </ChangeRow>
-    {expandedGroup ? nodes.length ? renderChildren(nodes, 0) : <Text style={{ ...muted, fontSize: 12, padding: 8, paddingLeft: changeRowIndent(3) }}>{search ? t.noMatches : t.empty}</Text> : null}
+    {expandedGroup ? nodes.length ? renderChildren(nodes, 0) : <Text style={{ ...muted, fontSize: 12, padding: 8, paddingLeft: changeRowIndent(1) }}>{search ? t.noMatches : t.empty}</Text> : null}
   </View>;
 }

@@ -8,7 +8,7 @@ import type { ChangeRowKey } from "./tree-model.ts";
 
 export const ChangeRowSelection = createContext<{ selectedId: string | null; select(row: ChangeRowKey): void } | null>(null);
 
-/** CHANGES is depth zero, followed by repository, change group, then tree nodes. */
+/** Depth is relative to the panel inset; repository contents start at zero. */
 export function changeRowIndent(depth: number) {
   return 8 + 12 * depth;
 }
