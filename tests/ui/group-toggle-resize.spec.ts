@@ -14,26 +14,26 @@ test("resizable boundaries highlight and keep the resize cursor during a drag", 
   if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
   const handle = panel.getByTestId("gittree-resize-repositories");
   await handle.hover();
-  await expect(handle).toHaveCSS("cursor", "ns-resize");
+  await expect(handle).toHaveCSS("cursor", "row-resize");
   const line = handle.getByTestId("gittree-resize-highlight");
-  await expect(line).toHaveCSS("height", "3px");
+  await expect(line).toHaveCSS("height", "2px");
   const box = (await handle.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(8);
   expect((await line.boundingBox())!.width).toBeCloseTo(box.width, 0);
   await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, "group-resize-hover.png") });
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, box.y + 45, { steps: 5 });
-  await expect(line).toHaveCSS("height", "3px");
+  await expect(line).toHaveCSS("height", "2px");
   expect(await page.evaluate(() => {
     const element = document.elementFromPoint(500, 500);
     return element && getComputedStyle(element).cursor;
-  })).toBe("ns-resize");
+  })).toBe("row-resize");
   await page.mouse.up();
   await page.mouse.move(1, 1);
   await expect(line).toHaveCSS("height", "1px");
   await picker.click();
   await handle.hover();
-  await expect(handle).not.toHaveCSS("cursor", "ns-resize");
+  await expect(handle).not.toHaveCSS("cursor", "row-resize");
   await expect(line).toHaveCSS("height", "1px");
 });
 
@@ -163,7 +163,7 @@ test("a folded wide Graph only occupies its title and restores its expanded heig
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect.poll(async () => (await graph.boundingBox())!.height).toBeCloseTo((await toggle.boundingBox())!.height, 0);
-  await expect(panel.getByTestId("gittree-resize-graph")).not.toHaveCSS("cursor", "ns-resize");
+  await expect(panel.getByTestId("gittree-resize-graph")).not.toHaveCSS("cursor", "row-resize");
   const start = traffic.length;
   const previous = checks().length;
   await git(fixture, target, "branch", "folded-graph-probe", "HEAD");
@@ -192,8 +192,8 @@ test("compact mouse resizing keeps theme contrast and releases its overlay when 
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await handle.hover();
-    await expect(handle).toHaveCSS("cursor", "ns-resize");
-    await expect(line).toHaveCSS("height", "3px");
+    await expect(handle).toHaveCSS("cursor", "row-resize");
+    await expect(line).toHaveCSS("height", "2px");
     expect(await line.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(await handle.evaluate(element => getComputedStyle(element).backgroundColor));
     await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, `group-resize-${colorScheme}.png`) });
   }
@@ -241,5 +241,5 @@ test("boundaries with no available space do not advertise resizing", async ({ pa
   if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
   const repos = panel.getByTestId("gittree-section-repositories");
   await expect.poll(async () => (await repos.boundingBox())!.height).toBeCloseTo((await picker.boundingBox())!.height, 0);
-  await expect(panel.getByTestId("gittree-resize-repositories")).not.toHaveCSS("cursor", "ns-resize");
+  await expect(panel.getByTestId("gittree-resize-repositories")).not.toHaveCSS("cursor", "row-resize");
 });

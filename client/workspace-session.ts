@@ -30,8 +30,7 @@ export class WorkspaceSession {
     const next = { ...value, repository: typeof repository === "string" ? repository : value.repository, id, time: previous?.time ?? Date.now(), details: value.details ?? [] };
     if (previous && JSON.stringify({ ...previous, time: 0 }) === JSON.stringify({ ...next, time: 0 })) return id;
     const records = previous ? this.state.records.map(record => record.id === id ? next : record) : [...this.state.records, next].slice(-100);
-    const failed = value.level === "error";
-    this.publish({ records, expanded: failed || this.state.expanded, selected: failed ? id : this.state.selected });
+    this.publish({ ...this.state, records, selected: value.level === "error" ? id : this.state.selected });
     return id;
   }
   clear = () => { for (const record of this.state.records) this.hidden.add(record.id); this.publish({ ...this.state, records: [], selected: null }); };

@@ -1,8 +1,38 @@
 import { formatCount, formatMessage, issueMessage, messages, type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { ScrollView, Text, View } from "react-native";
-import { useLogSnapshot } from "./session-context.tsx";
-import type { LogText } from "./workspace-session.ts";
+import { Icon } from "@getpaseo/plugin/client/ui";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { FeedbackButton } from "./button.tsx";
+import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
+import { useLogSnapshot, useWorkspaceSession } from "./session-context.tsx";
+import type { LogSnapshot, LogText } from "./workspace-session.ts";
+
+export function LogHeader({ colors, language, touch, log }: { colors: PluginTheme["colors"]; language: Language; touch: boolean; log: LogSnapshot }) {
+  const { session } = useWorkspaceSession();
+  const { panel, logGroup } = messages(language);
+  const [hovered, setHovered] = useState(false);
+  const hasError = log.records.some(record => record.level === "error");
+  const hasWarning = log.records.some(record => record.level === "warning");
+  const countColor = hasError ? colors.statusDanger : hasWarning ? colors.statusWarning : colors.foregroundMuted;
+  const rowHeight = touch ? 44 : 28;
+
+  return <View testID="gittree-log-header"
+    onPointerEnter={event => { if (event.nativeEvent.pointerType !== "touch") setHovered(true); }}
+    onPointerLeave={() => setHovered(false)}
+    style={{ height: rowHeight, flexDirection: "row", alignItems: "center", backgroundColor: colors.surface1 }}>
+    {hovered ? <View testID="gittree-log-header-highlight" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.foreground, opacity: 0.11 }]} /> : null}
+    <FeedbackButton colors={colors} variant="navigation" testID="gittree-log-toggle" accessibilityRole="button" accessibilityLabel={panel.logs}
+      accessibilityHint={hasError ? logGroup.operationFailed : hasWarning ? logGroup.warning : undefined}
+      aria-expanded={log.expanded} onPress={session.toggle}
+      style={{ flex: 1, height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}>
+      <Icon name={log.expanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
+      <Text style={{ color: colors.foreground, fontSize: 11, fontWeight: "600", flex: 1 }}>{panel.logs2}</Text>
+      <ScmCount testID="gittree-log-count" language={language} colors={colors} color={countColor} count={log.records.length} />
+    </FeedbackButton>
+    <ScmIconButton colors={colors} label={panel.clearLogs} icon="Trash2" touch={touch} onPress={session.clear} />
+  </View>;
+}
 
 export function LogContent({ colors, language }: { colors: PluginTheme["colors"]; language: Language }) {
   const log = useLogSnapshot();

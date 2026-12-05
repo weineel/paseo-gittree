@@ -18,7 +18,7 @@ import { TitleInfo, TooltipHost, useTooltipDismiss } from "./tooltip.tsx";
 import { useRepositories } from "./use-repositories.ts";
 import { useLogSnapshot, useWorkspaceSession } from "./session-context.tsx";
 import { useDiagnostic } from "./diagnostics.tsx";
-import { LogContent } from "./log-group.tsx";
+import { LogContent, LogHeader } from "./log-group.tsx";
 import { ChangeRow, ChangeRowSelection, changeRowIndent } from "./change-row.tsx";
 import { containsChangeRow, type ChangeRowKey } from "./tree-model.ts";
 import { RepositoryChanges } from "./repository-changes.tsx";
@@ -229,7 +229,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const graphContent = <View testID="gittree-editor" style={{ flex: 1, minHeight: 0 }}>{historyViews}
         {(wide || graphExpanded) && (!historyRepositoryId || (wide && !showGraph)) ? <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}><Text style={muted}>{copy.selectARepositoryToViewItsGraph}</Text></View> : null}</View>;
   const changesHeader = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={copy.repositoryChanges} aria-expanded={changesExpanded} onPress={() => setChangesExpanded(value => !value)} style={{ height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: changeRowIndent(0), backgroundColor: colors.surface1 }}><Icon name={changesExpanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600" }}>{copy.changes}</Text></FeedbackButton>;
-  const logHeader = <View style={{ height: rowHeight, flexDirection: "row", alignItems: "center", backgroundColor: colors.surface1 }}><FeedbackButton colors={colors} testID="gittree-log-toggle" accessibilityRole="button" accessibilityLabel={copy.logs} aria-expanded={log.expanded} onPress={session.toggle} style={{ flex: 1, height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}><Icon name={log.expanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{copy.logs2}</Text><ScmCount language={language} colors={colors} count={log.records.length} /></FeedbackButton><ScmIconButton colors={colors} label={copy.clearLogs} icon="Trash2" touch={touch} onPress={session.clear} /></View>;
+  const logHeader = <LogHeader colors={colors} language={language} touch={touch} log={log} />;
   return <View testID="gittree-panel" onLayout={event => setPaneWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <WorkspaceLayout language={language} wide={wide} touch={touch} colors={colors} header={toolbar} sections={[
       { id: "repositories", header: repositoriesHeader, expanded: repositoryPicker, content: repositoriesContent },

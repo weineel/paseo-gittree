@@ -31,8 +31,14 @@ test("partial results and status failures update the original task record and cl
   session.job(id, "Stage", "/repo", snapshot);
   assert.equal(session.snapshot().records.length, 1);
   assert.equal(session.snapshot().records[0].level, "error");
-  assert.ok(session.snapshot().expanded);
+  assert.equal(session.snapshot().expanded, false);
   assert.deepEqual(session.snapshot().records[0].details, [{ file: { path: "one", ok: true } }, { file: { path: "two", ok: false, code: "STALE_PREVIEW", error: "External change" } }, "Could not re-read repository"]);
+  session.reveal(id);
+  session.job(id, "Stage", "/repo", snapshot, "Connection lost");
+  assert.equal(session.snapshot().expanded, true);
+  session.toggle();
+  session.job(id, "Stage", "/repo", snapshot, "Disconnected");
+  assert.equal(session.snapshot().expanded, false);
   session.clear();
   session.job(id, "Stage", "/repo", snapshot, "Connection lost");
   assert.equal(session.snapshot().records.length, 0);

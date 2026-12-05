@@ -23,6 +23,16 @@ test("all operation results use the left log group; spacing, drag persistence an
   await card.getByRole("button", { name: `Stage: ${repository.path} · Changes (1 shown file)`, exact: true }).click();
   await expect.poll(() => gitInFixture(fixture, repository.path, "diff", "--cached", "--name-only")).toBe("file.txt\n");
   const logs = panel.getByTestId("gittree-log-toggle");
+  const logHeader = panel.getByTestId("gittree-log-header");
+  const highlight = logHeader.getByTestId("gittree-log-header-highlight");
+  const clear = logHeader.getByRole("button", { name: "Clear logs", exact: true });
+  for (const target of [logs, clear]) {
+    await target.hover();
+    await expect(highlight).toBeVisible();
+    expect(await highlight.boundingBox()).toEqual(await logHeader.boundingBox());
+  }
+  await page.mouse.move(1, 1);
+  await expect(highlight).toHaveCount(0);
   if (await logs.getAttribute("aria-expanded") !== "true") await logs.click();
   const content = panel.getByTestId("gittree-log-content");
   await expect(content).toContainText(repository.path);
@@ -35,8 +45,9 @@ test("all operation results use the left log group; spacing, drag persistence an
   await page.mouse.move(1, 1);
   await expect(page.getByTestId("gittree-tooltip")).toHaveCount(0);
   await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, "left-log-operation.png"), animations: "disabled" });
-  await panel.getByRole("button", { name: "Clear logs", exact: true }).click();
+  await clear.click();
   await expect(content.getByTestId("gittree-log-record")).toHaveCount(0);
+  await expect(logs).toHaveAttribute("aria-expanded", "true");
   const picker = panel.getByRole("button", { name: "Repositories", exact: true });
   if (await picker.getAttribute("aria-expanded") !== "true") await picker.click();
   const repos = panel.getByTestId("gittree-section-repositories");

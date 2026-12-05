@@ -43,6 +43,6 @@ export function ScmCheckbox({ colors, label, checked, onPress, disabled, accessi
   </FeedbackButton>;
 }
 
-export function ScmCount({ count, colors, language, badge = true }: { count: number | string; colors: Colors; language: Language; badge?: boolean }) {
-  return <Text style={{ color: colors.foregroundMuted, backgroundColor: badge ? colors.surface2 : undefined, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, fontSize: 11, lineHeight: 18, textAlign: "center" }}>{typeof count === "number" ? formatNumber(language, count) : count}</Text>;
+export function ScmCount({ count, colors, language, badge = true, color = colors.foregroundMuted, testID }: { count: number | string; colors: Colors; language: Language; badge?: boolean; color?: string; testID?: string }) {
+  return <Text testID={testID} style={{ color, backgroundColor: badge ? colors.surface2 : undefined, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, fontSize: 11, lineHeight: 18, textAlign: "center" }}>{typeof count === "number" ? formatNumber(language, count) : count}</Text>;
 }

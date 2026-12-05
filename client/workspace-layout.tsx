@@ -9,7 +9,7 @@ import { messages, type Language } from "./i18n/index.ts";
 
 export interface WorkspaceSection { id: string; expanded: boolean; header: ReactNode; content: ReactNode }
 // React Native's cursor type only includes native cursors; React Native Web accepts CSS cursors.
-const resizeCursor = (Platform.OS === "web" ? { cursor: "ns-resize" } : {}) as ViewStyle;
+const resizeCursor = (Platform.OS === "web" ? { cursor: "row-resize" } : {}) as ViewStyle;
 const dragOverlay = { ...resizeCursor, position: "fixed", inset: 0, zIndex: 2000 } as unknown as ViewStyle;
 function Handle({ id, label, colors, touch, enabled, active, onStart, onMove, onEnd }: { id: string; label: string; colors: PluginTheme["colors"]; touch: boolean; enabled: boolean; active: boolean; onStart(): void; onMove(delta: number): void; onEnd(): void }) {
   const [hovered, setHovered] = useState(false);
@@ -19,7 +19,7 @@ function Handle({ id, label, colors, touch, enabled, active, onStart, onMove, on
   return <View testID={id} accessibilityLabel={label} accessibilityState={{ disabled: !enabled }}
     {...(enabled ? responder.panHandlers : {})} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
     style={[{ height: touch ? 12 : 8, justifyContent: "center", backgroundColor: colors.surface0 }, enabled ? resizeCursor : undefined]}>
-    <View testID="gittree-resize-highlight" pointerEvents="none" style={{ height: highlighted ? 3 : 1, backgroundColor: highlighted ? colors.accent : colors.border }} />
+    <View testID="gittree-resize-highlight" pointerEvents="none" style={{ height: highlighted ? 2 : 1, backgroundColor: highlighted ? colors.accent : colors.border }} />
   </View>;
 }
 export function WorkspaceLayout({ header, sections, wide, touch, colors, language }: { header: ReactNode; sections: WorkspaceSection[]; wide: boolean; touch: boolean; colors: PluginTheme["colors"]; language: Language }) {
