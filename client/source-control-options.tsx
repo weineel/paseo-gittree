@@ -12,6 +12,7 @@ export function SourceControlOptions({ colors, prefs, root, saving, savePreferen
   savePreferences(value: WorkspacePreferences): Promise<boolean>; onClose(): void;
 }) {
   const { t: translate } = useGitTreeTranslation();
+  const compactLabel = translate("sourceControlOptions.compactFolders");
 
   const baseline = useRef({ compact: prefs.compactFolders, paths: prefs.exclusions.join("\n") });
   const [compact, setCompact] = useState(prefs.compactFolders);
@@ -52,11 +53,14 @@ export function SourceControlOptions({ colors, prefs, root, saving, savePreferen
       <Text style={heading}>{translate("sourceControlOptions.currentWorkspace")}</Text>
       <Text selectable style={{ color: colors.foregroundMuted, fontSize: 12 }}>{root}</Text>
     </View>
-    <FeedbackButton colors={colors} accessibilityRole="switch" aria-checked={compact} disabled={saving} onPress={() => setCompact(!compact)}
-      style={{ minHeight: touch ? 44 : 30, flexDirection: "row", gap: 8, alignItems: "center", paddingHorizontal: 8 }}>
-      <Text style={{ ...text, flex: 1 }}>{translate("sourceControlOptions.compactFolders")}</Text>
-      <Icon name={compact ? "ToggleRight" : "ToggleLeft"} size={20} color={compact ? colors.accent : colors.foregroundMuted} />
-    </FeedbackButton>
+    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+      <Text style={{ ...text, flex: 1 }}>{compactLabel}</Text>
+      <FeedbackButton colors={colors} accessibilityRole="switch" accessibilityLabel={compactLabel} aria-checked={compact}
+        disabled={saving} onPress={() => setCompact(value => !value)}
+        style={{ minWidth: touch ? 44 : 36, minHeight: touch ? 44 : 30, alignItems: "flex-end", justifyContent: "center", paddingEnd: 8 }}>
+        <Icon name={compact ? "ToggleRight" : "ToggleLeft"} size={20} color={compact ? colors.accent : colors.foregroundMuted} />
+      </FeedbackButton>
+    </View>
     <Text style={heading}>{translate("common.exclusions")}</Text>
     <ScrollView style={{ height: 34, flexGrow: 0 }} keyboardShouldPersistTaps="handled">
       <Text selectable={!!error} accessibilityRole={error ? "alert" : undefined} style={{ color: error ? colors.statusDanger : colors.foregroundMuted, fontSize: 12 }}>

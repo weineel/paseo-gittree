@@ -4,6 +4,25 @@ import { access, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSlowCleanFixture, editWorkingFile, fileId, folderId, git, loadFixture, readWorkingFile, repositoryId } from "./fixture.ts";
 
+test("compact folders has an aligned static label and a separate switch", async ({ page }) => {
+  const panel = await openRealGitTree(page, loadFixture());
+  await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
+  const options = page.getByTestId("gittree-options");
+  const label = options.getByText("Compact folders", { exact: true });
+  const toggle = options.getByRole("switch", { name: "Compact folders", exact: true });
+  const workspaceLabel = options.getByText("Current workspace", { exact: true });
+
+  const labelBox = await label.boundingBox();
+  const workspaceBox = await workspaceLabel.boundingBox();
+  if (!labelBox || !workspaceBox) throw new Error("Expected both settings labels to be visible");
+  expect(labelBox.x).toBeCloseTo(workspaceBox.x);
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await label.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+});
+
 test("real Paseo workspace tree, preferences and safe Git interactions", async ({ page }) => {
   const fixture = loadFixture();
   const { alpha, beta } = fixture.repositories;
