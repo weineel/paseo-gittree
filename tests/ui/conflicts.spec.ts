@@ -160,7 +160,7 @@ test("real conflict editor preserves drafts and stale guards through save, resol
       const finalHead = (await git("rev-parse", "HEAD")).trim();
       await expect(workflow.getByRole("button", { name: "Continue operation", exact: true })).toHaveCount(0);
       const menu = await openWorkflowMenu(page, repository.id, "Branches");
-      await expect(menu.getByRole("radio", { name: "main", exact: true })).toContainText(finalHead);
+      await expect(menu.getByTestId("gittree-branch-detail")).toContainText(finalHead);
       await closeWorkflowMenu(page, repository.id);
       await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await workflow.screenshot({ path: join(fixture.output, "conflict-ui-completed.png") });

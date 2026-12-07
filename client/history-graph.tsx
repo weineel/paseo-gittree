@@ -1,11 +1,13 @@
 import { messages, type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
-import { Text, View } from "react-native";
-import type { HistoryRow } from "../shared/history.ts";
+import type { ReactNode } from "react";
+import { Text, View, type ViewStyle } from "react-native";
+import type { HistoryRef, HistoryRow } from "../shared/history.ts";
 import { FeedbackButton } from "./button.tsx";
 import type { GraphEdge, HistoryGraphRow } from "./history-model.ts";
 import { ScmIconButton } from "./scm-controls.tsx";
+import { useTooltip } from "./tooltip.tsx";
 
 type Colors = PluginTheme["colors"];
 const palette = ["#d79350", "#49a8ee", "#c169de", "#42b5be", "#75af65", "#d97b98"];
@@ -55,6 +57,22 @@ function GraphCell({ row, head, expanded, colors, height }: { row: HistoryGraphR
   </View>;
 }
 
+function HistoryLabel({ text, style, children, testID }: { text: string; style: ViewStyle; children: ReactNode; testID?: string }) {
+  const tip = useTooltip(text);
+  return <View ref={tip.anchor} collapsable={false} testID={testID}
+    onPointerEnter={event => { if (event.nativeEvent.pointerType !== "touch") tip.show(); }} onPointerLeave={tip.hide} onPointerDown={tip.hide}
+    style={style}>{children}</View>;
+}
+
+function RefBadge({ gitRef, head, color }: { gitRef: HistoryRef; head: boolean; color: string }) {
+  const name = visibleGitText(gitRef.name.replace(/^refs\/(heads|remotes|tags)\//, ""));
+  return <HistoryLabel text={name} testID="gittree-history-ref"
+    style={{ marginLeft: 4, minWidth: 0, flexShrink: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 5, gap: 3, borderRadius: 12, backgroundColor: color }}>
+    <Icon name={gitRef.kind === "remote" ? "Cloud" : gitRef.kind === "tag" ? "Tag" : head ? "CircleDot" : "GitBranch"} size={12} color="#171b22" />
+    <Text numberOfLines={1} style={{ color: "#171b22", fontSize: 11, flexShrink: 1 }}>{name}</Text>
+  </HistoryLabel>;
+}
+
 export function CommitRow({ row, tracks, head, expanded, selected, information, height, colors, language, touch, toggle, toggleInfo }: {
   row: HistoryRow; tracks?: HistoryGraphRow; head: boolean; expanded: boolean; selected: boolean; information: boolean; height: number; colors: Colors;
   language: Language; touch: boolean; toggle(): void; toggleInfo(): void;
@@ -62,18 +80,21 @@ export function CommitRow({ row, tracks, head, expanded, selected, information, 
   const copy = messages(language).historyGraph;
   const refs = row.refs.filter(ref => ref.kind !== "head" || row.refs.length === 1);
   const subject = visibleGitText(row.subject) || (row.metadataState === "ready" ? copy.noSubject : copy.commitMetadataUnavailable);
+  const author = visibleGitText(row.author?.name ?? "");
   return <View style={{ height, justifyContent: "center", borderRadius: 4, backgroundColor: selected ? colors.surface2 : undefined }}>
     <FeedbackButton colors={colors} testID={`gittree-history-commit-${row.oid}`} accessibilityRole="button" accessibilityLabel={`${copy.inspectCommit}: ${subject} · ${row.oid}`}
       aria-expanded={expanded} onPress={toggle} style={{ height, alignSelf: "stretch", flexDirection: "row", alignItems: "center", paddingRight: expanded ? touch ? 48 : 28 : 6 }}>
       {tracks ? <GraphCell row={tracks} height={height} head={head} expanded={expanded} colors={colors} /> : <View style={{ width: trackWidth() }} />}
       <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline" }}>
-        <Text numberOfLines={1} style={{ flexShrink: 1, minWidth: 0, fontSize: 13, color: colors.foreground, fontWeight: head ? "700" : "400" }}>{subject}</Text>
-        {row.author?.name ? <Text numberOfLines={1} style={{ marginLeft: 6, maxWidth: "32%", color: colors.foregroundMuted, fontSize: 12 }}>{visibleGitText(row.author.name)}</Text> : null}
+        <HistoryLabel text={subject} style={{ flexShrink: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ fontSize: 13, color: colors.foreground, fontWeight: head ? "700" : "400" }}>{subject}</Text>
+        </HistoryLabel>
+        {author ? <HistoryLabel text={author} style={{ marginLeft: 6, maxWidth: "32%" }}>
+          <Text numberOfLines={1} style={{ color: colors.foregroundMuted, fontSize: 12 }}>{author}</Text>
+        </HistoryLabel> : null}
       </View>
-      <View style={{ maxWidth: "43%", flexDirection: "row", alignItems: "center" }}>{refs.slice(0, 3).map(ref => <View key={ref.name} style={{ marginLeft: 4, minWidth: 0, flexShrink: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 5, gap: 3, borderRadius: 12, backgroundColor: laneColor(tracks?.colorIndex ?? 0) }}>
-        <Icon name={ref.kind === "remote" ? "Cloud" : ref.kind === "tag" ? "Tag" : head ? "CircleDot" : "GitBranch"} size={12} color="#171b22" />
-        <Text numberOfLines={1} style={{ color: "#171b22", fontSize: 11, flexShrink: 1 }}>{ref.name.replace(/^refs\/(heads|remotes|tags)\//, "")}</Text>
-      </View>)}</View>
+      <View style={{ maxWidth: "43%", flexDirection: "row", alignItems: "center" }}>{refs.slice(0, 3).map(ref =>
+        <RefBadge key={ref.name} gitRef={ref} head={head} color={laneColor(tracks?.colorIndex ?? 0)} />)}</View>
     </FeedbackButton>
     {expanded && <View style={{ position: "absolute", right: 2 }}>
       <ScmIconButton colors={colors} touch={touch} icon="Info" label={copy.commitInformation} active={information} onPress={toggleInfo} />

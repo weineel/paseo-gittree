@@ -243,13 +243,16 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
     await step("creates, renames, switches and safely deletes the actual selected branch", async () => {
       await open("Branches");
       const createFrom = (await git(fixture, beta, "rev-parse", "HEAD")).trim();
-      await expect(menu.getByText(`Create from the current HEAD: ${createFrom}`, { exact: true })).toBeVisible();
+      await menu.getByRole("button", { name: "New branch…", exact: true }).click();
+      await expect(menu.getByText("Create from the current HEAD", { exact: true })).toBeVisible();
+      await expect(menu.getByText(createFrom, { exact: true })).toBeVisible();
       await menu.getByRole("textbox", { name: "New branch name", exact: true }).fill("ui/feature");
       await menu.getByRole("button", { name: "Create branch", exact: true }).click();
       await expect.poll(() => git(fixture, beta, "branch", "--show-current")).toBe("ui/feature\n");
       await success();
       await open("Branches");
       await menu.getByRole("radio", { name: "ui/feature", exact: true }).click();
+      await menu.getByRole("button", { name: "Rename…", exact: true }).click();
       await menu.getByRole("textbox", { name: "New name for selected branch", exact: true }).fill("ui/renamed");
       await menu.getByRole("button", { name: "Rename branch", exact: true }).click();
       await expect.poll(() => git(fixture, beta, "branch", "--show-current")).toBe("ui/renamed\n");
@@ -319,10 +322,12 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       const head = (await git(fixture, beta, "rev-parse", "HEAD")).trim();
       await git(fixture, beta, "branch", name, head);
       const branch = menu.getByRole("radio", { name, exact: true });
-      await expect(branch).toContainText(head);
+      await branch.click();
+      const detail = menu.getByTestId("gittree-branch-detail");
+      await expect(detail).toContainText(head);
       const descendant = (await git(fixture, beta, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "UI external reference update")).trim();
       await git(fixture, beta, "update-ref", ref, descendant, head);
-      await expect(branch).toContainText(descendant);
+      await expect(detail).toContainText(descendant);
       expect(await git(fixture, beta, "status", "--porcelain=v2", "--branch")).toBe(before);
       await git(fixture, beta, "update-ref", "-d", ref, descendant);
       await expect(branch).toHaveCount(0);
@@ -474,7 +479,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await expect(workflow.getByRole("button", { name: "Continue operation", exact: true })).toHaveCount(0);
       await open("Branches");
-      await expect(menu.getByRole("radio", { name: "main", exact: true })).toContainText(syncHead.trim());
+      await expect(menu.getByTestId("gittree-branch-detail")).toContainText(syncHead.trim());
       await closeWorkflowMenu(page, repositoryId(beta));
       await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
       await panel.screenshot({ path: join(fixture.output, "workflows-completed.png") });

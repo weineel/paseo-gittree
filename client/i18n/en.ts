@@ -401,6 +401,15 @@ export default {
     selectAStashToViewItsDetails: "Select a stash to view its details",
     restoreStagedState: "Restore staged state",
   },
+  branchesDialog: {
+    findBranch: "Find a branch",
+    localBranches: "Local branches",
+    remoteBranches: "Remote branches",
+    noMatches: "No branches match your search.",
+    newBranch: "New branch…",
+    rename: "Rename…",
+    backToBranches: "Back to branches",
+  },
   tooltip: {
     details: "Details",
     close: "Close",

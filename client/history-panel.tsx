@@ -14,7 +14,7 @@ import { HistoryFilterForm } from "./history-filter.tsx";
 import { CommitRow } from "./history-graph.tsx";
 import { appendGraphRows, createGraphState, type GraphState } from "./history-model.ts";
 import { ScmCount, ScmIconButton } from "./scm-controls.tsx";
-import { useTooltip } from "./tooltip.tsx";
+import { useTooltip, useTooltipDismiss } from "./tooltip.tsx";
 
 type Props = { workspaceId: string; repository: Repository; colors: PluginTheme["colors"]; language: Language; active: boolean; available?: boolean; touch?: boolean;
   recall: Map<string, HistoryRecall>; view: "tree" | "list"; compactFolders: boolean; onOpenDiff(request: HistoryDiffRequest): void; onClose(): void };
@@ -58,6 +58,7 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
     if (page) current.current = { expanded: edits.expanded, selected: edits.selected, filter: page.filter, pages: page.page + 1, offset: offset.current };
   }, [page, edits.expanded, edits.selected]);
   const tip = useTooltip(repository.path, true);
+  const dismissTooltip = useTooltipDismiss();
   const height = touch ? 44 : 26;
   const text = { color: colors.foreground, fontSize: 12 }, muted = { color: colors.foregroundMuted, fontSize: 11 };
   const refresh = async (selection = filter, applying = false, previous?: HistoryRecall) => {
@@ -153,9 +154,9 @@ export function HistoryPanel({ workspaceId, repository, colors, language, active
       {error ? <><LogNotice iconOnly error={error} colors={colors} language={language} /><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={copy.reloadHistory} disabled={busy || !available} onPress={() => void refresh()} /></> :
         (changed || !!page && page.head !== repository.status?.head) && <Text accessibilityLiveRegion="polite" style={{ ...muted, flex: 1, color: colors.statusWarning }}>{copy.historyChangedThisGraphRetainsItsSnapshotRefresh}</Text>}
     </View>
-    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ width: "100%", minWidth: Math.max(200, (history?.graph.maxLaneCount ?? 0) * 13 + 160), minHeight: "100%" }}>
+    <ScrollView horizontal style={{ flex: 1 }} onScroll={() => dismissTooltip?.()} scrollEventThrottle={32} contentContainerStyle={{ width: "100%", minWidth: Math.max(200, (history?.graph.maxLaneCount ?? 0) * 13 + 160), minHeight: "100%" }}>
       <FlatList ref={list} testID="gittree-history-rows" style={{ flex: 1, minWidth: 0 }} data={edits.items} keyExtractor={item => item.key} initialNumToRender={32}
-        onScroll={event => { if (!active) return; const y = event.nativeEvent.contentOffset.y; if (restore.current !== null && Math.abs(y - restore.current) < 2) restore.current = null; if (restore.current === null) offset.current = y; }}
+        onScroll={event => { if (!active) return; dismissTooltip?.(); const y = event.nativeEvent.contentOffset.y; if (restore.current !== null && Math.abs(y - restore.current) < 2) restore.current = null; if (restore.current === null) offset.current = y; }}
         onScrollBeginDrag={() => { restore.current = null; }} onTouchStart={() => { restore.current = null; }} onContentSizeChange={(_, height) => { contentHeight.current = height; scrollBack(); }} onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; scrollBack(); }} scrollEventThrottle={16}
         renderItem={({ item }) => item.child ? <CommitChild item={item} changes={edits} scope={{ ...scope, repositoryPath: repository.path }} colors={colors} language={language} touch={touch} openFile={onOpenDiff} />
           : <CommitRow row={item.row} tracks={item.tracks} head={page?.head === item.row.oid} expanded={!!item.expansion} selected={edits.selected === item.row.oid} information={!!item.expansion?.info} colors={colors} height={height} touch={touch} language={language} toggle={() => edits.toggle(item.row.oid)} toggleInfo={() => edits.toggleInfo(item.row.oid)} />}

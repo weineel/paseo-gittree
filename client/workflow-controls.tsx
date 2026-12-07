@@ -1,5 +1,5 @@
 import { formatCount, messages, type Language } from "./i18n/index.ts";
-import { FeedbackButton, textButtonStyle } from "./button.tsx";
+import { FeedbackButton, hasVisibleFocus, textButtonStyle } from "./button.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
@@ -12,7 +12,7 @@ import { workflowPreviewRpc, workflowRunRpc } from "../shared/workflows.ts";
 import { JobInteraction } from "./job-interaction.tsx";
 import { useTrackedJob } from "./use-job.ts";
 import { changeRowIndent } from "./change-row.tsx";
-import { ScmCheckbox, ScmIconButton } from "./scm-controls.tsx";
+import { ScmIconButton } from "./scm-controls.tsx";
 import { ActionMenu } from "./action-menu.tsx";
 import { refreshRepositoryRpc } from "../shared/rpc.ts";
 import { useWorkflowCatalog } from "./use-workflow-catalog.ts";
@@ -20,6 +20,8 @@ import { useSessionState } from "./session-context.tsx";
 import { IssueDetails, useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { SaveStashDialog, ManageStashesDialog } from "./stash-dialog.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { BranchesDialog } from "./branches-dialog.tsx";
+import { useTooltip, useTooltipDismiss } from "./tooltip.tsx";
 
 export interface WorkflowControlsProps {
   workspaceId: string;
@@ -57,9 +59,6 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const [section, setSection] = useState<Section | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [branchRef, setBranchRef] = useState("");
-  const [newBranchName, setNewBranchName] = useState("");
-  const [renamedBranch, setRenamedBranch] = useState("");
-  const [checkoutNew, setCheckoutNew] = useState(true);
   const [remoteName, setRemoteName] = useState("");
   const [remoteBranch, setRemoteBranch] = useState("");
   const [cherryPickOid, setCherryPickOid] = useState("");
@@ -157,7 +156,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       const plan = await preview({ ...input, action });
       if (!mounted.current) return;
       if (plan.blockers.length || plan.confirmations.length || forceReview) {
-        if (action.kind !== "stash.drop") setSection(null);
+        if (action.kind !== "stash.drop" && section !== "branches") setSection(null);
         setReview(plan); setPreparing(false); locked.current = false;
       } else {
         await execute(plan, false);
@@ -185,8 +184,11 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   useDiagnostic(readError || catalogError, "gitWorkflow", repository.path);
   const selectedBranch = catalog?.branches.find((branch) => branch.ref === branchRef);
   const selectedRemote = catalog?.remotes.find((remote) => remote.name === remoteName);
-  const selectedLocal = selectedBranch && !selectedBranch.remote ? selectedBranch : undefined;
   const status = repository.status ?? catalog?.status;
+  const branchName = status?.branch ?? t.detached;
+  const branchTip = useTooltip(branchName);
+  const dismissTooltip = useTooltipDismiss();
+  const openSection = (key: Section) => { dismissTooltip?.(); setSection(key); };
   const conflicts = status?.changes.filter(change => change.kind === "conflict").map(change => change.path) ?? [];
   const operation = status?.operation;
   const hasIndex = status?.changes.some(hasStaged) ?? false;
@@ -198,7 +200,6 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const fieldStyle = { ...text, minHeight: height, borderWidth: 1, borderColor: colors.border, borderRadius: 4, paddingHorizontal: 8, paddingVertical: touch ? 10 : 5 };
   const row = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6, alignItems: "center" as const };
   const button = (label: string, action: () => void, disabled = false, primary = false) => <FeedbackButton colors={colors} primary={primary} key={label} accessibilityRole="button" disabled={busy || !ready || disabled} style={{ ...buttonStyle, opacity: busy || !ready || disabled ? 0.45 : 1, backgroundColor: primary ? colors.accent : colors.surface1 }} onPress={action}><Text style={{ ...text, color: primary ? colors.accentForeground : colors.foreground }}>{label}</Text></FeedbackButton>;
-  const checkbox = (label: string, value: boolean, change: () => void) => <ScmCheckbox colors={colors} label={label} checked={value} disabled={busy} onPress={change} style={{ ...buttonStyle, ...row }} />;
   const actionName = (action: WorkflowAction) => action.kind === "amend" && action.reuseMessage ? t.commitAmendReuse : action.kind === "commit" && action.after ? action.after === "push" ? t.commitPush : t.commitSync : t.actions[action.kind];
   const sectionTitles = { commit: t.commitOptions, branches: t.branches, stashSave: copy.saveStash, stashManage: copy.manageStashes, integration: t.integrationMenu, remotes: t.remoteOperations };
   const branchChoices = () => catalog?.branches.length ? catalog.branches.map((branch) => <FeedbackButton colors={colors} key={branch.ref} accessibilityRole="radio" aria-checked={branchRef === branch.ref} accessibilityLabel={`${branch.name}${branch.remote ? ` (${t.remoteRef})` : ""}`} accessibilityState={{ checked: branchRef === branch.ref, disabled: busy }} disabled={busy} style={{ ...buttonStyle, gap: 2, flexDirection: "column", alignItems: "flex-start" }} onPress={() => setBranchRef(branch.ref)}>
@@ -232,19 +233,27 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
   const refresh = () => { void refreshRepo(input).catch(reason => setReadError(String(reason instanceof Error ? reason.message : reason))); };
   const sync = () => { void catalogQuery.load().then(value => value.upstream ? void prepare({ kind: "sync" }) : setSection("remotes")).catch(reason => setError(String(reason instanceof Error ? reason.message : reason))); };
   const toolbar = <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0 }}>
-    <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={t.openBranches} disabled={busy || !available} onPress={() => setSection("branches")} style={{ minHeight: touch ? 44 : 24, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}><Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{repository.status?.branch ?? catalog?.branch ?? t.detached}{status?.changes.length ? "*" : ""}</Text></FeedbackButton>
+    <View ref={branchTip.anchor} collapsable={false}
+      onPointerEnter={event => { if (event.nativeEvent.pointerType !== "touch") branchTip.show(); }} onPointerLeave={branchTip.hide}>
+      <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={t.openBranches} accessibilityHint={branchName}
+        onFocus={event => { if (hasVisibleFocus(event.currentTarget)) branchTip.show(); }} onBlur={branchTip.hide}
+        disabled={busy || !available} onPress={() => openSection("branches")} style={{ minHeight: touch ? 44 : 24, maxWidth: width < 460 ? 76 : 140, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 }}>
+        <Icon name="GitBranch" size={14} color={colors.foregroundMuted} /><Text numberOfLines={1} style={{ ...muted, flexShrink: 1, fontSize: 11 }}>{branchName}{status?.changes.length ? "*" : ""}</Text>
+      </FeedbackButton>
+    </View>
     {width >= 360 ? <ScmIconButton colors={colors} icon={repository.status?.upstream ? "RefreshCw" : "CloudUpload"} label={repository.status?.upstream ? t.syncShort : t.publishShort} touch={touch} disabled={busy || !available} onPress={sync} /> : null}
     {width >= 550 ? <><ScmIconButton colors={colors} icon="Download" label={t.actions.fetch} touch={touch} disabled={busy || !available} onPress={() => void prepare({ kind: "fetch" })} /><ScmIconButton colors={colors} icon="Check" label={t.commit} touch={touch} disabled={busy || !available || !repository.status || !message.trim()} onPress={() => void prepare({ kind: "commit", message })} /></> : null}
     {width >= 460 ? <ScmIconButton colors={colors} icon="RefreshCw" label={t.refresh} touch={touch} disabled={busy || loading} onPress={refresh} /> : null}
     <ActionMenu colors={colors} label={t.more} touch={touch} ellipsis disabled={busy || !available} onOpenChange={setDropdownOpen} items={[
-      ...(["branches", "stashSave", "stashManage", "integration", "remotes", "commit"] as const).map(key => ({ label: sectionTitles[key], onPress: () => setSection(key) })),
+      ...(["branches", "stashSave", "stashManage", "integration", "remotes", "commit"] as const).map(key => ({ label: sectionTitles[key], onPress: () => openSection(key) })),
       { label: status?.upstream ? t.syncShort : t.publishShort, onPress: sync, disabled: busy || !available, divider: true },
       { label: t.actions.fetch, onPress: () => void prepare({ kind: "fetch" }), disabled: !ready || !catalog?.remotes.length },
       { label: t.refresh, onPress: refresh, disabled: busy || loading },
     ]} />
   </View>;
-  const stashProps = { colors, language, repositoryName: repository.path.split("/").filter(Boolean).at(-1) ?? repository.path,
-    testID: `gittree-workflow-menu-${repository.id}`, busy, ready, onClose: () => setSection(null),
+  const dialogProps = { colors, language, repositoryName: repository.path.split("/").filter(Boolean).at(-1) ?? repository.path,
+    testID: `gittree-workflow-menu-${repository.id}`, busy, ready, onClose: () => setSection(null) };
+  const stashProps = { ...dialogProps,
     onAction: (action: WorkflowAction) => void prepare(action, action.kind === "stash.drop") };
   return <View testID={`gittree-workflow-${repository.id}`} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     {renderHeader ? renderHeader(toolbar) : toolbar}
@@ -270,7 +279,7 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
     <View style={{ paddingBottom: 12 }}>{children}</View>
     </View>
 
-    <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section !== null && section !== "stashSave" && section !== "stashManage"} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
+    <Modal title={section ? sectionTitles[section] : t.more} icon={<Icon name="GitBranch" size={18} color={colors.foreground} />} open={section === "commit" || section === "integration" || section === "remotes"} onOpenChange={open => { if (!open && !busy) setSection(null); }}>
       <Modal.Content contentContainerStyle={{ padding: 16, gap: 10 }}>
         <View testID={`gittree-workflow-menu-${repository.id}`} style={{ gap: 10 }}>
           {section === "commit" ? <>
@@ -278,20 +287,6 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
             <Text style={muted}>{t.amendWarning}</Text>
             {button(t.amend, () => void prepare({ kind: "amend", message }), !catalog?.head || !message.trim())}
             {button(t.commitAmendReuse, () => void prepare({ kind: "amend", reuseMessage: true }), !catalog?.head)}
-          </> : null}
-
-          {section === "branches" && catalog ? <>
-            {branchChoices()}
-            <View style={row}>
-              {button(t.actions["branch.switch"], () => { if (selectedLocal) void prepare({ kind: "branch.switch", branch: selectedLocal.name, expectedOid: selectedLocal.oid }); }, !selectedLocal || selectedLocal.current)}
-              {button(t.actions["branch.delete"], () => { if (selectedLocal) void prepare({ kind: "branch.delete", branch: selectedLocal.name, expectedOid: selectedLocal.oid }, true); }, !selectedLocal || selectedLocal.current)}
-            </View>
-            <TextInput accessibilityLabel={t.renameBranch} placeholder={t.renameBranch} placeholderTextColor={colors.foregroundMuted} editable={!busy} value={renamedBranch} onChangeText={setRenamedBranch} style={fieldStyle} />
-            {button(t.actions["branch.rename"], () => { if (selectedLocal) void prepare({ kind: "branch.rename", branch: selectedLocal.name, name: renamedBranch, expectedOid: selectedLocal.oid }); }, !selectedLocal || !renamedBranch)}
-            <TextInput accessibilityLabel={t.newBranch} placeholder={t.newBranch} placeholderTextColor={colors.foregroundMuted} editable={!busy} value={newBranchName} onChangeText={setNewBranchName} style={fieldStyle} />
-            <Text selectable numberOfLines={1} style={muted}>{catalog.head ? `${t.startAtHead}: ${catalog.head}` : t.needHead}</Text>
-            {checkbox(t.checkoutNew, checkoutNew, () => setCheckoutNew(value => !value))}
-            {button(t.actions["branch.create"], () => { if (catalog.head) void prepare({ kind: "branch.create", name: newBranchName, startOid: catalog.head, expectedHead: catalog.head, checkout: checkoutNew }); }, !catalog.head || !newBranchName)}
           </> : null}
 
           {section === "integration" && catalog ? <>
@@ -327,6 +322,8 @@ export function WorkflowControls({ workspaceId, repository, colors, language, to
       </Modal.Content>
     </Modal>
 
+    {section === "branches" ? <BranchesDialog {...dialogProps} catalog={catalog} visible={!review} readError={catalogError} retry={() => { void catalogQuery.refresh().catch(() => {}); }}
+      onAction={action => void prepare(action, action.kind === "branch.delete")} /> : null}
     {section === "stashSave" ? <SaveStashDialog {...stashProps} /> : null}
     {section === "stashManage" ? <ManageStashesDialog {...stashProps} catalog={catalog} readError={catalogError} retry={() => { void catalogQuery.refresh().catch(() => {}); }} visible={!review} running={job.busy} cancelJob={job.busy && job.canCancel ? () => void job.cancel() : undefined} /> : null}
     {review ? <ConfirmDialog colors={colors} title={t.review} confirmLabel={t.confirm} cancelLabel={t.cancel} onConfirm={confirm} onCancel={() => setReview(null)} busy={busy} disabled={!ready || staleStash || readyCatalog.current !== catalog || !!review.blockers.length} testID={`gittree-workflow-review-${repository.id}`}>

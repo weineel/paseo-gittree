@@ -1,0 +1,114 @@
+import { expect, test } from "@playwright/test";
+import { join } from "node:path";
+import { loadFixture } from "./fixture.ts";
+import { createUiRepository, gitInFixture, openRealGitTree, selectUiRepository } from "./host-helpers.ts";
+
+test("full Graph labels are available on hover and the Branches dialog stays usable at narrow widths", async ({ page }) => {
+  const fixture = loadFixture();
+  const repository = await createUiRepository(fixture, "branch-labels");
+  const git = (...args: string[]) => gitInFixture(fixture, repository.path, ...args);
+  const local = "feature/branch-labels-that-are-long-enough-to-be-truncated-in-the-sidebar";
+  const remote = `origin/${local}`;
+  const subject = "Add coverage for long GitTree commit subjects that are truncated in the graph";
+  const author = "GitTree Fixture Author With a Long Display Name";
+  await git("commit", "-q", "--allow-empty", "-m", "Initial commit");
+  await git("switch", "-qc", local);
+  await git("commit", "-q", "--allow-empty", "--author", `${author} <gittree-ui@example.invalid>`, "-m", subject);
+  const oid = (await git("rev-parse", "HEAD")).trim();
+  await git("update-ref", `refs/remotes/${remote}`, oid);
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  const panel = await openRealGitTree(page, fixture);
+  const card = await selectUiRepository(page, repository);
+  const button = card.getByRole("button", { name: "Switch or manage branches", exact: true });
+  const tip = page.getByTestId("gittree-tooltip");
+  const truncated = (node: HTMLElement) => node.scrollWidth > node.clientWidth;
+  expect(await button.getByText(local, { exact: true }).evaluate(truncated)).toBe(true);
+  await button.hover();
+  await expect(tip).toHaveText(local);
+  await expect(tip).toHaveCSS("opacity", "1");
+  await page.mouse.move(1, 1);
+  await expect(tip).toHaveCount(0);
+
+  await card.getByTestId(`gittree-commit-message-${repository.id}`).click();
+  const graph = panel.getByTestId(`gittree-history-${repository.id}`);
+  const commit = graph.getByTestId(`gittree-history-commit-${oid}`);
+  for (const text of [subject, author, local, remote]) {
+    const label = commit.getByText(text, { exact: true });
+    expect(await label.evaluate(truncated)).toBe(true);
+    await label.hover();
+    await expect(tip).toHaveText(text);
+    await expect(tip).toHaveCSS("opacity", "1");
+    expect(await tip.getByText(text, { exact: true }).evaluate(truncated)).toBe(false);
+  }
+  await commit.getByText(remote, { exact: true }).click();
+  await expect(commit).toHaveAttribute("aria-expanded", "true");
+  await expect(tip).toHaveCount(0);
+
+  await button.click();
+  const dialog = page.getByTestId(`gittree-workflow-menu-${repository.id}`);
+  const search = dialog.getByRole("textbox", { name: "Find a branch", exact: true });
+  const detail = dialog.getByTestId("gittree-branch-detail");
+  const list = dialog.getByTestId("gittree-branch-list");
+  const current = dialog.getByRole("radio", { name: local, exact: true });
+  await expect(current).toBeChecked();
+  await dialog.screenshot({ path: join(fixture.output, "branches-desktop.png") });
+  await dialog.getByRole("button", { name: "Close Git actions", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await button.click();
+  await expect(current).toBeChecked();
+  await expect(dialog.getByRole("heading", { name: "Local branches", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Remote branches", exact: true })).toBeVisible();
+  await expect(detail).toContainText(local);
+  await expect(detail).toContainText(oid);
+  await expect(tip).toHaveCount(0);
+  const listHeight = (await list.boundingBox())!.height;
+  expect(listHeight).toBeLessThan(220);
+  await dialog.screenshot({ path: join(fixture.output, "branches-narrow.png") });
+
+  const switchBranch = dialog.getByRole("button", { name: "Switch branch", exact: true });
+  const renameBranch = dialog.getByRole("button", { name: "Rename…", exact: true });
+  const deleteBranch = dialog.getByRole("button", { name: "Delete branch…", exact: true });
+  await expect(switchBranch).toBeDisabled();
+  await expect(deleteBranch).toBeDisabled();
+  const initialSwitchBounds = await switchBranch.boundingBox();
+  await search.fill("ORIGIN/");
+  await expect(current).toHaveCount(0);
+  await dialog.getByRole("radio", { name: `${remote} (remote)`, exact: true }).click();
+  await expect(detail).toContainText(remote);
+  await expect(switchBranch).toBeDisabled();
+  await expect(renameBranch).toBeDisabled();
+  await search.fill("no-such-branch");
+  await expect(dialog.getByText("No branches match your search.", { exact: true })).toBeVisible();
+  await expect(detail).not.toContainText(remote);
+  await expect(deleteBranch).toBeDisabled();
+  expect((await list.boundingBox())!.height).toBe(listHeight);
+  await search.fill("main");
+  await dialog.getByRole("radio", { name: "main", exact: true }).click();
+  await expect(switchBranch).toBeEnabled();
+  const switchBounds = await switchBranch.boundingBox();
+  expect(switchBounds).toEqual(initialSwitchBounds);
+  expect(switchBounds!.x + switchBounds!.width).toBeLessThanOrEqual(320);
+  expect(switchBounds!.y + switchBounds!.height).toBeLessThanOrEqual(640);
+
+  await renameBranch.click();
+  const rename = dialog.getByRole("textbox", { name: "New name for selected branch", exact: true });
+  await expect(rename).toHaveValue("main");
+  await rename.fill("rename-draft");
+  await dialog.getByRole("button", { name: "Back to branches", exact: true }).click();
+  await expect(search).toHaveValue("main");
+  await expect(dialog.getByRole("radio", { name: "main", exact: true })).toBeChecked();
+  await deleteBranch.click();
+  const review = page.getByTestId(`gittree-workflow-review-${repository.id}`);
+  await expect(review).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await review.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(search).toHaveValue("main");
+  await expect(dialog.getByRole("radio", { name: "main", exact: true })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect((await git("branch", "--show-current")).trim()).toBe(local);
+  expect(await git("branch", "--list", "rename-draft")).toBe("");
+});

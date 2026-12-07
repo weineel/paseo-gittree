@@ -401,6 +401,15 @@ export default {
     selectAStashToViewItsDetails: "选择一条 Stash 查看详情",
     restoreStagedState: "同时恢复暂存状态",
   },
+  branchesDialog: {
+    findBranch: "搜索分支",
+    localBranches: "本地分支",
+    remoteBranches: "远程分支",
+    noMatches: "没有匹配的分支。",
+    newBranch: "新建分支…",
+    rename: "重命名…",
+    backToBranches: "返回分支列表",
+  },
   tooltip: {
     details: "详细信息",
     close: "关闭",

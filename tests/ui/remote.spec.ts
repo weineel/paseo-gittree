@@ -83,6 +83,7 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
     });
     await step("creates and switches real remote branches", async () => {
       await open("Branches");
+      await menu.getByRole("button", { name: "New branch…", exact: true }).click();
       await menu.getByRole("textbox", { name: "New branch name", exact: true }).fill("ui/remote-feature");
       await menu.getByRole("button", { name: "Create branch", exact: true }).click();
       await expect.poll(() => git(alpha.path, "branch", "--show-current")).toBe("ui/remote-feature\n"); await success();
