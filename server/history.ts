@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -44,6 +45,17 @@ function oid(value: string, format: Format): string { if (!validOid(value, forma
 function decode(bytes: Buffer, encoding = "utf-8") {
   try { return { text: new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes), warning: false }; }
   catch { return { text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes), warning: true }; }
+}
+// A text clipboard can still represent directories preceding an undecodable component.
+function exactPathPrefixLength(bytes: Buffer) {
+  let start = 0;
+  while (start < bytes.length) {
+    const slash = bytes.indexOf(0x2f, start);
+    const end = slash < 0 ? bytes.length : slash;
+    if (!isUtf8(bytes.subarray(start, end))) return bytes.subarray(0, start).toString("utf8").length;
+    start = end + 1;
+  }
+  return bytes.toString("utf8").length;
 }
 function identity(value: string | undefined): HistoryIdentity | null {
   if (!value) return null;
@@ -395,7 +407,9 @@ export class HistoryService {
         const oldOid = oid(header[3]!, session.state.format), newOid = oid(header[4]!, session.state.format);
         const oldPath = Buffer.from(take()), newPath = header[5] === "R" || header[5] === "C" ? Buffer.from(take()) : oldPath;
         const original = decode(oldPath), path = decode(newPath);
-        const entry: HistoryFileEntry = { token: token(), path: path.text, ...header[5] === "R" || header[5] === "C" ? { originalPath: original.text } : {}, pathEncodingWarning: path.warning || original.warning, status: header[5]!, similarity: header[6] ? Number(header[6]) : null, oldOid: /^0+$/.test(oldOid) ? null : oldOid, newOid: /^0+$/.test(newOid) ? null : newOid, oldMode: header[1]!, newMode: header[2]! };
+        const entry: HistoryFileEntry = { token: token(), path: path.text, ...header[5] === "R" || header[5] === "C" ? { originalPath: original.text } : {}, pathEncodingWarning: path.warning || original.warning,
+          ...(path.warning || original.warning ? { exactPathPrefixLength: path.warning ? exactPathPrefixLength(newPath) : path.text.length } : {}),
+          status: header[5]!, similarity: header[6] ? Number(header[6]) : null, oldOid: /^0+$/.test(oldOid) ? null : oldOid, newOid: /^0+$/.test(newOid) ? null : newOid, oldMode: header[1]!, newMode: header[2]! };
         files.push(entry); records.push({ entry, oid: value, parent, oldPath, newPath });
       }
       set = { files, state: "ready", warnings: result.stderr.length ? [result.stderr.toString("utf8")] : [], cursors: new Map() };

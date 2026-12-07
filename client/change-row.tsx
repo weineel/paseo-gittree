@@ -3,6 +3,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { FeedbackButton, hasVisibleFocus, useTouchControls } from "./button.tsx";
+import { usePathMenu } from "./path-menu.tsx";
 import { TitleInfo } from "./tooltip.tsx";
 import type { ChangeRowKey } from "./tree-model.ts";
 
@@ -21,6 +22,7 @@ interface ChangeRowProps {
   testID?: string;
   expanded?: boolean;
   row: ChangeRowKey;
+  repositoryPath?: string;
   busy?: boolean;
   indent: number;
   onPress(): void;
@@ -33,7 +35,8 @@ interface ChangeRowProps {
 }
 
 /** The row and its actions are sibling hit targets. Indentation and status belong to the row. */
-export function ChangeRow({ colors, label, testID, expanded, row, busy, indent, onPress, children, actions, trailing, title, language, alwaysShowActions }: ChangeRowProps) {
+export function ChangeRow({ colors, label, testID, expanded, row, repositoryPath, busy, indent, onPress, children, actions, trailing, title, language, alwaysShowActions }: ChangeRowProps) {
+  const pathMenu = usePathMenu();
   const selection = useContext(ChangeRowSelection);
   const selected = selection?.selectedId === JSON.stringify(row);
   const touch = useTouchControls();
@@ -51,7 +54,7 @@ export function ChangeRow({ colors, label, testID, expanded, row, busy, indent, 
       backgroundColor: selected ? colors.accent : colors.foreground, opacity: selected ? 0.18 : 0.09,
     }} /> : null}
   </FeedbackButton>;
-  return <View testID={testID} onPointerEnter={() => setOverRow(true)} onPointerLeave={() => setOverRow(false)}
+  return <View testID={testID} {...(repositoryPath && row[3] ? pathMenu(repositoryPath, row[3]) : {})} onPointerEnter={() => setOverRow(true)} onPointerLeave={() => setOverRow(false)}
     onFocus={event => setKeyboardFocus(hasVisibleFocus(event.target))} onBlur={() => setKeyboardFocus(false)} onPointerDown={() => setKeyboardFocus(false)}
     style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 44 : 24 }}>
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>

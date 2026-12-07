@@ -338,7 +338,7 @@ test("rename paths, special names and non-UTF8 bytes remain bound to exact blob 
     // construct the real index/tree object without checking that entry out.
     await runGit(root, ["add", "--all"]);
     const blob = (await runGit(root, ["hash-object", "-w", "--stdin"], { input: "non-UTF8 file path\n" })).stdout.toString().trim();
-    await runGit(root, ["update-index", "-z", "--index-info"], { input: Buffer.concat([Buffer.from(`100644 ${blob}\t`), Buffer.from([0xff, 0x78, 0])]) });
+    await runGit(root, ["update-index", "-z", "--index-info"], { input: Buffer.concat([Buffer.from(`100644 ${blob}\t`), Buffer.from("ok/"), Buffer.from([0xff]), Buffer.from("/x\0")]) });
     const tree = await gitText(root, ["write-tree"]), parent = await gitText(root, ["rev-parse", "HEAD"]);
     const value = (await runGit(root, ["commit-tree", tree, "-p", parent], { input: "rename and bytes\n" })).stdout.toString().trim();
     await runGit(root, ["update-ref", "refs/heads/main", value]); const page = await service.open(root);
@@ -347,6 +347,7 @@ test("rename paths, special names and non-UTF8 bytes remain bound to exact blob 
     assert.equal(moved.originalPath, original); assert.equal(moved.path, next);
     const file = await service.file(root, page.snapshotId, moved.token); assert.equal(file.old.text, "a\nb\nc\nd\ne\n"); assert.equal(file.new.text, "a\nb\nc\nd\nchanged\n");
     const bad = detail.files.find(entry => entry.pathEncodingWarning)!; assert.ok(bad);
+    assert.equal(bad.exactPathPrefixLength, "ok/".length);
     assert.equal((await service.file(root, page.snapshotId, bad.token)).new.text, "non-UTF8 file path\n");
   } finally { service.close(); }
 }));

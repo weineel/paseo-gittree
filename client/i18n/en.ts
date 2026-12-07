@@ -7,6 +7,7 @@ export default {
     hunks: { one: "{{count}} hunk", other: "{{count}} hunks" },
     bytes: { one: "{{count}} byte", other: "{{count}} bytes" },
   },
+  pathMenu: { pathEncoding: "This Git path cannot be copied exactly as text.", title: "Copy path", absolute: "Copy absolute path", relative: "Copy relative path", copyFailed: "Could not copy the path to the clipboard." },
   common: {
     reconnecting: "Connecting or reconnecting; repository state will be checked again.",
     title: "Paseo GitTree",

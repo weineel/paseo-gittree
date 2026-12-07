@@ -24,7 +24,7 @@ export const historyPageSchema = z.object({
   cursor: z.string().nullable(), hasMore: z.boolean(), historyChanged: z.boolean(), shallow: z.boolean(), warnings: z.array(z.string()),
 });
 export const historyFileEntrySchema = z.object({
-  token: z.string(), path: z.string(), originalPath: z.string().optional(), pathEncodingWarning: z.boolean(),
+  token: z.string(), path: z.string(), originalPath: z.string().optional(), pathEncodingWarning: z.boolean(), exactPathPrefixLength: z.number().int().nonnegative().optional(),
   status: z.string(), similarity: z.number().nullable(), oldOid: z.string().nullable(), newOid: z.string().nullable(), oldMode: z.string(), newMode: z.string(),
 });
 export const historyDetailSchema = z.object({

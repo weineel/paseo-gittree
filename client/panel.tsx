@@ -22,6 +22,7 @@ import { LogContent, LogHeader } from "./log-group.tsx";
 import { ChangeRow, ChangeRowSelection, changeRowIndent } from "./change-row.tsx";
 import { containsChangeRow, type ChangeRowKey } from "./tree-model.ts";
 import { RepositoryChanges } from "./repository-changes.tsx";
+import { PathMenuHost } from "./path-menu.tsx";
 import { WorkspaceLayout } from "./workspace-layout.tsx";
 
 export function GitTreePanel(props: PluginWorkspacePanelProps & { onOpenDiff(request: DiffRequest): boolean }) {
@@ -231,12 +232,14 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const changesHeader = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={copy.repositoryChanges} aria-expanded={changesExpanded} onPress={() => setChangesExpanded(value => !value)} style={{ height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: changeRowIndent(0), backgroundColor: colors.surface1 }}><Icon name={changesExpanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600" }}>{copy.changes}</Text></FeedbackButton>;
   const logHeader = <LogHeader colors={colors} language={language} touch={touch} log={log} />;
   return <View testID="gittree-panel" onLayout={event => setPaneWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
-    <WorkspaceLayout language={language} wide={wide} touch={touch} colors={colors} header={toolbar} sections={[
-      { id: "repositories", header: repositoriesHeader, expanded: repositoryPicker, content: repositoriesContent },
-      { id: "changes", header: changesHeader, expanded: changesExpanded, content: changesContent },
-      { id: "graph", header: graphHeader, expanded: wide ? showGraph : graphExpanded, content: graphContent },
-      { id: "logs", header: logHeader, expanded: log.expanded, content: <LogContent colors={colors} language={language} /> },
-    ]} />
+    <PathMenuHost workspace={state?.root ?? directory} colors={colors} language={language}>
+      <WorkspaceLayout language={language} wide={wide} touch={touch} colors={colors} header={toolbar} sections={[
+        { id: "repositories", header: repositoriesHeader, expanded: repositoryPicker, content: repositoriesContent },
+        { id: "changes", header: changesHeader, expanded: changesExpanded, content: changesContent },
+        { id: "graph", header: graphHeader, expanded: wide ? showGraph : graphExpanded, content: graphContent },
+        { id: "logs", header: logHeader, expanded: log.expanded, content: <LogContent colors={colors} language={language} /> },
+      ]} />
+    </PathMenuHost>
     {showOptions ? <SourceControlOptions colors={colors} language={language} prefs={prefs} root={state?.root ?? directory} saving={saving} saveError={saveError} savePreferences={savePreferences} onClose={() => setShowOptions(false)} /> : null}
     {conflictRequest ? <ConflictEditor available={scanAvailable} request={conflictRequest} colors={colors} language={language} onClose={() => setConflictRequest(null)} /> : null}
     {resolutionRequest ? <ResolutionReviewPanel available={scanAvailable} request={resolutionRequest} colors={colors} language={language} onClose={() => setResolutionRequest(null)} /> : null}

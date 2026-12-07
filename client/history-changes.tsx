@@ -7,6 +7,7 @@ import { Platform, Text, View } from "react-native";
 import { historyDetailRpc, type HistoryDetail, type HistoryFileEntry, type HistoryRow } from "../shared/history.ts";
 import { changeStatus } from "./change-status.ts";
 import { FeedbackButton, textButtonStyle } from "./button.tsx";
+import { usePathMenu } from "./path-menu.tsx";
 import { FileIcon } from "./file-icon.tsx";
 import { useWorkspaceSession } from "./session-context.tsx";
 import { buildPathTree, type PathNode } from "./path-tree.ts";
@@ -99,10 +100,19 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
   };
 }
 
+function hasExactPath(node: PathNode<HistoryFileEntry>, length: number): boolean {
+  if (node.kind === "directory") return node.children.every(child => hasExactPath(child, length));
+  const { path, pathEncodingWarning, exactPathPrefixLength } = node.entry;
+  // Older snapshots only identify the presence of a decoding warning.
+  const limit = exactPathPrefixLength ?? (pathEncodingWarning ? path.indexOf("\uFFFD") : -1);
+  return limit < 0 || length <= limit;
+}
+
 export function CommitChild({ item, changes, scope, colors, language, touch, openFile }: {
   item: HistoryItem; changes: ReturnType<typeof useCommitChanges>; scope: { workspaceId: string; repositoryId: string; repositoryPath: string };
   colors: PluginTheme["colors"]; language: Language; touch: boolean; openFile(request: HistoryDiffRequest): void;
 }) {
+  const pathMenu = usePathMenu();
   const copy = messages(language).historyChanges;
   const { child, row, read, expansion } = item;
   if (!child || !expansion) return null;
@@ -129,7 +139,7 @@ export function CommitChild({ item, changes, scope, colors, language, touch, ope
       {Array.from({ length: depth + 1 }, (_, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: i * 12, width: 1, backgroundColor: colors.border }} />)}
       {directory ? <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} /> : <View style={{ width: 12 }} />}
       {directory ? <Icon name={collapsed ? "Folder" : "FolderOpen"} size={15} color={colors.foregroundMuted} /> : <FileIcon path={node.path} />}
-      <Text numberOfLines={1} style={{ ...text, flex: 1 }}>{visibleGitText(entry?.originalPath ? entry.originalPath + " → " + node.name : node.name)}</Text>
+      <Text selectable={false} numberOfLines={1} style={{ ...text, flex: 1 }}>{visibleGitText(entry?.originalPath ? entry.originalPath + " → " + node.name : node.name)}</Text>
       {entry && status && <Text aria-hidden style={{ fontSize: 12, fontWeight: "600", color: status.color }}>{entry.status}</Text>}
     </FeedbackButton>;
   } else if (child.kind === "parents" && detail) {
@@ -158,5 +168,11 @@ export function CommitChild({ item, changes, scope, colors, language, touch, ope
       : detail.warnings.length ? copy.changedFilesWarnings : copy.noChangedFiles;
     body = <View style={{ padding: 4 }}><Text selectable style={muted}>{status}</Text>{read?.error && <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => changes.more(item)}><Text style={text}>{copy.retry}</Text></FeedbackButton>}</View>;
   }
-  return <View testID={`gittree-history-child-${row.oid}`} style={{ flexDirection: "row" }}><ThroughTracks row={item.tracks} /><View style={{ flex: 1, minWidth: 0 }}>{body}</View></View>;
+  let menu;
+  if (child.kind === "path") {
+    const { node } = child;
+    const exact = !node.path.includes("\uFFFD") || hasExactPath(node, node.path.length);
+    menu = pathMenu(scope.repositoryPath, exact ? node.path : null);
+  }
+  return <View {...menu} testID={`gittree-history-child-${row.oid}`} style={{ flexDirection: "row" }}><ThroughTracks row={item.tracks} /><View style={{ flex: 1, minWidth: 0 }}>{body}</View></View>;
 }

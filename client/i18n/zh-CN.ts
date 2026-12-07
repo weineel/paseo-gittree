@@ -7,6 +7,7 @@ export default {
     hunks: { other: "{{count}} 块" },
     bytes: { other: "{{count}} 字节" },
   },
+  pathMenu: { pathEncoding: "这个 Git 路径无法完整复制为文本。", title: "复制路径", absolute: "复制绝对路径", relative: "复制相对路径", copyFailed: "无法将路径复制到剪贴板。" },
   common: {
     reconnecting: "正在连接或恢复连接，随后会重新校准仓库状态。",
     title: "Paseo GitTree",

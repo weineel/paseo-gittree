@@ -60,7 +60,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
     if (node.kind === "directory") {
       const expanded = !collapsedIds.has(node.id);
       return <View key={node.id} testID={`gittree-directory-${node.id}`}>
-        <ChangeRow row={[repository.id, group, "directory", node.path]} colors={colors} indent={indentation} expanded={expanded} label={`${expanded ? t.collapse : t.expand}: ${repository.path} · ${groupLabel} · ${node.path}`}
+        <ChangeRow repositoryPath={repository.path} row={[repository.id, group, "directory", node.path]} colors={colors} indent={indentation} expanded={expanded} label={`${expanded ? t.collapse : t.expand}: ${repository.path} · ${groupLabel} · ${node.path}`}
           onPress={() => onToggleCollapse(node.id)} actions={buttons(node)} trailing={countBadge(node.count)}>
           <Icon name={expanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
           <Icon name={expanded ? "FolderOpen" : "Folder"} size={16} color={colors.foregroundMuted} />
@@ -70,7 +70,7 @@ export function ChangeTree({ colors, repository, group, view = "tree", compactFo
       </View>;
     }
     const { name: statusName, color: statusColor } = changeStatus(node.change.kind === "conflict" ? "U" : node.status, colors, language);
-    return <ChangeRow row={[repository.id, group, "file", node.path]} key={node.id} testID={`gittree-file-${node.id}`} colors={colors} indent={indentation + 18}
+    return <ChangeRow repositoryPath={repository.path} row={[repository.id, group, "file", node.path]} key={node.id} testID={`gittree-file-${node.id}`} colors={colors} indent={indentation + 18}
       label={`${t.open}: ${repository.path} · ${groupLabel} · ${changeLabel(node.change)} · ${statusName}`}
       onPress={() => onOpenFile(node.change)} actions={buttons(node)}
       trailing={<Text aria-hidden style={{ color: statusColor, width: statusWidth, textAlign: "center", fontSize: 12, fontWeight: "600" }}>{node.status}</Text>}>

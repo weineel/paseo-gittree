@@ -130,6 +130,22 @@
 
 本次反馈另行复测了详情的出现与清空。原样例首次选中时弹窗增高 54.7 px，底部操作栏下移 34.7 px。修订后，在宽 960 px 和 320 px 的 Chrome 窗口分别走查初次选择、长短说明切换、滚动后选中、取消丢弃以及删除至空列表。两种宽度各采集 35 次几何数据，包含 11 个绘制帧。页面和预览高度、管理弹窗边界、列表边界及底部按钮坐标的最大变化均为 0 px。长说明可在本区滚动，完整 OID 始终可见。
 
+## 文件和目录行右键复制路径
+
+用户希望从右键菜单执行「复制绝对路径」和「复制相对路径」。截图分别来自 Changes 的文件行和 Graph 中展开提交后出现的文件行。
+
+Paseo Desktop 0.19.3 在普通只读区域显示 Copy、Paste 和 Select All，根据是否已有文字选区决定 Copy 是否可用。Changes 的文字层会让指针事件穿透到行按钮，Graph 的文件名则直接显示在按钮内。macOS 上 Chromium 可在右键命中文字时选中一个词，Graph 自身的文件选中和打开 Diff 由行点击触发。[宿主菜单](https://github.com/getpaseo/paseo/blob/18371323bb4e1293dd39a99349ffbe973b7db441/packages/desktop/src/window/window-manager.ts#L373-L394) · [Changes 行](../../client/change-row.tsx) · [Graph 文件行](../../client/history-changes.tsx)
+
+**已确认的交互**
+
+- Changes 和 Graph 的树形、列表视图都支持复制路径。树形视图支持文件和目录，列表视图支持其中显示的文件。
+- 右键文件或目录行时，在鼠标位置打开 GitTree 菜单，依次显示「复制绝对路径」「复制相对路径」。提交消息输入框和 Diff 正文等其他位置沿用宿主菜单。
+- 「复制相对路径」以当前 Paseo 工作区目录为起点。例如工作区为 `/work`，文件为 `/work/f-hiro/src/foo.ts`，复制结果为 `f-hiro/src/foo.ts`。如果工作区是仓库的 `src` 子目录，同一仓库根部的 `README.md` 相对它是 `../README.md`。[工作区相对路径](../../GLOSSARY.md) · [包含工作区的仓库](../../tests/discovery.test.ts)
+- 正在查看 A 的 Diff 时，右键 B 只对 B 打开菜单。A 仍为选中行，Diff 继续显示 A，B 的文件名不产生文字选区。右键目录也保留它当前的展开状态。
+- 两个命令都使用 Git 记录的路径。改名条目 `old.ts → new.ts` 取 `new.ts`，删除条目取删除前的路径。即使文件已从当前工作树消失，仍可从 Graph 复制该条历史记录的路径。
+
+历史路径含有文本剪贴板无法表示的 Git 文件名字节时，复制命令提示原因并保留剪贴板原内容。名称中原本就有的 Unicode 替代字符（`�`）可以正常复制。[路径菜单回归](../../tests/ui/path-menu.spec.ts)
+
 ## 插件验收
 
 - 在 Paseo 0.18.2 宿主检查短提示的实际宽度、上下边界、选中按钮的悬停和独立键盘焦点环，以及 Commit 两半和整行菜单项的反馈。[按钮与菜单验收](../../tests/ui/interaction-refinement.spec.ts)
