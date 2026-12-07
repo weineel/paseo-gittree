@@ -1,6 +1,5 @@
 import { defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
-import { defaultLanguage, languages } from "./languages.ts";
 
 export const workspacePreferencesSchema = z.object({
   exclusions: z.array(z.string()).default([]),
@@ -19,7 +18,6 @@ export const preferences = defineSettings({
   scope: "host",
   version: 1,
   schema: z.object({
-    language: z.enum(languages).default(defaultLanguage).catch(defaultLanguage),
     workspaces: z.record(z.string(), workspacePreferencesSchema).default({}),
   }),
 });

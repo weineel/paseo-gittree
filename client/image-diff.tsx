@@ -1,4 +1,4 @@
-import { formatCount, formatMessage, formatNumber, messages, type Language } from "./i18n/index.ts";
+import { useGitTreeTranslation, formatNumber, type Translate } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -9,7 +9,7 @@ import { useDiagnostic } from "./diagnostics.tsx";
 
 type Colors = PluginTheme["colors"];
 type Scope = { workspaceId: string; repositoryId: string };
-type Props = { image: ImageComparison; scope: Scope; colors: Colors; language: Language; touch: boolean; embedded?: boolean };
+type Props = { image: ImageComparison; scope: Scope; colors: Colors; touch: boolean; embedded?: boolean };
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 function pngUri(bytes: Uint8Array): string {
@@ -35,18 +35,18 @@ function frameAt(delays: number[], elapsed: number): number {
   return Math.max(0, delays.length - 1);
 }
 
-function unavailable(side: ImageSide, language: Language) {
-  const copy = messages(language).imageDiff;
+function unavailable(side: ImageSide, translate: Translate) {
   if (side.state === "large") {
-    if (side.size > IMAGE_MAX_BYTES) return copy.exceedsThe8MibPreviewLimit;
-    return formatMessage(language, copy.pixelLimit, { pixels: IMAGE_MAX_PIXELS });
+    if (side.size > IMAGE_MAX_BYTES) return translate("imageDiff.exceedsThe8MibPreviewLimit");
+    return translate("imageDiff.pixelLimit", { pixels: IMAGE_MAX_PIXELS });
   }
-  if (side.state === "lfs") return copy.thisVersionContainsAGitLfsPointer;
-  if (side.state === "invalid") return copy.theImageIsDamagedOrCannotBeDecoded;
-  return copy.imageContentIsUnavailable;
+  if (side.state === "lfs") return translate("imageDiff.thisVersionContainsAGitLfsPointer");
+  if (side.state === "invalid") return translate("imageDiff.theImageIsDamagedOrCannotBeDecoded");
+  return translate("imageDiff.imageContentIsUnavailable");
 }
 
 export function FileImagePreview({ image, children, ...props }: Omit<Props, "image"> & { image?: ImageComparison | null; children: ReactNode }) {
+  const { t: translate } = useGitTreeTranslation();
   const svg = image?.old?.format === "svg" || image?.new?.format === "svg";
   const [mode, setMode] = useState<"source" | "image">("source");
   const text = { color: props.colors.foreground };
@@ -55,19 +55,19 @@ export function FileImagePreview({ image, children, ...props }: Omit<Props, "ima
     {svg ? <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 4 }}>
       {(["source", "image"] as const).map(value => <FeedbackButton key={value} colors={props.colors} accessibilityRole="tab" aria-selected={mode === value}
         onPress={() => setMode(value)} style={textButtonStyle(props.colors, props.touch)}>
-        <Text style={text}>{value === "source" ? messages(props.language).imageDiff.source : messages(props.language).imageDiff.image}</Text>
+        <Text style={text}>{translate(`imageDiff.${value}`)}</Text>
       </FeedbackButton>)}
     </View> : null}
     {svg && mode === "source" ? children : <ImageDiff key={JSON.stringify([image.old?.id, image.new?.id, image.old?.state, image.new?.state])} image={image} {...props} />}
   </View>;
 }
 
-function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
-  const copy = messages(language).imageDiff;
+function ImageDiff({ image, scope, colors, touch, embedded }: Props) {
+  const { t: translate, locale } = useGitTreeTranslation();
   const window = useWindowDimensions();
   const readFrame = useRpc(imageFrameRpc);
-  const entries = image.identical ? [{ side: image.new ?? image.old!, label: copy.image, key: "new" }]
-    : [{ side: image.old, label: copy.oldImage, key: "old" }, { side: image.new, label: copy.newImage, key: "new" }].filter(entry => entry.side !== null);
+  const entries = image.identical ? [{ side: image.new ?? image.old!, label: translate("imageDiff.image"), key: "new" }]
+    : [{ side: image.old, label: translate("imageDiff.oldImage"), key: "old" }, { side: image.new, label: translate("imageDiff.newImage"), key: "new" }].filter(entry => entry.side !== null);
   const ready = entries.flatMap(entry => entry.side?.id ? [entry.side] : []);
   const [frames, setFrames] = useState<Record<string, Record<number, string>>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -186,20 +186,20 @@ function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
       {[true, false].map(value => <FeedbackButton key={String(value)} colors={colors} accessibilityRole="button" aria-pressed={fit === value}
         style={textButtonStyle(colors, touch)} onPress={() => { setFit(value); setPosition({ x: 0, y: 0 }); }}>
-        <Text style={text}>{value ? copy.fit : "100%"}</Text>
+        <Text style={text}>{value ? translate("imageDiff.fit") : "100%"}</Text>
       </FeedbackButton>)}
       {animated ? <FeedbackButton colors={colors} accessibilityRole="button" aria-busy={preparing} disabled={preparing || playing || ready.some(side => !frames[side.id!]?.[0])}
         style={textButtonStyle(colors, touch)} onPress={() => void play()}>
-        <Text style={text}>{preparing ? copy.preparing : played ? copy.replay : copy.play}</Text>
+        <Text style={text}>{preparing ? translate("imageDiff.preparing") : played ? translate("imageDiff.replay") : translate("imageDiff.play")}</Text>
       </FeedbackButton> : null}
-      {animated ? <Text style={{ ...text, color: colors.foregroundMuted }}>{copy.animated}</Text> : null}
+      {animated ? <Text style={{ ...text, color: colors.foregroundMuted }}>{translate("imageDiff.animated")}</Text> : null}
     </View>
     {errors.playback ? <Text style={{ ...text, color: colors.statusDanger }}>{errors.playback}</Text> : null}
     <View style={{ flexDirection: "row", gap: 8 }}>
       {entries.map(({ side, label, key }) => <View key={key} style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text style={text}>{label}</Text>
         <Text selectable style={{ ...text, color: colors.foregroundMuted }}>
-          {side!.width !== null ? `${formatNumber(language, side!.width)} × ${formatNumber(language, side!.height!)} · ` : ""}{formatCount(language, messages(language).quantities.bytes, side!.size)}
+          {side!.width !== null ? `${formatNumber(locale, side!.width)} × ${formatNumber(locale, side!.height!)} · ` : ""}{translate("quantities.bytes", { count: side!.size })}
         </Text>
       </View>)}
     </View>
@@ -210,11 +210,11 @@ function ImageDiff({ image, scope, colors, language, touch, embedded }: Props) {
         const imageWidth = (side?.width ?? 0) * scale, imageHeight = (side?.height ?? 0) * scale;
         return <View key={key} testID={`gittree-image-pane-${key}`} {...pan.panHandlers}
           style={{ flex: 1, minWidth: 0, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface0 }}>
-          {side?.state !== "ready" || error ? <Text selectable style={{ ...text, padding: 10 }}>{error ?? unavailable(side!, language)}</Text> : null}
+          {side?.state !== "ready" || error ? <Text selectable style={{ ...text, padding: 10 }}>{error ?? unavailable(side!, translate)}</Text> : null}
           {uri && !error ? <View style={{ position: "absolute", width: imageWidth, height: imageHeight, left: fit ? (paneWidth - imageWidth) / 2 : position.x, top: fit ? (paneHeight - imageHeight) / 2 : position.y, backgroundColor: colors.surface0 }}>
             <Checkerboard colors={colors} />
             <Image accessibilityLabel={label} source={{ uri }} resizeMode="contain" style={{ width: imageWidth, height: imageHeight }}
-              onError={() => setErrors(previous => ({ ...previous, [side!.id!]: copy.imageDisplayFailed }))} />
+              onError={() => setErrors(previous => ({ ...previous, [side!.id!]: translate("imageDiff.imageDisplayFailed") }))} />
           </View> : null}
         </View>;
       })}

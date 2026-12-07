@@ -1,4 +1,5 @@
-import { messages } from "./i18n/index.ts";
+import { GitValue } from "./git-value.tsx";
+import { useGitTreeTranslation } from "./i18n/index.ts";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useRpc, useSettings, useTabState } from "@getpaseo/plugin/client";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -19,11 +20,10 @@ import { TooltipHost } from "./tooltip.tsx";
 const requestSchema = diffRequestSchema.nullable();
 
 export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelProps & { requests: ReturnType<typeof createDiffNavigation>; onBack(): void }) {
+  const { t: translate } = useGitTreeTranslation();
   const { workspaceId, host, theme, layout, tab } = props;
   const colors = theme.colors;
   const settings = useSettings(preferences);
-  const language = settings.status === "ready" ? settings.values.language : "en";
-  const copy = messages(language).diffView;
   const touch = useControlDensity(layout);
   const pending = useSyncExternalStore(requests.subscribe, () => requests.get(host.id, workspaceId));
   const [saved, save] = useTabState(tab, requestSchema, null);
@@ -58,13 +58,13 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
       setRevision(value => value + 1);
     } catch (reason) { setError(String(reason instanceof Error ? reason.message : reason)); }
   };
-  if (!request) return <Text style={{ color: colors.foreground, padding: 16 }}>{copy.selectAFileFromGittreeChanges}</Text>;
+  if (!request) return <Text style={{ color: colors.foreground, padding: 16 }}>{translate("diffView.selectAFileFromGittreeChanges")}</Text>;
   return <TooltipHost colors={colors} touch={touch}><View testID="gittree-diff-view" style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     <View style={{ height: touch ? 44 : 28, paddingHorizontal: 10, flexDirection: "row", alignItems: "center" }}>
       <Text selectable numberOfLines={1} style={{ flex: 1, color: colors.foregroundMuted, fontSize: 12 }}>{repository?.path ?? request.repositoryPath ?? ""}</Text>
-      <JobInteraction inline job={job} error={error} colors={colors} language={language} touch={touch} />
+      <JobInteraction inline job={job} error={error} colors={colors} touch={touch} />
     </View>
-    {request.group === "history" ? <HistoryDiffPanel key={request.fileToken} request={request} colors={colors} language={language} touch={touch} available={available} onBack={onBack} /> : <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} language={language} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={JSON.stringify([revision, requests.revision(host.id, workspaceId), scan?.diffVersion])} onBusyChange={setSelectionBusy} onClose={onBack}
+    {request.group === "history" ? <HistoryDiffPanel key={request.fileToken} request={request} colors={colors} touch={touch} available={available} onBack={onBack} /> : <DiffPanel key={JSON.stringify([request.repositoryId, request.group, request.path])} request={request} colors={colors} touch={touch} available={available} externalBusy={preparing || job.busy} refreshRevision={JSON.stringify([revision, requests.revision(host.id, workspaceId), scan?.diffVersion])} onBusyChange={setSelectionBusy} onClose={onBack}
       onFileAction={async (action, paths, expectedDiff) => {
         if (busy || !available) return;
         setPreparing(true); setError(null); setReadError(null);
@@ -74,10 +74,10 @@ export function DiffView({ requests, onBack, ...props }: PluginWorkspacePanelPro
         } catch (reason) { const message = String(reason instanceof Error ? reason.message : reason); setError(message); setReadError(message); }
         finally { setPreparing(false); }
       }} />}
-    {review ? <ConfirmDialog colors={colors} title={copy.confirmDiscardUnstagedChanges} confirmLabel={copy.confirmDiscardTheseFiles} cancelLabel={copy.cancel} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} disabled={!available || !review.targets.length} testID="gittree-discard-review">
-      <Text style={{ color: colors.foreground }}>{copy.stagedContentIsPreservedListedUntrackedFilesWill}</Text>
-      {review.targets.map(target => <Text selectable key={target.path} style={{ color: colors.foreground }}>{target.deleteUntracked ? copy.deleteUntrackedFile : ""}{target.path}</Text>)}
-      {review.issues.map(issue => <IssueDetails key={issue.path} language={language} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={{ color: colors.statusDanger }} />)}
+    {review ? <ConfirmDialog colors={colors} title={translate("discardChanges.confirmDiscardUnstagedChanges")} confirmLabel={translate("discardChanges.confirmDiscardTheseFiles")} cancelLabel={translate("discardChanges.cancel")} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} disabled={!available || !review.targets.length} testID="gittree-discard-review">
+      <Text style={{ color: colors.foreground }}>{translate("discardChanges.stagedContentIsPreservedListedUntrackedFilesWill")}</Text>
+      {review.targets.map(target => <GitValue key={target.path} label={target.deleteUntracked ? translate("discardChanges.deleteUntrackedFile") : undefined} value={target.path} style={{ color: colors.foreground }} />)}
+      {review.issues.map(issue => <IssueDetails key={issue.path} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={{ color: colors.statusDanger }} />)}
     </ConfirmDialog> : null}
   </View></TooltipHost>;
 }

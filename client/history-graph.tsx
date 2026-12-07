@@ -1,4 +1,4 @@
-import { messages, type Language } from "./i18n/index.ts";
+import { useGitTreeTranslation } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { ReactNode } from "react";
@@ -73,16 +73,16 @@ function RefBadge({ gitRef, head, color }: { gitRef: HistoryRef; head: boolean; 
   </HistoryLabel>;
 }
 
-export function CommitRow({ row, tracks, head, expanded, selected, information, height, colors, language, touch, toggle, toggleInfo }: {
+export function CommitRow({ row, tracks, head, expanded, selected, information, height, colors, touch, toggle, toggleInfo }: {
   row: HistoryRow; tracks?: HistoryGraphRow; head: boolean; expanded: boolean; selected: boolean; information: boolean; height: number; colors: Colors;
-  language: Language; touch: boolean; toggle(): void; toggleInfo(): void;
+  touch: boolean; toggle(): void; toggleInfo(): void;
 }) {
-  const copy = messages(language).historyGraph;
+  const { t: translate } = useGitTreeTranslation();
   const refs = row.refs.filter(ref => ref.kind !== "head" || row.refs.length === 1);
-  const subject = visibleGitText(row.subject) || (row.metadataState === "ready" ? copy.noSubject : copy.commitMetadataUnavailable);
+  const subject = visibleGitText(row.subject) || (row.metadataState === "ready" ? translate("historyGraph.noSubject") : translate("historyGraph.commitMetadataUnavailable"));
   const author = visibleGitText(row.author?.name ?? "");
   return <View style={{ height, justifyContent: "center", borderRadius: 4, backgroundColor: selected ? colors.surface2 : undefined }}>
-    <FeedbackButton colors={colors} testID={`gittree-history-commit-${row.oid}`} accessibilityRole="button" accessibilityLabel={`${copy.inspectCommit}: ${subject} · ${row.oid}`}
+    <FeedbackButton colors={colors} testID={`gittree-history-commit-${row.oid}`} accessibilityRole="button" accessibilityLabel={`${translate("historyGraph.inspectCommit")}: ${subject} · ${row.oid}`}
       aria-expanded={expanded} onPress={toggle} style={{ height, alignSelf: "stretch", flexDirection: "row", alignItems: "center", paddingRight: expanded ? touch ? 48 : 28 : 6 }}>
       {tracks ? <GraphCell row={tracks} height={height} head={head} expanded={expanded} colors={colors} /> : <View style={{ width: trackWidth() }} />}
       <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline" }}>
@@ -97,7 +97,7 @@ export function CommitRow({ row, tracks, head, expanded, selected, information, 
         <RefBadge key={ref.name} gitRef={ref} head={head} color={laneColor(tracks?.colorIndex ?? 0)} />)}</View>
     </FeedbackButton>
     {expanded && <View style={{ position: "absolute", right: 2 }}>
-      <ScmIconButton colors={colors} touch={touch} icon="Info" label={copy.commitInformation} active={information} onPress={toggleInfo} />
+      <ScmIconButton colors={colors} touch={touch} icon="Info" label={translate("historyGraph.commitInformation")} active={information} onPress={toggleInfo} />
     </View>}
   </View>;
 }

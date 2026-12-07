@@ -55,6 +55,7 @@ async function freeLoopbackPort() {
 async function main() {
   if (process.platform !== "darwin") throw new Error("This harness verifies the installed macOS Paseo Desktop application.");
   if (process.env.GITTREE_DESKTOP_ACCEPTANCE_GATE !== "1") throw new Error("Wait for the explicit final Web acceptance gate, then set GITTREE_DESKTOP_ACCEPTANCE_GATE=1. This harness is not started during preparation.");
+  const cliVersion = (await execute(cli, ["--version"], { timeout: 10_000 })).stdout.trim();
   const source = await realpath(process.env.GITTREE_DESKTOP_SOURCE_ROOT ?? repositoryRoot);
   const expected = process.env.GITTREE_DESKTOP_EXPECTED_FINGERPRINT;
   if (!expected || !/^[a-f0-9]{64}$/.test(expected)) throw new Error("Provide the explicitly frozen Desktop candidate fingerprint.");
@@ -86,7 +87,7 @@ async function main() {
     daemon = spawn(cli, ["daemon", "run", "--home", home], { env: environment, stdio: "ignore", detached: true }); daemon.unref();
     const readyUntil = Date.now() + 45_000; let status;
     while (Date.now() < readyUntil) {
-      try { const value = await command("status"); if (value.localDaemon === "running" && value.daemonVersion === "0.18.2" && value.listen === listen) { status = value; daemonReady = true; break; } } catch {}
+      try { const value = await command("status"); if (value.localDaemon === "running" && value.daemonVersion === cliVersion && value.listen === listen) { status = value; daemonReady = true; break; } } catch {}
       await pause(200);
     }
     if (!status) throw new Error("The fresh private daemon did not become ready.");

@@ -1,4 +1,5 @@
-import { formatMessage, issueMessage, messages, type Language } from "./i18n/index.ts";
+import { GitValue } from "./git-value.tsx";
+import { useGitTreeTranslation, formatNumber, issueMessage } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useEffect, useState } from "react";
@@ -13,10 +14,10 @@ import type { HistoryDiffRequest } from "./diff-navigation.ts";
 import { FileImagePreview } from "./image-diff.tsx";
 import { ScmIconButton } from "./scm-controls.tsx";
 
-export function HistoryDiffPanel({ request, colors, language, touch, available, onBack }: {
-  request: HistoryDiffRequest; colors: PluginTheme["colors"]; language: Language; touch: boolean; available: boolean; onBack(): void;
+export function HistoryDiffPanel({ request, colors, touch, available, onBack }: {
+  request: HistoryDiffRequest; colors: PluginTheme["colors"]; touch: boolean; available: boolean; onBack(): void;
 }) {
-  const copy = messages(language).historyDiff;
+  const { t: translate, locale } = useGitTreeTranslation();
   const read = useRpc(historyFileRpc);
   const [file, setFile] = useState<HistoryFile | null>(null);
   const [diff, setDiff] = useState<DisplayDiff | null>(null);
@@ -42,20 +43,20 @@ export function HistoryDiffPanel({ request, colors, language, touch, available, 
   return <View testID="gittree-history-file" style={{ flex: 1, minHeight: 0, padding: 10, gap: 6 }}>
     <View style={{ flexDirection: "row", alignItems: "center" }}>
       <Text selectable style={{ ...text, flex: 1, fontWeight: "600" }}>{file?.entry.originalPath ? file.entry.originalPath + " → " : ""}{request.path}</Text>
-      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={copy.refreshDiff} disabled={!available} onPress={() => setRetry(n => n + 1)} />
-      <ScmIconButton colors={colors} touch={touch} icon="X" label={copy.closeDiff} onPress={onBack} />
+      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={translate("historyDiff.refreshDiff")} disabled={!available} onPress={() => setRetry(n => n + 1)} />
+      <ScmIconButton colors={colors} touch={touch} icon="X" label={translate("historyDiff.closeDiff")} onPress={onBack} />
     </View>
-    <Text selectable style={{ color: colors.foregroundMuted, fontSize: 12 }}>{copy.readOnlyCommitComparison} · {request.parent?.slice(0, 8) ?? "∅"} → {request.oid.slice(0, 8)}</Text>
-    {file && <Text selectable style={{ color: colors.foregroundMuted, fontSize: 12 }}>{file.old.mode} → {file.new.mode} · {formatMessage(language, messages(language).diffPanel.byteRange, { old: file.old.size ?? "?", new: file.new.size ?? "?" })}</Text>}
-    {error ? <><LogNotice error={error} colors={colors} language={language} /><Text style={text}>{copy.ifTheSnapshotExpiredReturnToGraphRefresh}</Text></> : null}
-    {file && <FileImagePreview image={file.image} scope={request} colors={colors} language={language} touch={touch}>
+    <GitValue label={`${translate("historyDiff.readOnlyCommitComparison")} ·`} value={`${request.parent?.slice(0, 8) ?? "∅"} → ${request.oid.slice(0, 8)}`} style={{ color: colors.foregroundMuted, fontSize: 12 }} />
+    {file && <Text selectable style={{ color: colors.foregroundMuted, fontSize: 12 }}>{file.old.mode} → {file.new.mode} · {translate("diffPanel.byteRange", { old: file.old.size === null ? "?" : formatNumber(locale, file.old.size), new: file.new.size === null ? "?" : formatNumber(locale, file.new.size) })}</Text>}
+    {error ? <><LogNotice error={error} colors={colors} /><Text style={text}>{translate("historyDiff.ifTheSnapshotExpiredReturnToGraphRefresh")}</Text></> : null}
+    {file && <FileImagePreview image={file.image} scope={request} colors={colors} touch={touch}>
       {diff ? <>
         <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 6 }}>{[true, false].map(value =>
           <FeedbackButton key={String(value)} colors={colors} accessibilityRole="tab" aria-selected={full === value} style={textButtonStyle(colors, touch)} onPress={() => setFull(value)}>
-            <Text style={text}>{value ? copy.fullFile : copy.changesOnly}</Text>
+            <Text style={text}>{value ? translate("historyDiff.fullFile") : translate("historyDiff.changesOnly")}</Text>
           </FeedbackButton>)}</View>
-        <DiffCode diff={diff} full={full} colors={colors} language={language} touch={touch} blocked />
-      </> : <Text selectable style={text}>{[issueMessage(language, file.issue) ?? file.reason, file.old.text ?? file.old.oid, file.new.text ?? file.new.oid].filter(Boolean).join("\n")}</Text>}
+        <DiffCode diff={diff} full={full} colors={colors} touch={touch} blocked />
+      </> : <Text selectable style={text}>{[issueMessage(translate, file.issue) ?? file.reason, file.old.text ?? file.old.oid, file.new.text ?? file.new.oid].filter(Boolean).join("\n")}</Text>}
     </FileImagePreview>}
   </View>;
 }

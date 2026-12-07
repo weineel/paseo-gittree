@@ -1,4 +1,5 @@
-import { messages, type Language } from "./i18n/index.ts";
+import { GitValue } from "./git-value.tsx";
+import { formatNumber, useGitTreeTranslation } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
@@ -108,12 +109,12 @@ function hasExactPath(node: PathNode<HistoryFileEntry>, length: number): boolean
   return limit < 0 || length <= limit;
 }
 
-export function CommitChild({ item, changes, scope, colors, language, touch, openFile }: {
+export function CommitChild({ item, changes, scope, colors, touch, openFile }: {
   item: HistoryItem; changes: ReturnType<typeof useCommitChanges>; scope: { workspaceId: string; repositoryId: string; repositoryPath: string };
-  colors: PluginTheme["colors"]; language: Language; touch: boolean; openFile(request: HistoryDiffRequest): void;
+  colors: PluginTheme["colors"]; touch: boolean; openFile(request: HistoryDiffRequest): void;
 }) {
+  const { t: translate, locale } = useGitTreeTranslation();
   const pathMenu = usePathMenu();
-  const copy = messages(language).historyChanges;
   const { child, row, read, expansion } = item;
   if (!child || !expansion) return null;
   const detail = read?.detail, text = { color: colors.foreground, fontSize: 13 }, muted = { color: colors.foregroundMuted, fontSize: 12 };
@@ -124,8 +125,8 @@ export function CommitChild({ item, changes, scope, colors, language, touch, ope
     const directory = node.kind === "directory";
     const collapsed = expansion.collapsed?.includes(node.path);
     const entry = node.kind === "file" ? node.entry : null;
-    const label = entry ? (copy.inspectHistoryFile) : collapsed ? (copy.expandFolder) : (copy.collapseFolder);
-    const status = entry && changeStatus(entry.status, colors, language);
+    const label = entry ? (translate("historyChanges.inspectHistoryFile")) : collapsed ? (translate("historyChanges.expandFolder")) : (translate("historyChanges.collapseFolder"));
+    const status = entry && changeStatus(entry.status, colors, translate);
     const selected = entry ? changes.selected === item.key : undefined;
     const indent = depth * 12 + 5;
     body = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={label + ": " + node.path + (status ? " · " + status.name : "")} aria-expanded={directory ? !collapsed : undefined}
@@ -143,30 +144,33 @@ export function CommitChild({ item, changes, scope, colors, language, touch, ope
       {entry && status && <Text aria-hidden style={{ fontSize: 12, fontWeight: "600", color: status.color }}>{entry.status}</Text>}
     </FeedbackButton>;
   } else if (child.kind === "parents" && detail) {
-    body = <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>{detail.objectParents.map((oid, i) =>
-      <FeedbackButton key={oid + i} colors={colors} accessibilityRole="button" aria-pressed={detail.selectedParent === oid} style={button} onPress={() => changes.parent(row.oid, oid)}>
-        <Text style={muted}>{copy.comparedWithParent} {i + 1} · {oid.slice(0, 8)}</Text>
-      </FeedbackButton>)}</View>;
+    body = <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>{detail.objectParents.map((oid, i) => {
+      const label = `${translate("historyChanges.comparedWithParent")} ${formatNumber(locale, i + 1)} ·`;
+      const short = oid.slice(0, 8);
+      return <FeedbackButton key={oid + i} colors={colors} accessibilityRole="button" accessibilityLabel={`${label} ${short}`} aria-pressed={detail.selectedParent === oid} style={button} onPress={() => changes.parent(row.oid, oid)}>
+        <GitValue label={label} value={short} style={muted} />
+      </FeedbackButton>;
+    })}</View>;
   } else if (child.kind === "info" && detail) {
     const person = (value: typeof detail.author) => value ? visibleGitText(value.name + " <" + value.email + ">") : "—";
     const timestamp = detail.author && new Date(detail.author.timestamp * 1000);
     body = <View style={{ padding: 6, gap: 4 }}>
       <Text selectable style={text}>{visibleGitText((detail.body ?? detail.subject).replace(/\r?\n$/, ""))}</Text>
-      <Text selectable style={muted}>{copy.author}: {person(detail.author)}{timestamp && Number.isFinite(+timestamp) ? " · " + timestamp.toLocaleString(language, { timeZone: "UTC", timeZoneName: "short" }) + " (" + detail.author!.timezone + ")" : ""}</Text>
-      <Text selectable style={muted}>{copy.committer}: {person(detail.committer)}</Text>
+      <Text selectable style={muted}>{translate("historyChanges.author")}: {person(detail.author)}{timestamp && Number.isFinite(+timestamp) ? " · " + timestamp.toLocaleString(locale, { timeZone: "UTC", timeZoneName: "short" }) + " (" + detail.author!.timezone + ")" : ""}</Text>
+      <Text selectable style={muted}>{translate("historyChanges.committer")}: {person(detail.committer)}</Text>
       <Text selectable style={{ ...muted, fontFamily: "monospace" }}>{row.oid}</Text>
-      {!detail.selectedParent && <Text style={muted}>{detail.boundary ? copy.shallowBoundary : copy.rootCommit}</Text>}
-      {detail.encodingWarning && <Text style={muted}>{copy.commitEncodingCouldNotBeDisplayedExactly}</Text>}
+      {!detail.selectedParent && <Text style={muted}>{detail.boundary ? translate("historyChanges.shallowBoundary") : translate("historyChanges.rootCommit")}</Text>}
+      {detail.encodingWarning && <Text style={muted}>{translate("historyChanges.commitEncodingCouldNotBeDisplayedExactly")}</Text>}
     </View>;
   } else if (child.kind === "more") {
-    body = <FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={read?.loading} onPress={() => changes.more(item)}><Text style={text}>{copy.loadMoreFiles}</Text></FeedbackButton>;
+    body = <FeedbackButton colors={colors} accessibilityRole="button" style={button} disabled={read?.loading} onPress={() => changes.more(item)}><Text style={text}>{translate("historyChanges.loadMoreFiles")}</Text></FeedbackButton>;
   } else {
-    const status = read?.error ? copy.loadChangesFailed
-      : !detail ? copy.loadingChanges
-      : detail.filesState === "tooLarge" ? copy.changedFilesTooLarge
-      : detail.filesState === "unavailable" ? copy.changedFilesUnavailable
-      : detail.warnings.length ? copy.changedFilesWarnings : copy.noChangedFiles;
-    body = <View style={{ padding: 4 }}><Text selectable style={muted}>{status}</Text>{read?.error && <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => changes.more(item)}><Text style={text}>{copy.retry}</Text></FeedbackButton>}</View>;
+    const status = read?.error ? translate("historyChanges.loadChangesFailed")
+      : !detail ? translate("historyChanges.loadingChanges")
+      : detail.filesState === "tooLarge" ? translate("historyChanges.changedFilesTooLarge")
+      : detail.filesState === "unavailable" ? translate("historyChanges.changedFilesUnavailable")
+      : detail.warnings.length ? translate("historyChanges.changedFilesWarnings") : translate("historyChanges.noChangedFiles");
+    body = <View style={{ padding: 4 }}><Text selectable style={muted}>{status}</Text>{read?.error && <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => changes.more(item)}><Text style={text}>{translate("historyChanges.retry")}</Text></FeedbackButton>}</View>;
   }
   let menu;
   if (child.kind === "path") {

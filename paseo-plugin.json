@@ -11,13 +11,37 @@
   "description": "Discover and manage multiple Git repositories in a workspace, with tree-first source control.",
   "requirements": { "paseo": ">=0.18.2" },
   "translations": {
+    "ar": {
+      "name": "Paseo GitTree",
+      "description": "اكتشف عدة مستودعات Git وأدرها في مساحة عمل واحدة مع عرض التغييرات في شجرة الملفات افتراضيًا."
+    },
+    "es": {
+      "name": "Paseo GitTree",
+      "description": "Descubre y gestiona varios repositorios Git en un espacio de trabajo, con los cambios en una vista de árbol por defecto."
+    },
+    "fr": {
+      "name": "Paseo GitTree",
+      "description": "Découvrez et gérez plusieurs dépôts Git dans un espace de travail, avec les modifications affichées par défaut dans une arborescence."
+    },
+    "ja": {
+      "name": "Paseo GitTree",
+      "description": "ワークスペース内の複数の Git リポジトリを検出して管理し、変更をファイルツリーで表示します。"
+    },
+    "ko": {
+      "name": "Paseo GitTree",
+      "description": "워크스페이스에서 여러 Git 저장소를 찾아 관리하고, 변경 사항을 기본적으로 파일 트리로 표시합니다."
+    },
+    "pt-BR": {
+      "name": "Paseo GitTree",
+      "description": "Descubra e gerencie vários repositórios Git em um espaço de trabalho, com as alterações exibidas por padrão em uma árvore de arquivos."
+    },
+    "ru": {
+      "name": "Paseo GitTree",
+      "description": "Находите и управляйте несколькими репозиториями Git в рабочем пространстве. Изменения по умолчанию отображаются в дереве файлов."
+    },
     "zh-CN": {
       "name": "Paseo GitTree",
       "description": "在工作区中发现和管理多个 Git 仓库，默认以文件树展示变更。"
-    },
-    "zh-TW": {
-      "name": "Paseo GitTree",
-      "description": "在工作區中探索及管理多個 Git 儲存庫，預設以檔案樹顯示變更。"
     }
   }
 }

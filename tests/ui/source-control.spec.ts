@@ -197,7 +197,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       const diff = page.getByTestId("gittree-diff");
       await diff.getByRole("button", { name: "Discard hunk…", exact: true }).click();
       const selectionReview = page.getByTestId("gittree-selection-review");
-      await expect(selectionReview).toContainText(`This untracked file will be deleted: ${alpha.untracked}`);
+      await expect(selectionReview.getByText("This untracked file will be deleted:", { exact: true })).toBeVisible();
+      await expect(selectionReview.getByText(alpha.untracked, { exact: true }).last()).toBeVisible();
       await selectionReview.screenshot({ path: join(fixture.output, "untracked-discard-warning.png") });
       await selectionReview.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(selectionReview).toHaveCount(0);
@@ -232,7 +233,8 @@ test("real Paseo workspace tree, preferences and safe Git interactions", async (
       const discard = () => alphaWorktree.getByTestId(fileId(alpha, "worktree", alpha.untracked)).getByRole("button", { name: /^Discard:/ });
       await discard().click();
       const review = page.getByTestId("gittree-discard-review");
-      await expect(review.getByText(`Delete untracked file: ${alpha.untracked}`, { exact: true })).toBeVisible();
+      await expect(review.getByText("Delete untracked file:", { exact: true })).toBeVisible();
+      await expect(review.getByText(alpha.untracked, { exact: true })).toBeVisible();
       await review.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(review).toHaveCount(0);
       expect(await readWorkingFile(fixture, alpha, alpha.untracked)).toBe(original);
@@ -334,7 +336,7 @@ test("real Paseo long Git filter job outlives the client RPC timeout", async ({ 
   }
 });
 
-test("Source Control options discard the entire draft and save all three settings together", async ({ page }) => {
+test("Source Control options discard the entire draft and save both settings together", async ({ page }) => {
   const fixture = loadFixture();
   const panel = await openRealGitTree(page, fixture);
   const open = () => panel.getByRole("button", { name: /^(Source Control options|源代码管理选项)$/ }).click();
@@ -345,12 +347,10 @@ test("Source Control options discard the entire draft and save all three setting
   const original = await compact.getAttribute("aria-checked");
   const originalPaths = await paths.inputValue();
   for (const dismiss of ["Escape", "Close", "Cancel"]) {
-    await expect(dialog.getByRole("radio", { name: "English" })).toBeChecked();
     await expect(compact).toHaveAttribute("aria-checked", original!);
     await expect(paths).toHaveValue(originalPaths);
     await compact.click();
     await paths.fill("local-draft");
-    await dialog.getByRole("radio", { name: "简体中文" }).click();
     if (dismiss === "Escape") await page.keyboard.press(dismiss);
     else await dialog.getByRole("button", { name: dismiss, exact: true }).click();
     await expect(dialog).toHaveCount(0);
@@ -358,21 +358,18 @@ test("Source Control options discard the entire draft and save all three setting
   }
   await compact.click();
   await paths.fill("ignored-options-fixture");
-  await dialog.getByRole("radio", { name: "简体中文" }).click();
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await page.reload();
   await open();
-  await expect(dialog.getByRole("radio", { name: "简体中文" })).toBeChecked();
   await expect(compact).toHaveAttribute("aria-checked", original === "true" ? "false" : "true");
   await expect(paths).toHaveValue("ignored-options-fixture");
   await paths.fill(originalPaths);
   await compact.click();
-  await dialog.getByRole("radio", { name: "English" }).click();
-  await dialog.getByRole("button", { name: "保存", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Source Control options" })).toBeVisible();
 });
 
-test("a settings draft merges another window's language and reports conflicting excluded paths", async ({ page, browser }) => {
+test("a settings draft merges another window's compact-folder preference and reports conflicting excluded paths", async ({ page, browser }) => {
   const fixture = loadFixture();
   const peer = await browser.newContext();
   try {
@@ -385,27 +382,30 @@ test("a settings draft merges another window's language and reports conflicting 
     await draft.getByRole("textbox").fill("my-changes");
     await b.getByRole("button", { name: options }).click();
     const theirs = other.getByTestId("gittree-options");
-    await theirs.getByRole("radio", { name: "简体中文" }).click();
+    const peerCompact = theirs.getByRole("switch");
+    const enabled = await peerCompact.getAttribute("aria-checked");
+    await peerCompact.click();
     await theirs.getByRole("button", { name: "Save", exact: true }).click();
-    await draft.getByRole("button", { name: "保存" }).click();
-    await expect(a.getByRole("button", { name: "源代码管理选项" })).toBeVisible();
+    await draft.getByRole("button", { name: "Save" }).click();
+    await expect(a.getByRole("button", { name: "Source Control options" })).toBeVisible();
 
     await a.getByRole("button", { name: options }).click();
     await expect(draft.getByRole("textbox")).toHaveValue("my-changes");
+    await expect(draft.getByRole("switch")).toHaveAttribute("aria-checked", enabled === "true" ? "false" : "true");
     await draft.getByRole("textbox").fill("draft-path");
     await b.getByRole("button", { name: options }).click();
     await theirs.getByRole("textbox").fill("concurrent-path");
-    await theirs.getByRole("button", { name: "保存" }).click();
+    await theirs.getByRole("button", { name: "Save" }).click();
     await expect(theirs).toHaveCount(0);
-    await draft.getByRole("button", { name: "保存" }).click();
+    await draft.getByRole("button", { name: "Save" }).click();
     await expect(draft.getByRole("alert")).toBeVisible();
     await expect(draft.getByRole("textbox")).toHaveValue("draft-path");
-    await draft.getByRole("button", { name: "取消" }).click();
+    await draft.getByRole("button", { name: "Cancel" }).click();
     await a.getByRole("button", { name: options }).click();
     await expect(draft.getByRole("textbox")).toHaveValue("concurrent-path");
     await draft.getByRole("textbox").fill(original);
-    await draft.getByRole("radio", { name: "English" }).click();
-    await draft.getByRole("button", { name: "保存" }).click();
+    await draft.getByRole("switch").click();
+    await draft.getByRole("button", { name: "Save" }).click();
     await expect(a.getByRole("button", { name: "Source Control options" })).toBeVisible();
   } finally { await peer.close(); }
 });

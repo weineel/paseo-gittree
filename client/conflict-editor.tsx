@@ -1,4 +1,5 @@
-import { issueMessage, messages, type Language } from "./i18n/index.ts";
+import { GitValue } from "./git-value.tsx";
+import { useGitTreeTranslation, issueMessage } from "./i18n/index.ts";
 import { FeedbackButton, textButtonStyle, useTouchControls } from "./button.tsx";
 import { IssueDetails, useDiagnostic, LogNotice, ViewLogButton } from "./diagnostics.tsx";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -12,10 +13,10 @@ import { useTrackedJob } from "./use-job.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 export interface ConflictRequest { workspaceId: string; repositoryId: string; path: string }
-type Props = { request: ConflictRequest; colors: PluginTheme["colors"]; language: Language; available?: boolean; onClose(): void };
+type Props = { request: ConflictRequest; colors: PluginTheme["colors"]; available?: boolean; onClose(): void };
 
-export function ConflictEditor({ request, colors, language, available = true, onClose }: Props) {
-  const copy = messages(language).conflictEditor;
+export function ConflictEditor({ request, colors, available = true, onClose }: Props) {
+  const { t: translate } = useGitTreeTranslation();
   const find = useRpc(conflictFindRpc);
   const read = useRpc(conflictReadRpc), save = useRpc(conflictSaveRpc), remove = useRpc(conflictDeleteRpc);
   const preview = useRpc(resolutionPreviewRpc), resolve = useRpc(resolutionApplyRpc);
@@ -94,34 +95,34 @@ export function ConflictEditor({ request, colors, language, available = true, on
   return <Modal visible animationType="fade" onRequestClose={close}>
     <ScrollView testID="gittree-conflict-editor" style={{ flex: 1, backgroundColor: colors.surface0 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <Text selectable style={{ ...text, fontSize: 18, flexGrow: 1 }}>{copy.editConflict}: {request.path}</Text>
-        <ViewLogButton colors={colors} language={language} beforeOpen={onClose} />
-        <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy} style={button} onPress={() => { if (dirty) setConfirmReload(true); else reload(); }}><Text style={text}>{copy.reloadConflictFile}</Text></FeedbackButton>
-        <FeedbackButton colors={colors} accessibilityRole="button" disabled={job.busy} style={button} onPress={close}><Text style={text}>{copy.closeConflictEditor}</Text></FeedbackButton>
+        <View style={{ flex: 1 }}><GitValue label={`${translate("conflictEditor.editConflict")}:`} value={request.path} style={{ ...text, fontSize: 18 }} /></View>
+        <ViewLogButton colors={colors} beforeOpen={onClose} />
+        <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy} style={button} onPress={() => { if (dirty) setConfirmReload(true); else reload(); }}><Text style={text}>{translate("conflictEditor.reloadConflictFile")}</Text></FeedbackButton>
+        <FeedbackButton colors={colors} accessibilityRole="button" disabled={job.busy} style={button} onPress={close}><Text style={text}>{translate("conflictEditor.closeConflictEditor")}</Text></FeedbackButton>
       </View>
-      <Text style={{ color: colors.foregroundMuted }}>{copy.editAndSaveThenExplicitlyMarkResolvedSaving}</Text>
-      <LogNotice error={error} colors={colors} language={language} beforeOpen={onClose} />
-      <JobInteraction job={job} colors={colors} language={language} beforeOpenLog={onClose} />
-      {confirmClose || confirmReload ? <ConfirmDialog colors={colors} title={copy.discardUnsavedDraft} confirmLabel={copy.discardEditorDraft} cancelLabel={copy.keepEditing} onConfirm={() => { const reread = confirmReload; setConfirmClose(false); setConfirmReload(false); if (reread) reload(); else { setDraft(view?.content ?? ""); onClose(); } }} onCancel={() => { setConfirmClose(false); setConfirmReload(false); }}>
-        <Text style={text}>{copy.theEditorDraftIsUnsavedDiscardingThisDraft}</Text>
+      <Text style={{ color: colors.foregroundMuted }}>{translate("conflictEditor.editAndSaveThenExplicitlyMarkResolvedSaving")}</Text>
+      <LogNotice error={error} colors={colors} beforeOpen={onClose} />
+      <JobInteraction job={job} colors={colors} beforeOpenLog={onClose} />
+      {confirmClose || confirmReload ? <ConfirmDialog colors={colors} title={translate("conflictEditor.discardUnsavedDraft")} confirmLabel={translate("conflictEditor.discardEditorDraft")} cancelLabel={translate("conflictEditor.keepEditing")} onConfirm={() => { const reread = confirmReload; setConfirmClose(false); setConfirmReload(false); if (reread) reload(); else { setDraft(view?.content ?? ""); onClose(); } }} onCancel={() => { setConfirmClose(false); setConfirmReload(false); }}>
+        <Text style={text}>{translate("conflictEditor.theEditorDraftIsUnsavedDiscardingThisDraft")}</Text>
       </ConfirmDialog> : null}
       {view ? <>
-        {view.reason ? <Text selectable style={text}>{issueMessage(language, view.issue) ?? view.reason}</Text> : null}
-        {view.markers ? <Text style={{ color: colors.statusWarning }}>{copy.conflictMarkersRemainInspectAndEditThemManually}</Text> : null}
-        {editable ? <TextInput testID="gittree-conflict-content" accessibilityLabel={copy.conflictFileContent} multiline value={draft} onChangeText={value => { edits.current++; setDraft(value); }} editable={!busy} autoCapitalize="none" autoCorrect={false} style={{ ...text, fontFamily: "monospace", minHeight: 260, textAlignVertical: "top", padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 6 }} /> : null}
+        {view.reason ? <Text selectable style={text}>{issueMessage(translate, view.issue) ?? view.reason}</Text> : null}
+        {view.markers ? <Text style={{ color: colors.statusWarning }}>{translate("conflictEditor.conflictMarkersRemainInspectAndEditThemManually")}</Text> : null}
+        {editable ? <TextInput testID="gittree-conflict-content" accessibilityLabel={translate("conflictEditor.conflictFileContent")} multiline value={draft} onChangeText={value => { edits.current++; setDraft(value); }} editable={!busy} autoCapitalize="none" autoCorrect={false} style={{ ...text, fontFamily: "monospace", minHeight: 260, textAlignVertical: "top", padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 6 }} /> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {editable ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !dirty} style={button} onPress={() => void saveDraft()}><Text style={text}>{copy.saveConflictFile}</Text></FeedbackButton> : null}
-          <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => void reviewResolution()}><Text style={text}>{copy.markResolved}</Text></FeedbackButton>
-          {view.kind !== "submodule" ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => setConfirmDelete(true)}><Text style={{ color: colors.statusDanger }}>{copy.useDeletionAndMarkResolved}</Text></FeedbackButton> : null}
+          {editable ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || !dirty} style={button} onPress={() => void saveDraft()}><Text style={text}>{translate("conflictEditor.saveConflictFile")}</Text></FeedbackButton> : null}
+          <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => void reviewResolution()}><Text style={text}>{translate("conflictEditor.markResolved")}</Text></FeedbackButton>
+          {view.kind !== "submodule" ? <FeedbackButton colors={colors} accessibilityRole="button" disabled={busy || dirty} style={button} onPress={() => setConfirmDelete(true)}><Text style={{ color: colors.statusDanger }}>{translate("conflictEditor.useDeletionAndMarkResolved")}</Text></FeedbackButton> : null}
         </View>
-        {dirty ? <Text style={text}>{copy.saveTheDraftBeforeMarkingItResolved}</Text> : null}
-        {review ? <ConfirmDialog colors={colors} title={copy.markConflictResolved} confirmLabel={copy.confirmMarkResolved} cancelLabel={copy.cancel} onConfirm={() => void applyResolution()} onCancel={() => setReview(null)} busy={job.busy} disabled={busy || !review.targets.length}>
-          <Text style={text}>{copy.stageTheCurrentFileOnDiskAsThe}</Text>
-          {review.targets.map(target => <Text selectable key={target.path} style={text}>{target.path}{target.missing ? copy.fileDeletedStageItsDeletion : ""}{target.markers ? copy.conflictMarkersRemain : ""}</Text>)}
-          {review.issues.map(issue => <IssueDetails key={issue.path} language={language} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={text} />)}
+        {dirty ? <Text style={text}>{translate("conflictEditor.saveTheDraftBeforeMarkingItResolved")}</Text> : null}
+        {review ? <ConfirmDialog colors={colors} title={translate("conflictEditor.markConflictResolved")} confirmLabel={translate("conflictEditor.confirmMarkResolved")} cancelLabel={translate("conflictEditor.cancel")} onConfirm={() => void applyResolution()} onCancel={() => setReview(null)} busy={job.busy} disabled={busy || !review.targets.length}>
+          <Text style={text}>{translate("conflictEditor.stageTheCurrentFileOnDiskAsThe")}</Text>
+          {review.targets.map(target => <Text selectable key={target.path} style={text}>{target.path}{target.missing ? translate("conflictEditor.fileDeletedStageItsDeletion") : ""}{target.markers ? translate("conflictEditor.conflictMarkersRemain") : ""}</Text>)}
+          {review.issues.map(issue => <IssueDetails key={issue.path} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={text} />)}
         </ConfirmDialog> : null}
-        {confirmDelete ? <ConfirmDialog colors={colors} title={copy.deleteConflictedFile} confirmLabel={copy.confirmDeleteConflictFile} cancelLabel={copy.cancel} onConfirm={() => void deleteFile()} onCancel={() => setConfirmDelete(false)} busy={job.busy} disabled={busy}>
-          <Text style={text}>{copy.deleteThisConflictedFileAndStageItsDeletion}</Text><Text selectable style={text}>{request.path}</Text>
+        {confirmDelete ? <ConfirmDialog colors={colors} title={translate("conflictEditor.deleteConflictedFile")} confirmLabel={translate("conflictEditor.confirmDeleteConflictFile")} cancelLabel={translate("conflictEditor.cancel")} onConfirm={() => void deleteFile()} onCancel={() => setConfirmDelete(false)} busy={job.busy} disabled={busy}>
+          <Text style={text}>{translate("conflictEditor.deleteThisConflictedFileAndStageItsDeletion")}</Text><Text selectable style={text}>{request.path}</Text>
         </ConfirmDialog> : null}
       </> : null}
     </ScrollView>

@@ -1,11 +1,12 @@
 export default {
   quantities: {
-    references: { other: "{{count}} 个引用" },
-    conflictedFiles: { other: "{{count}} 个冲突文件" },
-    shownFiles: { other: "显示 {{count}} 个文件" },
-    directories: { other: "{{count}} 个目录" },
-    hunks: { other: "{{count}} 块" },
-    bytes: { other: "{{count}} 字节" },
+    selectedRepositories_other: "已选 {{count, number}} 个",
+    references_other: "{{count, number}} 个引用",
+    conflictedFiles_other: "{{count, number}} 个冲突文件",
+    shownFiles_other: "显示 {{count, number}} 个文件",
+    directories_other: "{{count, number}} 个目录",
+    hunks_other: "{{count, number}} 块",
+    bytes_other: "{{count, number}} 字节",
   },
   pathMenu: { pathEncoding: "这个 Git 路径无法完整复制为文本。", title: "复制路径", absolute: "复制绝对路径", relative: "复制相对路径", copyFailed: "无法将路径复制到剪贴板。" },
   common: {
@@ -35,7 +36,6 @@ export default {
     unborn: "尚无提交",
     detached: "分离的 HEAD",
     conflicts: "合并更改",
-    selected: "已选择",
   },
   workflow: {
     reconnecting: "正在恢复连接，重新核对仓库状态后才能执行 Git 操作。",
@@ -137,13 +137,13 @@ export default {
     actions: {
       commit: "提交",
       amend: "改写 HEAD",
-      "branch.switch": "切换分支",
-      "branch.create": "创建分支",
-      "branch.rename": "重命名分支",
-      "branch.delete": "删除分支…",
-      "stash.save": "保存 Stash",
-      "stash.restore": "恢复 Stash",
-      "stash.drop": "丢弃 Stash…",
+      "branch-switch": "切换分支",
+      "branch-create": "创建分支",
+      "branch-rename": "重命名分支",
+      "branch-delete": "删除分支…",
+      "stash-save": "保存 Stash",
+      "stash-restore": "恢复 Stash",
+      "stash-drop": "丢弃 Stash…",
       merge: "合并所选引用",
       rebase: "变基到所选引用",
       "cherry-pick": "挑选提交",
@@ -165,7 +165,7 @@ export default {
     T: "类型已变更",
     U: "冲突",
     "?": "未跟踪",
-    ".": "未变更",
+    unchanged: "未变更",
   },
   changeTree: {
     groups: {
@@ -213,7 +213,7 @@ export default {
     operationIncompleteViewLog: "操作未完成 · 查看日志",
   },
   diffCode: {
-    position: "第 {{current}} 块，共 {{total}} 块变更",
+    position: "第 {{current, number}} 块，共 {{total, number}} 块变更",
     unstageHunk: "取消暂存此块",
     stageHunk: "暂存此块",
     previousChange: "上一变更块",
@@ -244,6 +244,8 @@ export default {
   },
   diffView: {
     selectAFileFromGittreeChanges: "从 GitTree 变更列表选择文件。",
+  },
+  discardChanges: {
     confirmDiscardUnstagedChanges: "确认丢弃未暂存更改",
     confirmDiscardTheseFiles: "确认丢弃这些文件",
     cancel: "取消",
@@ -296,7 +298,6 @@ export default {
     commitInformation: "提交信息",
   },
   historyPanel: {
-    historyPageChangedRefreshTheGraph: "历史页已变化，请刷新。",
     allBranchesAndTags: "所有分支与标签",
     currentBranch: "当前分支",
     references: " 个引用",
@@ -313,7 +314,7 @@ export default {
     endOfSnapshot: "已到快照末尾",
   },
   imageDiff: {
-    pixelLimit: "超过 {{pixels}} 像素预览上限",
+    pixelLimit: "超过 {{pixels, number}} 像素预览上限",
     exceedsThe8MibPreviewLimit: "超过 8 MiB 预览上限",
     thisVersionContainsAGitLfsPointer: "此版本只有 Git LFS 指针",
     theImageIsDamagedOrCannotBeDecoded: "图片内容损坏或无法解码",
@@ -369,11 +370,6 @@ export default {
   },
   repositoryChanges: {
     noLocalChanges: "没有本地变更",
-    confirmDiscardUnstagedChanges: "确认丢弃未暂存更改",
-    confirmDiscardTheseFiles: "确认丢弃这些文件",
-    cancel: "取消",
-    stagedContentIsPreservedListedUntrackedFilesWill: "保留已暂存部分；列出的未跟踪文件将被删除。",
-    deleteUntrackedFile: "删除未跟踪文件: ",
   },
   resolutionReview: {
     markConflictsResolved: "标记冲突已解决",
@@ -389,7 +385,6 @@ export default {
     couldNotSaveSettingsTryAgain: "设置保存失败，请重试。",
     sourceControlOptions: "源代码管理选项",
     close: "关闭",
-    pluginLanguage: "插件语言",
     currentWorkspace: "当前工作区",
     compactFolders: "紧凑目录",
   },
@@ -430,11 +425,12 @@ export default {
     resize: "调整区域尺寸",
   },
   logs: {
+    historyPageChanged: "历史页已变化，请刷新。",
     conflictSaved: "文件已保存，尚未标记解决。请检查内容后显式标记。",
     outcomeUnknownChecked: "Git 操作结果不确定。已重新核对当前仓库状态。",
     jobUnavailable: "Git 操作已不可用，正在检查仓库状态。",
     outcomeUnknown: "Git 操作结果不确定。请重新打开工作树以核对状态。",
-    checkedState: "当前 HEAD {{head}}，{{changes}} 个变更路径，{{staged}} 个已暂存。",
+    checkedState: "当前 HEAD {{head}}，{{changes, number}} 个变更路径，{{staged, number}} 个已暂存。",
     workspace: "工作区",
     settings: "工作区设置",
     preferences: "偏好",
@@ -514,7 +510,7 @@ export default {
     DIFF_SPECIAL_ENTRY: "符号链接和目录条目支持整文件操作。",
     DIFF_ATTRIBUTE_BINARY: "Git 属性将此文件标为二进制。仍可执行整文件操作。",
     DIFF_DRIVER_BINARY: "Git 差异驱动将此文件标为二进制。仍可执行整文件操作。",
-    DIFF_BYTE_LIMIT: "文本差异超过 {{bytes}} 字节的预览上限。仍可执行整文件操作。",
+    DIFF_BYTE_LIMIT: "文本差异超过 {{bytes, number}} 字节的预览上限。仍可执行整文件操作。",
     DIFF_BINARY: "Git 将此文件视为二进制。仍可执行整文件操作。",
     DIFF_UNSUPPORTED_TEXT: "GitTree 无法显示这种文本差异格式。仍可执行整文件操作。",
     HISTORY_SUBMODULE: "显示子模块提交标识，不进入其他仓库。",
@@ -530,7 +526,7 @@ export default {
     CONFLICT_SUBMODULE: "请在子模块自己的仓库中解决冲突，再标记父仓库的子模块引用已解决。",
     CONFLICT_SYMLINK: "此条目是符号链接。请在 daemon 主机上编辑或替换链接，然后重新加载。",
     CONFLICT_UNSUPPORTED: "此条目无法作为普通文本文件编辑。",
-    CONFLICT_BYTE_LIMIT: "冲突编辑上限为 {{bytes}} 字节。请在 daemon 主机上编辑文件，重新加载后标记为已解决。",
+    CONFLICT_BYTE_LIMIT: "冲突编辑上限为 {{bytes, number}} 字节。请在 daemon 主机上编辑文件，重新加载后标记为已解决。",
     CONFLICT_BINARY: "此文件包含二进制或无法解码的内容。请在 daemon 主机上解决冲突后重新加载。",
     JOB_UNAVAILABLE: "Git 操作已不可用。请刷新仓库以检查当前状态。",
     AUTHENTICATION: "Git 认证失败。请检查凭据后重试。",

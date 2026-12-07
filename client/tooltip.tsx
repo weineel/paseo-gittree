@@ -1,4 +1,4 @@
-import { messages, type Language } from "./i18n/index.ts";
+import { useGitTreeTranslation } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -84,11 +84,12 @@ function TooltipCard({ tip, size, colors, onEnter, onLeave }: {
   </Pressable>;
 }
 
-export function TitleInfo({ text, children, language = "en" }: { text: string; children(events: { onHoverIn(): void; onHoverOut(): void; onFocus(event: { currentTarget?: unknown }): void; onBlur(): void; onLongPress(): void }): ReactNode; language?: Language }) {
+export function TitleInfo({ text, children }: { text: string; children(events: { onHoverIn(): void; onHoverOut(): void; onFocus(event: { currentTarget?: unknown }): void; onBlur(): void; onLongPress(): void }): ReactNode }) {
+  const { t: translate } = useGitTreeTranslation();
   const tip = useTooltip(text, true);
   const host = useContext(TipContext);
   const [details, setDetails] = useState(false);
   return <><View ref={tip.anchor} collapsable={false} style={{ flex: 1, minWidth: 0 }}>
     {children({ onHoverIn: tip.show, onHoverOut: tip.hide, onFocus: event => { if (hasVisibleFocus(event.currentTarget)) tip.show(); }, onBlur: tip.hide, onLongPress: () => { tip.hide(); setDetails(true); } })}
-  </View>{details && host ? <ConfirmDialog colors={host.colors} title={messages(language).tooltip.details} cancelLabel={messages(language).tooltip.close} onCancel={() => setDetails(false)}><Text selectable style={{ color: host.colors.foreground }}>{text}</Text></ConfirmDialog> : null}</>;
+  </View>{details && host ? <ConfirmDialog colors={host.colors} title={translate("tooltip.details")} cancelLabel={translate("tooltip.close")} onCancel={() => setDetails(false)}><Text selectable style={{ color: host.colors.foreground }}>{text}</Text></ConfirmDialog> : null}</>;
 }

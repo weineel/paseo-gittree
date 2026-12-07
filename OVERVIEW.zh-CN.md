@@ -20,4 +20,4 @@
 
 插件调用 daemon 主机的 Git，沿用仓库配置、hooks、身份、SSH agent 和 credential helper；读取发现范围内的 Git 元数据和文件。显式 Git 操作可以修改暂存区、工作文件、分支和所选远端；不会自动 fetch、stash、reset 或强推。交互认证发送给发起操作的客户端，插件不把回答写入偏好或临时文件；已有 credential helper 的保存策略由该 helper 决定。
 
-界面支持英文、简体中文和繁体中文，要求 Paseo 0.18.2 或以上。目前已验证 macOS Git、真实 Paseo Web 客户端、原生 Desktop 六项核心场景及独立的 daemon 自动恢复专项。原生宿主分栏变窄已验证；原生窗口尺寸变化、浅/深主题切换及原生 SSH 认证未覆盖。实体手机与远程 daemon 测试当前暂缓。Windows daemon 的认证桥尚不可用。文本编辑和 patch 展示有明确大小上限，无法展示的内容仍保留适用的整文件 Git 操作。
+界面跟随 Paseo 的应用语言，要求 Paseo 0.18.2 或以上。目前已验证 macOS Git、真实 Paseo Web 客户端、原生 Desktop 六项核心场景及独立的 daemon 自动恢复专项。原生宿主分栏变窄已验证；原生窗口尺寸变化、浅/深主题切换及原生 SSH 认证未覆盖。实体手机与远程 daemon 测试当前暂缓。Windows daemon 的认证桥尚不可用。文本编辑和 patch 展示有明确大小上限，无法展示的内容仍保留适用的整文件 Git 操作。

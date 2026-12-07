@@ -18,7 +18,7 @@ export function loadFixture(): UiFixture {
   const path = process.env.GITTREE_UI_FIXTURE;
   if (!path || !isAbsolute(path)) throw new Error("Run UI tests with node scripts/ui-host.mjs; an isolated real-host fixture is required.");
   const fixture: UiFixture = JSON.parse(readFileSync(path, "utf8"));
-  if (!fixture.root || !fixture.home?.startsWith(`${fixture.root}${sep}`) || fixture.cliVersion !== "0.18.2" || fixture.daemonVersion !== "0.18.2") throw new Error("The UI fixture is not an isolated Paseo 0.18.2 host.");
+  if (!fixture.root || !fixture.home?.startsWith(`${fixture.root}${sep}`) || !fixture.cliVersion || fixture.daemonVersion !== fixture.cliVersion) throw new Error("The UI fixture must use an isolated Paseo daemon matching its CLI version.");
   return fixture;
 }
 

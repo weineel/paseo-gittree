@@ -1,4 +1,4 @@
-import { waitForLayout } from "./host-helpers.ts";
+import { switchPaseoLanguage, waitForLayout } from "./host-helpers.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -325,11 +325,8 @@ test("real per-repository history paginates retained snapshots and reads merge-p
 
     await step("Chinese labels and a narrow bottom group preserve graph and read-only details without claiming a physical phone", async () => {
       await history.getByRole("button", { name: "Close history", exact: true }).click();
-      const panel = page.getByTestId("gittree-panel");
-      await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
-      await page.getByRole("radio", { name: "简体中文", exact: true }).click();
       languageRestored = false;
-      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await switchPaseoLanguage(page, "System", /^简体中文/);
       await page.setViewportSize({ width: 600, height: 900 });
       await waitForLayout(page, false);
       await openHistory(data.repository, true);
@@ -347,9 +344,7 @@ test("real per-repository history paginates retained snapshots and reads merge-p
       await expect(detail.getByRole("button", { name: `相对父提交 2 · ${data.side.slice(0, 8)}`, exact: true })).toBeVisible();
       await row(data.merge).click();
       await history.getByRole("button", { name: "关闭历史", exact: true }).click();
-      await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click();
-      await page.getByRole("radio", { name: "English", exact: true }).click();
-      await page.getByRole("button", { name: "保存", exact: true }).click();
+      await switchPaseoLanguage(page, "简体中文", /^系统/);
       languageRestored = true;
       await page.setViewportSize({ width: 1440, height: 1100 });
       await waitForLayout(page, true);
@@ -360,11 +355,9 @@ test("real per-repository history paginates retained snapshots and reads merge-p
     const graphTargetAtEnd = await page.getByTestId("gittree-graph-toggle").textContent().catch(() => null);
     if (!languageRestored) {
       try {
-        const options = page.getByRole("button", { name: "源代码管理选项", exact: true });
-        for (let attempt = 0; attempt < 4 && !await options.isVisible(); attempt++) await page.keyboard.press("Escape");
-        await options.click();
-        await page.getByRole("radio", { name: "English", exact: true }).click();
-        await page.getByRole("button", { name: "保存", exact: true }).click();
+        if (await page.getByRole("button", { name: "源代码管理选项", exact: true }).isVisible()) {
+          await switchPaseoLanguage(page, "简体中文", /^系统/);
+        }
         languageRestored = true;
       } catch { /* The private host is still cleaned up by the harness. */ }
     }

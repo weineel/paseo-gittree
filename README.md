@@ -41,7 +41,7 @@ npm run check
 paseo plugin add /absolute/path/to/paseo-gittree
 ```
 
-Plugin code is trusted and runs with the daemon user's permissions. Install it only from a source you trust. Open a workspace, select **New tab → GitTree**, or use Command Center **Open GitTree**. Explorer is also supported. Use Source Control options to choose English, Simplified Chinese, or Traditional Chinese.
+Plugin code is trusted and runs with the daemon user's permissions. Install it only from a source you trust. Open a workspace, select **New tab → GitTree**, or use Command Center **Open GitTree**. Explorer is also supported. GitTree follows the language selected in Paseo.
 
 Paseo compiles the shipped TypeScript entries; `npm run build` verifies both bundles locally. Host modules are development dependencies because Paseo provides their runtime instances. Do not copy a development `dist` directory into the plugin or change the minimum host version without checking the actual released APIs.
 

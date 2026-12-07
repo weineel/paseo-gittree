@@ -1,11 +1,18 @@
 import type { JobResult, JobSnapshot } from "../shared/jobs.ts";
 import type { OperationIssue } from "../shared/operation-issue.ts";
 import type { WorkflowStep } from "../shared/workflow-data.ts";
-import type { MessageValues, messages } from "./i18n/index.ts";
+import type { LogKey as CatalogLogKey } from "./i18n/index.ts";
 
 export type LogLevel = "info" | "running" | "succeeded" | "warning" | "error" | "cancelled";
-export type LogKey = keyof ReturnType<typeof messages>["logs"];
-export type LogText = string | { key: LogKey; values?: MessageValues } | { quantity: "directories"; count: number };
+type LogValues = {
+  checkedState: { head: string; changes: number; staged: number };
+  conflictEdit: { path: string };
+  diffSelection: { path: string };
+  remoteIncomplete: { oid: string };
+};
+export type LogKey = Exclude<CatalogLogKey, keyof LogValues>;
+type ParameterizedLogText = { [Key in keyof LogValues]: { key: Key; values: LogValues[Key] } }[keyof LogValues];
+export type LogText = string | { key: LogKey } | ParameterizedLogText | { quantity: "directories"; count: number };
 type FileResult = Extract<JobResult, { type: "changes" }>["results"][number];
 export type LogDetail = LogText | { step: WorkflowStep } | { file: FileResult } | { issueCode: string } | { warning: OperationIssue; fallback: string };
 export interface LogRecord { id: string; time: number; source: LogText; repository?: string; title: LogText; level: LogLevel; details: LogDetail[] }

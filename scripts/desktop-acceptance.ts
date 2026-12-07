@@ -6,7 +6,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "n
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { createUiRepository, gitInFixture, showLogs, expectWorkflowCompleted, type UiHostFixture } from "../tests/ui/host-helpers.ts";
+import { createUiRepository, gitInFixture, showLogs, expectWorkflowCompleted, switchPaseoLanguage, type UiHostFixture } from "../tests/ui/host-helpers.ts";
 import { createHistoryUiFixture } from "../tests/ui/history-fixture.ts";
 import { createAuthenticatedGitTransport } from "../tests/ui/auth-transport.ts";
 
@@ -123,15 +123,16 @@ async function nativeWindowSize(page: Page, width: number, height: number) {
 async function main() {
   if (!expected || !/^[a-f0-9]{64}$/.test(expected)) throw new Error("Set the explicitly frozen GITTREE_DESKTOP_EXPECTED_FINGERPRINT.");
   if (!home.startsWith("/tmp/") && !home.startsWith("/private/tmp/")) throw new Error("Desktop acceptance must use an explicit private temporary daemon home.");
+  const cliVersion = (await execute(cli, ["--version"], { timeout: 10_000 })).stdout.trim();
   const before = await fingerprint(); if (before !== expected) throw new Error(`Desktop source moved before acceptance: ${before}`);
   const requestedRoot = process.env.GITTREE_DESKTOP_RUN_ROOT;
   if (requestedRoot && !requestedRoot.startsWith("/private/tmp/paseo-gittree-desktop-host-") && !requestedRoot.startsWith("/tmp/paseo-gittree-desktop-host-")) throw new Error("Requested Desktop run root is outside its private host scope.");
   const root = requestedRoot ? await realpath(await mkdir(requestedRoot, { mode: 0o700 }).then(() => requestedRoot)) : await realpath(await mkdtemp("/tmp/paseo-gittree-desktop-acceptance-")); await chmod(root, 0o700);
   const output = join(root, "artifacts"), workspace = join(root, "workspace"); await mkdir(output); await mkdir(workspace);
-  const status = await command("status"); if (status.daemonVersion !== "0.18.2" || status.localDaemon !== "running" || status.listen !== listen) throw new Error("Expected existing isolated Paseo 0.18.2 daemon at its verified port.");
+  const status = await command("status"); if (status.daemonVersion !== cliVersion || status.localDaemon !== "running" || status.listen !== listen) throw new Error("Expected the isolated Paseo daemon to match the installed CLI version and verified port.");
   const title = `GitTree Desktop acceptance ${root.split("-").at(-1)}`;
   const created = await command("workspace", "create", "--isolation", "local", "--path", workspace, "--title", title);
-  const fixture: UiHostFixture = { root, home, output, workspace, title, baseURL: "paseo://app", workspaceURL: `paseo://app/h/${status.serverId}/workspace/${created.workspaceId}`, workspaceId: created.workspaceId, serverId: status.serverId, cliVersion: "0.18.2", daemonVersion: "0.18.2", appDist: "/Applications/Paseo.app/Contents/Resources/app-dist", sourceFingerprint: before, repositories: {} as UiHostFixture["repositories"] };
+  const fixture: UiHostFixture = { root, home, output, workspace, title, baseURL: "paseo://app", workspaceURL: `paseo://app/h/${status.serverId}/workspace/${created.workspaceId}`, workspaceId: created.workspaceId, serverId: status.serverId, cliVersion, daemonVersion: status.daemonVersion, appDist: "/Applications/Paseo.app/Contents/Resources/app-dist", sourceFingerprint: before, repositories: {} as UiHostFixture["repositories"] };
   await writeFile(join(root, "fixture.json"), JSON.stringify(fixture, null, 2), { mode: 0o600 });
   console.log(`Desktop fixture: ${root}`);
   const browser = await chromium.connectOverCDP(cdp);
@@ -140,7 +141,8 @@ async function main() {
   page.setDefaultTimeout(20_000); page.setDefaultNavigationTimeout(30_000);
   const completed: string[] = [], failures: string[] = [];
   const recoveryOnly = process.env.GITTREE_DESKTOP_RECOVERY_ONLY === "1";
-  let originalChinese = false, authCompleted = false, nativeNarrowPane = false;
+  let originalLanguage: string | undefined;
+  let authCompleted = false, nativeNarrowPane = false;
   let amendBranch: { before: string; amended: string; created: string } | null = null;
   let homeInspection: { files: number; leaked: boolean } | null = null;
   let themeObservation: { background: string; explicitHostThemeSwitch: string } | null = null;
@@ -161,9 +163,7 @@ async function main() {
       await expect(page).toHaveURL(fixture.workspaceURL);
       if (!await panel.isVisible()) { await page.getByTestId("workspace-new-tab-button").first().click(); await page.getByRole("menuitem", { name: "GitTree", exact: true }).click(); }
       await expect(panel).toBeVisible();
-      const chineseOptions = panel.getByRole("button", { name: "源代码管理选项", exact: true });
-      originalChinese = await chineseOptions.isVisible();
-      if (originalChinese) { await chineseOptions.click(); await page.getByRole("radio", { name: "English", exact: true }).click(); await page.getByRole("button", { name: "保存", exact: true }).click(); }
+      originalLanguage ??= await switchPaseoLanguage(page, /^(System|系统|简体中文|English)$/, /^English/);
       await expect(panel.getByText("SOURCE CONTROL", { exact: true })).toBeVisible();
       themeObservation = { background: await panel.evaluate(node => getComputedStyle(node).backgroundColor), explicitHostThemeSwitch: "Not exercised in this native core run; follow-up host appearance verification remains separate." };
       expect(page.url().startsWith("paseo://app/")).toBe(true);
@@ -285,16 +285,15 @@ async function main() {
     });
     await step("shows Chinese history and preserves its loaded graph in a real narrower Desktop pane", async () => {
       await panel.getByTestId("gittree-graph-toggle").click();
-      await panel.getByRole("button", { name: "Source Control options", exact: true }).click();
-      await page.getByRole("radio", { name: "简体中文", exact: true }).click(); await page.getByRole("button", { name: "Save", exact: true }).click();
+      await switchPaseoLanguage(page, "English", /^简体中文/);
       await panel.getByRole("button", { name: `折叠或展开仓库: ${historyData!.repository.path}`, exact: true }).click();
       if (await panel.getByTestId("gittree-graph-toggle").getAttribute("aria-expanded") !== "true") await panel.getByTestId("gittree-graph-toggle").click();
       await expect(history.getByText("125", { exact: true })).toBeVisible();
       await expect(history.getByText("所有分支与标签", { exact: true })).toBeVisible();
       await history.screenshot({ path: join(output, "desktop-history-chinese.png"), animations: "disabled" });
       await panel.getByTestId("gittree-graph-toggle").click();
-      const more = page.getByRole("button", { name: "More actions", exact: true }).first();
-      await more.click(); await page.getByRole("menuitem", { name: /^Split pane right/ }).click(); nativeNarrowPane = true;
+      const more = page.getByRole("button", { name: /^(More actions|更多操作)$/ }).first();
+      await more.click(); await page.getByRole("menuitem", { name: /^(Split pane right|向右拆分|向右分割)/ }).click(); nativeNarrowPane = true;
       await panel.getByRole("button", { name: `折叠或展开仓库: ${historyData!.repository.path}`, exact: true }).click();
       const toggle = panel.getByTestId("gittree-graph-toggle");
       if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
@@ -302,7 +301,7 @@ async function main() {
       await expect(page.getByRole("dialog").filter({ has: history })).toHaveCount(0);
       await history.screenshot({ path: join(output, "desktop-narrow-split-history.png"), animations: "disabled" });
       await panel.getByTestId("gittree-graph-toggle").click();
-      await panel.getByRole("button", { name: "源代码管理选项", exact: true }).click(); await page.getByRole("radio", { name: "English", exact: true }).click(); await page.getByRole("button", { name: "保存", exact: true }).click();
+      await switchPaseoLanguage(page, "简体中文", /^English/);
     });
     await step("delivers HTTPS username and masked password to an owner job in the actual Desktop client", async () => {
       const repository = await createUiRepository(fixture, "desktop-auth"); transport = await createAuthenticatedGitTransport(fixture);
@@ -351,7 +350,7 @@ async function main() {
       const daemon = spawn(cli, ["daemon", "run", "--home", home], { detached: true, stdio: "ignore", env: { ...process.env, PASEO_HOME: home, PASEO_LISTEN: listen, PASEO_WEB_UI_ENABLED: "true", PASEO_WEB_UI_DIST_DIR: setup.appDist, PASEO_RELAY_ENABLED: "false" } }); daemon.unref();
       automaticReconnection.restartRequestedAt = new Date().toISOString();
       let restored: { workerPid: number } | undefined;
-      await expect.poll(async () => { try { const current = await command("status"); if (current.localDaemon === "running" && current.daemonVersion === "0.18.2" && current.listen === listen) { restored = current; return true; } } catch {} return false; }, { timeout: 45_000 }).toBe(true);
+      await expect.poll(async () => { try { const current = await command("status"); if (current.localDaemon === "running" && current.daemonVersion === cliVersion && current.listen === listen) { restored = current; return true; } } catch {} return false; }, { timeout: 45_000 }).toBe(true);
       automaticReconnection.readyAt = new Date().toISOString(); automaticReconnection.newWorker = restored!.workerPid;
       await expect(target).toBeVisible({ timeout: 45_000 }); automaticReconnection.automaticallyDiscoveredAt = new Date().toISOString();
       await target.getByRole("button", { name: /^Open diff:/ }).click();
@@ -367,10 +366,14 @@ async function main() {
   } catch (error) { failures.push(error instanceof Error ? error.message : String(error)); throw error; }
   finally {
     if (!transportClosed) await transport?.close();
-    if (originalChinese && await panel.isVisible()) { try { await panel.getByRole("button", { name: "Source Control options", exact: true }).click(); await page.getByRole("radio", { name: "简体中文", exact: true }).click(); await page.getByRole("button", { name: "Save", exact: true }).click(); } catch {} }
+    if (originalLanguage && originalLanguage !== "English" && await panel.isVisible()) {
+      try {
+        await switchPaseoLanguage(page, /^(English|简体中文)$/, originalLanguage === "简体中文" ? /^简体中文/ : /^(System|系统)$/);
+      } catch {}
+    }
     const after = await fingerprint();
-    const environment = { os: (await execute("sw_vers", ["-productVersion"])).stdout.trim(), arch: process.arch, shell: process.env.SHELL, electron: await page.context().newCDPSession(page).then(async c => { try { return await c.send("Browser.getVersion"); } finally { await c.detach(); } }), appProtocol: page.url().split(":")[0], daemonVersion: status.daemonVersion, daemonWorkerPid: status.workerPid, cliVersion: "0.18.2" };
-    await writeFile(join(output, "desktop-summary.json"), JSON.stringify({ completed, failures, environment, sourceVerification: { before, after, unchanged: before === after }, nativeNarrowPane, themeObservation, detailForeground, nativeResizeAttempts, automaticReconnection, amendBranch, authCompleted, authentication: transport ? { tlsVerification: true, transport: "Node HTTPS with git-http-backend", counts: transport.counts, homeInspection, ownerClient: "native Paseo Electron", observerIsolation: "not repeated in this Desktop run" } : null, coverage: "Actual installed Paseo Electron Desktop 0.18.2 and isolated real daemon. No standalone plugin/Chrome substitute, physical phone or remote-daemon claim. Credentials stayed in memory; TLS private key removed.", workspace: { id: fixture.workspaceId, path: fixture.workspace }, cleanup: "Transport closed; resource cleanup is owned by scripts/desktop-host.mjs when invoked through that harness." }, null, 2), { mode: 0o600 });
+    const environment = { os: (await execute("sw_vers", ["-productVersion"])).stdout.trim(), arch: process.arch, shell: process.env.SHELL, electron: await page.context().newCDPSession(page).then(async c => { try { return await c.send("Browser.getVersion"); } finally { await c.detach(); } }), appProtocol: page.url().split(":")[0], daemonVersion: status.daemonVersion, daemonWorkerPid: status.workerPid, cliVersion };
+    await writeFile(join(output, "desktop-summary.json"), JSON.stringify({ completed, failures, environment, sourceVerification: { before, after, unchanged: before === after }, nativeNarrowPane, themeObservation, detailForeground, nativeResizeAttempts, automaticReconnection, amendBranch, authCompleted, authentication: transport ? { tlsVerification: true, transport: "Node HTTPS with git-http-backend", counts: transport.counts, homeInspection, ownerClient: "native Paseo Electron", observerIsolation: "not repeated in this Desktop run" } : null, coverage: `Installed Paseo Electron Desktop ${cliVersion} against its isolated daemon. Credentials stayed in memory and the TLS private key was removed.`, workspace: { id: fixture.workspaceId, path: fixture.workspace }, cleanup: "Transport closed; resource cleanup is owned by scripts/desktop-host.mjs when invoked through that harness." }, null, 2), { mode: 0o600 });
     await browser.close();
     console.log(`Desktop evidence: ${output}`);
     if (before !== after) throw new Error("Runtime changed during Desktop acceptance; rerun a frozen candidate.");

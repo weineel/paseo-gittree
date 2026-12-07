@@ -1,4 +1,3 @@
-import { type Language } from "./i18n/index.ts";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
@@ -30,12 +29,12 @@ interface ChangeRowProps {
   actions: ReactNode;
   trailing?: ReactNode;
   title?: string;
-  language?: Language;
+
   alwaysShowActions?: boolean;
 }
 
 /** The row and its actions are sibling hit targets. Indentation and status belong to the row. */
-export function ChangeRow({ colors, label, testID, expanded, row, repositoryPath, busy, indent, onPress, children, actions, trailing, title, language, alwaysShowActions }: ChangeRowProps) {
+export function ChangeRow({ colors, label, testID, expanded, row, repositoryPath, busy, indent, onPress, children, actions, trailing, title, alwaysShowActions }: ChangeRowProps) {
   const pathMenu = usePathMenu();
   const selection = useContext(ChangeRowSelection);
   const selected = selection?.selectedId === JSON.stringify(row);
@@ -58,7 +57,7 @@ export function ChangeRow({ colors, label, testID, expanded, row, repositoryPath
     onFocus={event => setKeyboardFocus(hasVisibleFocus(event.target))} onBlur={() => setKeyboardFocus(false)} onPointerDown={() => setKeyboardFocus(false)}
     style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 44 : 24 }}>
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {title ? <TitleInfo text={title} language={language}>{body}</TitleInfo> : body()}
+      {title ? <TitleInfo text={title}>{body}</TitleInfo> : body()}
     </View>
     <View pointerEvents="none" aria-hidden testID="gittree-row-content" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: indent, paddingVertical: inset, gap: 5 }}>{children}</View>
     <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", opacity: alwaysShowActions || touch || overRow || keyboardFocus ? 1 : 0 }}>{actions}</View>

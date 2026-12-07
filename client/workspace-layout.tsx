@@ -5,7 +5,7 @@ import { PanResponder, Platform, View, type ViewStyle } from "react-native";
 import { layoutPreferences } from "../shared/preferences.ts";
 import { canResizeSections, fitSections, resizeSections } from "./layout-model.ts";
 import { useWorkspaceSession } from "./session-context.tsx";
-import { messages, type Language } from "./i18n/index.ts";
+import { useGitTreeTranslation } from "./i18n/index.ts";
 
 export interface WorkspaceSection { id: string; expanded: boolean; header: ReactNode; content: ReactNode }
 // React Native's cursor type only includes native cursors; React Native Web accepts CSS cursors.
@@ -22,8 +22,9 @@ function Handle({ id, label, colors, touch, enabled, active, onStart, onMove, on
     <View testID="gittree-resize-highlight" pointerEvents="none" style={{ height: highlighted ? 2 : 1, backgroundColor: highlighted ? colors.accent : colors.border }} />
   </View>;
 }
-export function WorkspaceLayout({ header, sections, wide, touch, colors, language }: { header: ReactNode; sections: WorkspaceSection[]; wide: boolean; touch: boolean; colors: PluginTheme["colors"]; language: Language }) {
-  const resizeLabel = messages(language).layout.resize;
+export function WorkspaceLayout({ header, sections, wide, touch, colors }: { header: ReactNode; sections: WorkspaceSection[]; wide: boolean; touch: boolean; colors: PluginTheme["colors"] }) {
+  const { t: translate } = useGitTreeTranslation();
+  const resizeLabel = translate("layout.resize");
   const { hostId, workspaceId, session } = useWorkspaceSession();
   const settings = useSettings(layoutPreferences);
   const key = JSON.stringify([hostId, workspaceId, wide ? "wide" : "narrow"]);

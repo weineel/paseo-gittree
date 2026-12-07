@@ -1,4 +1,5 @@
-import { messages, type Language } from "./i18n/index.ts";
+import { GitValue } from "./git-value.tsx";
+import { useGitTreeTranslation } from "./i18n/index.ts";
 import { useRpc } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useState } from "react";
@@ -17,11 +18,11 @@ import { IssueDetails, useDiagnostic, LogNotice } from "./diagnostics.tsx";
 import { useTrackedJob } from "./use-job.ts";
 
 /** One worktree owns its file operations; another repository remains usable. */
-export function RepositoryChanges({ workspaceId, repository, colors, language, touch, available, preferences, collapsed, search, onToggleCollapse, onOpenDiff, onOpenConflict }: {
-  workspaceId: string; repository: Repository; colors: PluginTheme["colors"]; language: Language; touch: boolean; available: boolean;
+export function RepositoryChanges({ workspaceId, repository, colors, touch, available, preferences, collapsed, search, onToggleCollapse, onOpenDiff, onOpenConflict }: {
+  workspaceId: string; repository: Repository; colors: PluginTheme["colors"]; touch: boolean; available: boolean;
   preferences: WorkspacePreferences; collapsed: string[]; search: string; onToggleCollapse(id: string): void; onOpenDiff(request: DiffRequest): void; onOpenConflict(paths: string[], directory?: string): void;
 }) {
-  const copy = messages(language).repositoryChanges;
+  const { t: translate } = useGitTreeTranslation();
   const preview = useRpc(previewChangesRpc), apply = useRpc(applyChangesRpc);
   const job = useTrackedJob(`files:${repository.id}`, { key: "fileChanges" }, repository.path);
   const [pending, setPending] = useSessionState<PendingFileAction | null>(`pending-files:${repository.id}`, null);
@@ -50,14 +51,14 @@ export function RepositoryChanges({ workspaceId, repository, colors, language, t
     } catch (reason) { setPending(null); const message = String(reason instanceof Error ? reason.message : reason); setError(message); setReadError(message); }
   };
   return <View testID={`gittree-file-actions-${repository.id}`} aria-busy={busy}>
-    {!repository.status ? null : !repository.status.changes.length ? <Text style={{ color: colors.foregroundMuted, fontSize: 12, padding: 10, paddingLeft: changeRowIndent(1) }}>{copy.noLocalChanges}</Text> : (["conflict", "index", "worktree"] as const).filter(group => groupChanges(repository.status?.changes ?? [])[group].length).map(group => <ChangeTree key={group} colors={colors} repository={repository} disabled={busy || !available} pending={pending} touch={touch} group={group} view={preferences.view} compactFolders={preferences.compactFolders} collapsed={collapsed} search={search} language={language} onToggleCollapse={onToggleCollapse} onOpenFile={change => group === "conflict" ? onOpenConflict([change.path]) : onOpenDiff({ workspaceId, repositoryId: repository.id, repositoryPath: repository.path, path: change.path, group })} onAction={(operation, paths, scope) => void action(group, operation, paths, scope)} />)}
-    <LogNotice error={error} colors={colors} language={language} />
-    <JobInteraction job={job} colors={colors} language={language} repositoryPath={repository.path} compact touch={touch} />
-    {review ? <ConfirmDialog colors={colors} title={copy.confirmDiscardUnstagedChanges} confirmLabel={copy.confirmDiscardTheseFiles} cancelLabel={copy.cancel} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} busy={busy} disabled={!available || !review.targets.length} testID="gittree-discard-review">
+    {!repository.status ? null : !repository.status.changes.length ? <Text style={{ color: colors.foregroundMuted, fontSize: 12, padding: 10, paddingLeft: changeRowIndent(1) }}>{translate("repositoryChanges.noLocalChanges")}</Text> : (["conflict", "index", "worktree"] as const).filter(group => groupChanges(repository.status?.changes ?? [])[group].length).map(group => <ChangeTree key={group} colors={colors} repository={repository} disabled={busy || !available} pending={pending} touch={touch} group={group} view={preferences.view} compactFolders={preferences.compactFolders} collapsed={collapsed} search={search} onToggleCollapse={onToggleCollapse} onOpenFile={change => group === "conflict" ? onOpenConflict([change.path]) : onOpenDiff({ workspaceId, repositoryId: repository.id, repositoryPath: repository.path, path: change.path, group })} onAction={(operation, paths, scope) => void action(group, operation, paths, scope)} />)}
+    <LogNotice error={error} colors={colors} />
+    <JobInteraction job={job} colors={colors} repositoryPath={repository.path} compact touch={touch} />
+    {review ? <ConfirmDialog colors={colors} title={translate("discardChanges.confirmDiscardUnstagedChanges")} confirmLabel={translate("discardChanges.confirmDiscardTheseFiles")} cancelLabel={translate("discardChanges.cancel")} onCancel={() => setReview(null)} onConfirm={() => void execute(review)} busy={busy} disabled={!available || !review.targets.length} testID="gittree-discard-review">
       <Text selectable style={{ color: colors.foreground }}>{repository.path}</Text>
-      <Text style={{ color: colors.foreground }}>{copy.stagedContentIsPreservedListedUntrackedFilesWill}</Text>
-      {review.targets.map(target => <Text selectable key={target.path} style={{ color: colors.foreground }}>{target.deleteUntracked ? copy.deleteUntrackedFile : ""}{target.originalPath ? `${target.originalPath} → ` : ""}{target.path}</Text>)}
-      {review.issues.map(issue => <IssueDetails key={issue.path} language={language} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={{ color: colors.statusDanger }} />)}
+      <Text style={{ color: colors.foreground }}>{translate("discardChanges.stagedContentIsPreservedListedUntrackedFilesWill")}</Text>
+      {review.targets.map(target => <GitValue key={target.path} label={target.deleteUntracked ? translate("discardChanges.deleteUntrackedFile") : undefined} value={target.originalPath ? `${target.originalPath} → ${target.path}` : target.path} style={{ color: colors.foreground }} />)}
+      {review.issues.map(issue => <IssueDetails key={issue.path} issue={issue.code} path={issue.path} fallback={issue.error} diagnostic={issue.code === "GIT_EXIT" ? issue.error : undefined} style={{ color: colors.statusDanger }} />)}
     </ConfirmDialog> : null}
   </View>;
 }

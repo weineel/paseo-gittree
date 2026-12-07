@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Text, View, type TextStyle, type ViewStyle } from "react-native";
 import { FeedbackButton, hasVisibleFocus, useTouchControls } from "./button.tsx";
 import { useTooltip } from "./tooltip.tsx";
-import { formatNumber, type Language } from "./i18n/index.ts";
+import { formatNumber, useGitTreeTranslation } from "./i18n/index.ts";
 
 type Colors = PluginTheme["colors"];
 
@@ -43,6 +43,7 @@ export function ScmCheckbox({ colors, label, checked, onPress, disabled, accessi
   </FeedbackButton>;
 }
 
-export function ScmCount({ count, colors, language, badge = true, color = colors.foregroundMuted, testID }: { count: number | string; colors: Colors; language: Language; badge?: boolean; color?: string; testID?: string }) {
-  return <Text testID={testID} style={{ color, backgroundColor: badge ? colors.surface2 : undefined, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, fontSize: 11, lineHeight: 18, textAlign: "center" }}>{typeof count === "number" ? formatNumber(language, count) : count}</Text>;
+export function ScmCount({ count, colors, badge = true, color = colors.foregroundMuted, testID }: { count: number | string; colors: Colors; badge?: boolean; color?: string; testID?: string }) {
+  const { locale } = useGitTreeTranslation();
+  return <Text testID={testID} style={{ color, backgroundColor: badge ? colors.surface2 : undefined, borderRadius: 10, minWidth: 20, paddingHorizontal: 6, fontSize: 11, lineHeight: 18, textAlign: "center" }}>{typeof count === "number" ? formatNumber(locale, count) : count}</Text>;
 }

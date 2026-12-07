@@ -39,7 +39,7 @@ npm run check
 paseo plugin add /absolute/path/to/paseo-gittree
 ```
 
-插件代码受信任，以 daemon 用户权限运行，只安装可信来源。打开工作区，从 **New tab → GitTree** 或 Command Center 的 **Open GitTree** 进入，也可放入 Explorer。在源代码管理选项中可切换英文、简体中文和繁体中文。
+插件代码受信任，以 daemon 用户权限运行，只安装可信来源。打开工作区，从 **New tab → GitTree** 或 Command Center 的 **Open GitTree** 进入，也可放入 Explorer。GitTree 界面跟随 Paseo 的应用语言。
 
 Paseo 自行编译分开的 TypeScript 入口；`npm run build` 在本地验证双端打包。宿主模块只作为开发依赖，运行时由 Paseo 提供。修改最低版本前必须核对实际已发布接口。
 

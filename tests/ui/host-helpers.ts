@@ -42,18 +42,39 @@ export async function openRealGitTree(page: Page, fixture: UiHostFixture) {
   await page.goto(fixture.baseURL, { waitUntil: "domcontentloaded" });
   const workspace = page.getByRole("button", { name: fixture.title, exact: true });
   const skip = page.getByRole("button", { name: "Skip setup", exact: true });
-  await Promise.race([workspace.waitFor({ state: "visible" }), skip.waitFor({ state: "visible" })]);
+  const allow = page.getByRole("button", { name: "Allow", exact: true });
+  await Promise.race([workspace.waitFor({ state: "visible" }), skip.waitFor({ state: "visible" }), allow.waitFor({ state: "visible" })]);
+  if (await allow.isVisible()) await allow.click();
   if (await skip.isVisible()) await skip.click();
+  await Promise.race([workspace.click({ trial: true }), allow.waitFor({ state: "visible" })]);
+  if (await allow.isVisible()) await allow.click();
   await workspace.click();
   await expect(page).toHaveURL(fixture.workspaceURL);
+  if (await allow.isVisible()) await allow.click();
   const panel = page.getByTestId("gittree-panel");
   if (!(await panel.isVisible())) {
-    await expect(page.getByRole("button", { name: "GitTree", exact: true })).toBeVisible();
-    await page.getByTestId("workspace-new-tab-button").first().click();
-    await page.getByRole("menuitem", { name: "GitTree", exact: true }).click();
+    const startTab = page.getByTestId("workspace-new-tab-plugin:paseo-gittree:source-control");
+    if (await startTab.isVisible()) await startTab.click();
+    else {
+      await page.getByTestId("workspace-new-tab-button").first().click();
+      await page.getByRole("menuitem", { name: "GitTree", exact: true }).click();
+    }
   }
   await expect(panel).toBeVisible();
   return panel;
+}
+
+export async function switchPaseoLanguage(page: Page, current: string | RegExp, next: string | RegExp) {
+  const workspaceUrl = page.url();
+  await page.getByTestId("sidebar-settings").filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/settings\/general$/);
+  const control = page.getByRole("button", { name: current, exact: true });
+  const previous = (await control.innerText()).trim();
+  await control.click();
+  await page.getByRole("menuitem", { name: next, exact: true }).click();
+  await page.goBack();
+  await expect(page).toHaveURL(workspaceUrl);
+  return previous;
 }
 
 export async function selectUiRepository(page: Page, repository: { path: string; id: string }) {

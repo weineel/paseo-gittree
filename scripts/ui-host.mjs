@@ -28,7 +28,7 @@ async function resolveExecutable(name) {
     const candidate = join(entry, name);
     try { await access(candidate); return await realpath(candidate); } catch { /* next PATH entry */ }
   }
-  throw new Error(`Cannot find ${name}; set GITTREE_PASEO_CLI to the installed Paseo 0.18.2 CLI.`);
+  throw new Error(`Cannot find ${name}; set GITTREE_PASEO_CLI to an installed Paseo CLI.`);
 }
 
 function parseCliJson(stdout) {
@@ -89,7 +89,7 @@ async function initializeRepository(path, marker, { nested = false, environment:
 export async function createUiHost({ signal, installSource = repositoryRoot, installRef, environment: inheritedEnvironment = process.env } = {}) {
   const cli = await resolveExecutable(inheritedEnvironment.GITTREE_PASEO_CLI ?? "paseo");
   const cliVersion = (await execute(cli, ["--version"], { env: inheritedEnvironment, signal, timeout: 10_000 })).stdout.trim();
-  if (cliVersion !== "0.18.2") throw new Error(`This baseline suite requires installed Paseo 0.18.2, found ${cliVersion}.`);
+  if (!/^\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?$/i.test(cliVersion)) throw new Error("The installed CLI returned an invalid Paseo version.");
   const appDist = inheritedEnvironment.GITTREE_PASEO_APP_DIST ?? resolve(dirname(cli), "..", "app-dist");
   await access(join(appDist, "index.html"));
   const root = await realpath(await mkdtemp(join(inheritedEnvironment.TMPDIR ?? (process.platform === "win32" ? tmpdir() : "/tmp"), "paseo-gittree-ui-")));
@@ -158,7 +158,7 @@ export async function createUiHost({ signal, installSource = repositoryRoot, ins
       await pause(200);
     }
     if (!status) throw new Error("Isolated Paseo did not become ready within 60 seconds.");
-    if (status.daemonVersion !== "0.18.2") throw new Error("The isolated daemon version does not match 0.18.2.");
+    if (status.daemonVersion !== cliVersion) throw new Error(`The isolated daemon version ${status.daemonVersion} does not match the CLI version ${cliVersion}.`);
     const sourceFingerprint = await pluginFingerprint();
     await command("plugin", "add", installSource, ...(installRef ? ["--ref", installRef] : []));
     const installed = await command("plugin", "ls");

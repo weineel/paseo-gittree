@@ -6,7 +6,7 @@
 node scripts/ui-host.mjs
 ```
 
-需要已安装的 Paseo CLI **0.18.2**、同版本 bundled `app-dist`、本机 Git，以及 Playwright 可用的 Chromium。macOS 默认使用已安装的 Google Chrome，不自动下载软件。macOS 文件监听在受限沙盒中可能没有事件；在正常系统权限下运行此验收。
+需要项目支持的 Paseo CLI、同版本 bundled `app-dist`、本机 Git，以及 Playwright 可用的 Chromium。脚本会核对 daemon 与 CLI 的版本。macOS 默认使用已安装的 Google Chrome，不自动下载软件。macOS 文件监听在受限沙盒中可能没有事件；在正常系统权限下运行此验收。
 
 脚本每次建立独立 `/tmp/paseo-gittree-ui-*` 目录、动态 loopback 端口和 daemon home，启用插件并安装当前源码，创建非 Git workspace 及两个隔离仓库。第二个仓库位于第一个仓库忽略目录的隐藏后代中。用真实 workspace 新标签菜单打开 GitTree，未使用模拟插件应用或 mock RPC。
 

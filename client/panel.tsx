@@ -1,4 +1,4 @@
-import { messages, type Language } from "./i18n/index.ts";
+import { useGitTreeTranslation } from "./i18n/index.ts";
 import { FeedbackButton, useControlDensity } from "./button.tsx";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useSettings, useWorkspace } from "@getpaseo/plugin/client";
@@ -26,29 +26,30 @@ import { PathMenuHost } from "./path-menu.tsx";
 import { WorkspaceLayout } from "./workspace-layout.tsx";
 
 export function GitTreePanel(props: PluginWorkspacePanelProps & { onOpenDiff(request: DiffRequest): boolean }) {
+  const { t: translate } = useGitTreeTranslation();
   const workspace = useWorkspace(props.workspaceId, w => ({ directory: w.directory, name: w.name }));
   const settings = useSettings(preferences);
   const colors = props.theme.colors;
   const touch = useControlDensity(props.layout);
   useDiagnostic(settings.status === "error" || settings.status === "invalid" ? String(settings.error) : null, "settings");
   if (!workspace?.directory) return <View style={{ flex: 1 }} />;
-  if (settings.status !== "ready") return <View style={{ flex: 1, backgroundColor: colors.surface0 }}>{settings.status !== "loading" ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => void settings.reload()}><Text style={{ color: colors.foreground }}>{messages("en").common.retry}</Text></FeedbackButton> : null}</View>;
+  if (settings.status !== "ready") return <View style={{ flex: 1, backgroundColor: colors.surface0 }}>{settings.status !== "loading" ? <FeedbackButton colors={colors} accessibilityRole="button" onPress={() => void settings.reload()}><Text style={{ color: colors.foreground }}>{translate("common.retry")}</Text></FeedbackButton> : null}</View>;
   const current = settings.values.workspaces[props.workspaceId] ?? workspacePreferencesSchema.parse({});
-  return <TooltipHost colors={colors} touch={touch}><WorkspacePanel key={`${props.host.id}:${props.workspaceId}`} {...props} touch={touch} directory={workspace.directory} workspaceName={workspace.name} preferences={current} preferencesRevision={settings.revision} language={settings.values.language} saving={settings.saving} saveError={settings.saveError ? String(settings.saveError) : null}
-    savePreferences={(value, language = settings.values.language) => settings.save({ ...settings.values, language, workspaces: { ...settings.values.workspaces, [props.workspaceId]: value } }, settings.revision)} /></TooltipHost>;
+  return <TooltipHost colors={colors} touch={touch}><WorkspacePanel key={`${props.host.id}:${props.workspaceId}`} {...props} touch={touch} directory={workspace.directory} workspaceName={workspace.name} preferences={current} preferencesRevision={settings.revision} saving={settings.saving} saveError={settings.saveError ? String(settings.saveError) : null}
+    savePreferences={value => settings.save({ workspaces: { ...settings.values.workspaces, [props.workspaceId]: value } }, settings.revision)} /></TooltipHost>;
 }
 
 interface WorkspacePanelProps extends PluginWorkspacePanelProps {
   onOpenDiff(request: DiffRequest): boolean;
-  directory: string; workspaceName: string; preferences: WorkspacePreferences; language: Language;
+  directory: string; workspaceName: string; preferences: WorkspacePreferences;
   touch: boolean; preferencesRevision: string;
   saving: boolean; saveError: string | null;
-  savePreferences(value: WorkspacePreferences, language?: Language): Promise<boolean>;
+  savePreferences(value: WorkspacePreferences): Promise<boolean>;
 }
 
-function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, touch, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, language, onOpenDiff }: WorkspacePanelProps) {
-  const copy = messages(language).panel;
-  const t = messages(language).common;
+function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, touch, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, onOpenDiff }: WorkspacePanelProps) {
+  const { t: translate, locale } = useGitTreeTranslation();
+
   const { session } = useWorkspaceSession();
   const log = useLogSnapshot();
   const [selectedRow, selectRow] = useState<ChangeRowKey | null>(null);
@@ -176,73 +177,73 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const showDiff = (request: DiffRequest) => { if (!onOpenDiff(request)) session.record({ source: { key: "diff" }, title: { key: "diffBusy" }, level: "warning" }); };
   const openHistory = (id: string) => { dismissTooltip?.(); setHistoryRepositoryId(id); setShowGraph(true); markGraphDirty(); };
   const histories = (state?.repositories ?? []).filter(repository => openedHistories.includes(repository.id));
-  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} recall={historyRecall.current} view={prefs.view} compactFolders={prefs.compactFolders} onOpenDiff={showDiff} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
+  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} touch={touch} available={repositoryReady(repository)} recall={historyRecall.current} view={prefs.view} compactFolders={prefs.compactFolders} onOpenDiff={showDiff} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
   const toolbar = (<View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 36, paddingHorizontal: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-      <Text style={{ ...text, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, flex: 1 }}>{copy.sourceControl}</Text>
-      <ScmIconButton colors={colors} touch={touch} icon="ListTree" label={t.tree} active={prefs.view === "tree"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "tree" })} />
-      <ScmIconButton colors={colors} touch={touch} icon="List" label={t.list} active={prefs.view === "list"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "list" })} />
-      <ScmIconButton colors={colors} touch={touch} icon="Search" label={copy.filterChanges} active={showFilter || !!fileSearch} onPress={() => setShowFilter(value => !value)} />
-      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={t.refresh} onPress={refresh} />
-      <ScmIconButton colors={colors} touch={touch} icon="Ellipsis" label={copy.sourceControlOptions} onPress={() => setShowOptions(true)} />
+      <Text style={{ ...text, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, flex: 1 }}>{translate("panel.sourceControl")}</Text>
+      <ScmIconButton colors={colors} touch={touch} icon="ListTree" label={translate("common.tree")} active={prefs.view === "tree"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "tree" })} />
+      <ScmIconButton colors={colors} touch={touch} icon="List" label={translate("common.list")} active={prefs.view === "list"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "list" })} />
+      <ScmIconButton colors={colors} touch={touch} icon="Search" label={translate("panel.filterChanges")} active={showFilter || !!fileSearch} onPress={() => setShowFilter(value => !value)} />
+      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={translate("common.refresh")} onPress={refresh} />
+      <ScmIconButton colors={colors} touch={touch} icon="Ellipsis" label={translate("panel.sourceControlOptions")} onPress={() => setShowOptions(true)} />
     </View>);
-  const repositoriesHeader = (<TitleInfo language={language} text={`${t.workspace}: ${workspaceName}\n${state?.root ?? directory}`}>{events => <FeedbackButton colors={colors} {...events} accessibilityRole="button" accessibilityLabel={t.repositories} aria-expanded={repositoryPicker} accessibilityState={{ expanded: repositoryPicker }} onPress={() => { dismissTooltip?.(); setRepositoryPicker(value => !value); }} style={{ minHeight: rowHeight, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.surface1 }}>
+  const repositoriesHeader = (<TitleInfo text={`${translate("common.workspace")}: ${workspaceName}\n${state?.root ?? directory}`}>{events => <FeedbackButton colors={colors} {...events} accessibilityRole="button" accessibilityLabel={translate("common.repositories")} aria-expanded={repositoryPicker} accessibilityState={{ expanded: repositoryPicker }} onPress={() => { dismissTooltip?.(); setRepositoryPicker(value => !value); }} style={{ minHeight: rowHeight, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.surface1 }}>
             <Icon name={repositoryPicker ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
-            <Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{t.repositories.toLocaleUpperCase(language)}</Text>
-            <Text style={{ ...muted, fontSize: 11 }}>{state?.repositories.filter(repository => selected.includes(repository.id)).length ?? 0} {t.selected}</Text>
-            <ScmCount language={language} colors={colors} count={state?.repositories.length ?? 0} />
+            <Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{translate("common.repositories").toLocaleUpperCase(locale)}</Text>
+            <Text style={{ ...muted, fontSize: 11 }}>{translate("quantities.selectedRepositories", { count: state?.repositories.filter(repository => selected.includes(repository.id)).length ?? 0 })}</Text>
+            <ScmCount colors={colors} count={state?.repositories.length ?? 0} />
           </FeedbackButton>}</TitleInfo>);
   const repositoriesContent = <ScrollView testID="gittree-repositories" style={{ flex: 1, minHeight: 0 }} keyboardShouldPersistTaps="handled">{repositoryPicker ? <View style={{ paddingHorizontal: 8, paddingVertical: 6, gap: 4 }}>
-            <TextInput accessibilityLabel={t.search} placeholder={t.search} placeholderTextColor={colors.foregroundMuted} value={search} onChangeText={setSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} />
+            <TextInput accessibilityLabel={translate("common.search")} placeholder={translate("common.search")} placeholderTextColor={colors.foregroundMuted} value={search} onChangeText={setSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} />
             {repositories.map(repository => <ScmCheckbox colors={colors} key={repository.id} accessibilityLabel={repository.path}
               label={nameOf(repository)} checked={selected.includes(repository.id)} disabled={saving} onPress={() => toggle(repository)}
               numberOfLines={1} labelStyle={{ fontSize: 12, flex: 1 }} style={{ minHeight: rowHeight, gap: 7, paddingHorizontal: 4 }}>
-              <Text numberOfLines={1} style={{ ...muted, fontSize: 11, maxWidth: 150 }}>{repository.status?.branch ?? (repository.status?.head ? t.detached : t.unborn)}</Text>
-              <ScmCount language={language} colors={colors} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} />
+              <Text numberOfLines={1} style={{ ...muted, fontSize: 11, maxWidth: 150 }}>{repository.status?.branch ?? (repository.status?.head ? translate("common.detached") : translate("common.unborn"))}</Text>
+              <ScmCount colors={colors} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} />
             </ScmCheckbox>)}
           </View> : null}</ScrollView>;
-  const changesContent = <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled" onScroll={() => dismissTooltip?.()} scrollEventThrottle={32}>{showFilter ? <View style={{ padding: 8 }}><TextInput accessibilityLabel={copy.searchChanges} placeholder={copy.searchChanges} placeholderTextColor={colors.foregroundMuted} value={fileSearch} onChangeText={setFileSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} /></View> : null}
+  const changesContent = <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled" onScroll={() => dismissTooltip?.()} scrollEventThrottle={32}>{showFilter ? <View style={{ padding: 8 }}><TextInput accessibilityLabel={translate("panel.searchChanges")} placeholder={translate("panel.searchChanges")} placeholderTextColor={colors.foregroundMuted} value={fileSearch} onChangeText={setFileSearch} style={{ ...text, minHeight: touch ? 44 : 28, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 3 }} /></View> : null}
 
         <ChangeRowSelection.Provider value={rowSelection}><View testID="gittree-changes">
           {cards.map(repository => <View key={repository.id} testID={`gittree-repository-${repository.id}`} style={{ display: selected.includes(repository.id) && repositories.some(item => item.id === repository.id) ? "flex" : "none", borderBottomWidth: 1, borderColor: colors.border }}>
-            <WorkflowControls visible={changesExpanded && selected.includes(repository.id) && repositories.some(tree => tree.id === repository.id)} onDetail={onMenuDetail} workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} collapsed={collapsed.includes(JSON.stringify([repository.id, "repository"]))} onSelectGraph={() => openHistory(repository.id)} onOpenConflict={path => setConflictRequest({ workspaceId, repositoryId: repository.id, path })}
+            <WorkflowControls visible={changesExpanded && selected.includes(repository.id) && repositories.some(tree => tree.id === repository.id)} onDetail={onMenuDetail} workspaceId={workspaceId} repository={repository} colors={colors} touch={touch} available={repositoryReady(repository)} collapsed={collapsed.includes(JSON.stringify([repository.id, "repository"]))} onSelectGraph={() => openHistory(repository.id)} onOpenConflict={path => setConflictRequest({ workspaceId, repositoryId: repository.id, path })}
               renderHeader={toolbar => {
                 const row: ChangeRowKey = [repository.id, "repository"];
                 const id = JSON.stringify(row);
                 const expanded = !collapsed.includes(id);
                 return <ChangeRow row={row} testID={`gittree-repository-header-${repository.id}`} colors={colors} indent={changeRowIndent(1)}
-                  label={`${copy.collapseOrExpandRepository}: ${repository.path}`}
-                  title={`${repository.path}${repository.source === "parent" ? `\n${t.parent}` : ""}${repository.kind === "worktree" ? `\n${t.worktree}` : repository.kind === "submodule" ? `\n${t.submodule}` : ""}`}
-                  language={language} expanded={expanded} busy={saving || collapseDirty || graphDirty} alwaysShowActions actions={toolbar}
+                  label={`${translate("panel.collapseOrExpandRepository")}: ${repository.path}`}
+                  title={`${repository.path}${repository.source === "parent" ? `\n${translate("common.parent")}` : ""}${repository.kind === "worktree" ? `\n${translate("common.worktree")}` : repository.kind === "submodule" ? `\n${translate("common.submodule")}` : ""}`}
+                  expanded={expanded} busy={saving || collapseDirty || graphDirty} alwaysShowActions actions={toolbar}
                   onPress={() => { openHistory(repository.id); toggleCollapse(id); }}>
                   <Icon name={expanded ? "ChevronDown" : "ChevronRight"} size={16} color={colors.foregroundMuted} />
                   <Icon name="GitBranch" size={16} color={colors.foregroundMuted} />
                   <Text numberOfLines={1} style={{ ...text, fontSize: 13, fontWeight: "600", flex: 1 }}>{nameOf(repository)}</Text>
-                  <ScmCount language={language} badge={false} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} colors={colors} />
+                  <ScmCount badge={false} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} colors={colors} />
                 </ChangeRow>;
               }}>
-              <RepositoryChanges workspaceId={workspaceId} repository={repository} colors={colors} language={language} touch={touch} available={repositoryReady(repository)} preferences={prefs} collapsed={collapsed} search={fileSearch} onToggleCollapse={toggleCollapse} onOpenDiff={showDiff} onOpenConflict={(paths, directory) => { if (paths.length === 1 && !directory) setConflictRequest({ workspaceId, repositoryId: repository.id, path: paths[0] }); else setResolutionRequest({ workspaceId, repositoryId: repository.id, paths, directoryScope: directory }); }} />
+              <RepositoryChanges workspaceId={workspaceId} repository={repository} colors={colors} touch={touch} available={repositoryReady(repository)} preferences={prefs} collapsed={collapsed} search={fileSearch} onToggleCollapse={toggleCollapse} onOpenDiff={showDiff} onOpenConflict={(paths, directory) => { if (paths.length === 1 && !directory) setConflictRequest({ workspaceId, repositoryId: repository.id, path: paths[0] }); else setResolutionRequest({ workspaceId, repositoryId: repository.id, paths, directoryScope: directory }); }} />
             </WorkflowControls>
           </View>)}
-          {state?.phase === "watching" && !state.repositories.length ? <Text style={{ ...muted, fontSize: 12, padding: 12 }}>{t.noRepositories}</Text> : null}
-          {state?.repositories.length && !selected.length ? <Text style={{ ...muted, fontSize: 12, padding: 12 }}>{t.selectRepositories}</Text> : null}
+          {state?.phase === "watching" && !state.repositories.length ? <Text style={{ ...muted, fontSize: 12, padding: 12 }}>{translate("common.noRepositories")}</Text> : null}
+          {state?.repositories.length && !selected.length ? <Text style={{ ...muted, fontSize: 12, padding: 12 }}>{translate("common.selectRepositories")}</Text> : null}
         </View></ChangeRowSelection.Provider></ScrollView>;
-  const graphHeader = (<FeedbackButton colors={colors} testID="gittree-graph-toggle" accessibilityRole="button" accessibilityLabel={copy.graph} aria-expanded={wide ? showGraph : graphExpanded} aria-busy={saving || graphDirty} onPress={() => { const expanded = !(wide ? showGraph : graphExpanded); setShowGraph(expanded); setGraphExpanded(expanded); markGraphDirty(); }} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, backgroundColor: colors.surface1 }}><Icon name={(wide ? showGraph : graphExpanded) ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{copy.graph2}</Text><Text numberOfLines={1} style={{ ...muted, maxWidth: 160, fontSize: 11 }}>{state?.repositories.find(repository => repository.id === historyRepositoryId) ? nameOf(state.repositories.find(repository => repository.id === historyRepositoryId)!) : ""}</Text></FeedbackButton>);
+  const graphHeader = (<FeedbackButton colors={colors} testID="gittree-graph-toggle" accessibilityRole="button" accessibilityLabel={translate("panel.graph")} aria-expanded={wide ? showGraph : graphExpanded} aria-busy={saving || graphDirty} onPress={() => { const expanded = !(wide ? showGraph : graphExpanded); setShowGraph(expanded); setGraphExpanded(expanded); markGraphDirty(); }} style={{ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, backgroundColor: colors.surface1 }}><Icon name={(wide ? showGraph : graphExpanded) ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600", flex: 1 }}>{translate("panel.graph2")}</Text><Text numberOfLines={1} style={{ ...muted, maxWidth: 160, fontSize: 11 }}>{state?.repositories.find(repository => repository.id === historyRepositoryId) ? nameOf(state.repositories.find(repository => repository.id === historyRepositoryId)!) : ""}</Text></FeedbackButton>);
   const graphContent = <View testID="gittree-editor" style={{ flex: 1, minHeight: 0 }}>{historyViews}
-        {(wide || graphExpanded) && (!historyRepositoryId || (wide && !showGraph)) ? <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}><Text style={muted}>{copy.selectARepositoryToViewItsGraph}</Text></View> : null}</View>;
-  const changesHeader = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={copy.repositoryChanges} aria-expanded={changesExpanded} onPress={() => setChangesExpanded(value => !value)} style={{ height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: changeRowIndent(0), backgroundColor: colors.surface1 }}><Icon name={changesExpanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600" }}>{copy.changes}</Text></FeedbackButton>;
-  const logHeader = <LogHeader colors={colors} language={language} touch={touch} log={log} />;
+        {(wide || graphExpanded) && (!historyRepositoryId || (wide && !showGraph)) ? <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}><Text style={muted}>{translate("panel.selectARepositoryToViewItsGraph")}</Text></View> : null}</View>;
+  const changesHeader = <FeedbackButton colors={colors} accessibilityRole="button" accessibilityLabel={translate("panel.repositoryChanges")} aria-expanded={changesExpanded} onPress={() => setChangesExpanded(value => !value)} style={{ height: rowHeight, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: changeRowIndent(0), backgroundColor: colors.surface1 }}><Icon name={changesExpanded ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} /><Text style={{ ...text, fontSize: 11, fontWeight: "600" }}>{translate("panel.changes")}</Text></FeedbackButton>;
+  const logHeader = <LogHeader colors={colors} touch={touch} log={log} />;
   return <View testID="gittree-panel" onLayout={event => setPaneWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
-    <PathMenuHost workspace={state?.root ?? directory} colors={colors} language={language}>
-      <WorkspaceLayout language={language} wide={wide} touch={touch} colors={colors} header={toolbar} sections={[
+    <PathMenuHost workspace={state?.root ?? directory} colors={colors}>
+      <WorkspaceLayout wide={wide} touch={touch} colors={colors} header={toolbar} sections={[
         { id: "repositories", header: repositoriesHeader, expanded: repositoryPicker, content: repositoriesContent },
         { id: "changes", header: changesHeader, expanded: changesExpanded, content: changesContent },
         { id: "graph", header: graphHeader, expanded: wide ? showGraph : graphExpanded, content: graphContent },
-        { id: "logs", header: logHeader, expanded: log.expanded, content: <LogContent colors={colors} language={language} /> },
+        { id: "logs", header: logHeader, expanded: log.expanded, content: <LogContent colors={colors} /> },
       ]} />
     </PathMenuHost>
-    {showOptions ? <SourceControlOptions colors={colors} language={language} prefs={prefs} root={state?.root ?? directory} saving={saving} saveError={saveError} savePreferences={savePreferences} onClose={() => setShowOptions(false)} /> : null}
-    {conflictRequest ? <ConflictEditor available={scanAvailable} request={conflictRequest} colors={colors} language={language} onClose={() => setConflictRequest(null)} /> : null}
-    {resolutionRequest ? <ResolutionReviewPanel available={scanAvailable} request={resolutionRequest} colors={colors} language={language} onClose={() => setResolutionRequest(null)} /> : null}
+    {showOptions ? <SourceControlOptions colors={colors} prefs={prefs} root={state?.root ?? directory} saving={saving} savePreferences={savePreferences} onClose={() => setShowOptions(false)} /> : null}
+    {conflictRequest ? <ConflictEditor available={scanAvailable} request={conflictRequest} colors={colors} onClose={() => setConflictRequest(null)} /> : null}
+    {resolutionRequest ? <ResolutionReviewPanel available={scanAvailable} request={resolutionRequest} colors={colors} onClose={() => setResolutionRequest(null)} /> : null}
 
   </View>;
 }

@@ -1,57 +1,55 @@
-import { defaultLanguage, resolveLanguage, type Language } from "../../shared/languages.ts";
+import { defineTranslations, useTranslation } from "@getpaseo/plugin/client";
 import type { OperationIssue } from "../../shared/operation-issue.ts";
+import ar from "./ar.ts";
 import en from "./en.ts";
+import es from "./es.ts";
+import fr from "./fr.ts";
+import ja from "./ja.ts";
+import ko from "./ko.ts";
+import ptBR from "./pt-BR.ts";
+import ru from "./ru.ts";
 import zhCN from "./zh-CN.ts";
-import zhTW from "./zh-TW.ts";
 
-export type { Language } from "../../shared/languages.ts";
+export const catalogs = { ar, en, es, fr, ja, ko, "pt-BR": ptBR, ru, "zh-CN": zhCN };
+export const translations = defineTranslations({ resources: catalogs });
 
-type MessageShape<T> = T extends string ? string : { [Key in keyof T]: MessageShape<T[Key]> };
-type PluralForms = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;
-type Catalog = MessageShape<Omit<typeof en, "quantities">> & {
-  quantities: Record<keyof typeof en.quantities, PluralForms>;
-};
+export const useGitTreeTranslation = () => useTranslation(translations);
+export type Translate = ReturnType<typeof useGitTreeTranslation>["t"];
 
-export const catalogs = { en, "zh-CN": zhCN, "zh-TW": zhTW } satisfies Record<Language, Catalog>;
+export type LogKey = keyof typeof en.logs;
 
-export function messages(language: Language): Catalog {
-  return catalogs[resolveLanguage(language)] ?? catalogs[defaultLanguage];
-}
+const numbers = new Map<string, Intl.NumberFormat>();
 
-export type MessageValues = Readonly<Record<string, string | number>>;
-
-const numbers = new Map<Language, Intl.NumberFormat>();
-const plurals = new Map<Language, Intl.PluralRules>();
-
-export function formatNumber(language: Language, value: number) {
-  let formatter = numbers.get(language);
+export function formatNumber(locale: string, value: number) {
+  let formatter = numbers.get(locale);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(language);
-    numbers.set(language, formatter);
+    formatter = new Intl.NumberFormat(locale);
+    numbers.set(locale, formatter);
   }
   return formatter.format(value);
 }
 
-export function formatMessage(language: Language, template: string, values: MessageValues) {
-  return template.replace(/\{\{([a-zA-Z][\w]*)\}\}/g, (placeholder, name: string) => {
-    const value = Object.hasOwn(values, name) ? values[name] : undefined;
-    return typeof value === "number" ? formatNumber(language, value) : value ?? placeholder;
-  });
+export function workflowActionLabel(t: Translate, action: string) {
+  const key = action.replace(".", "-");
+  if (!Object.hasOwn(en.workflow.actions, key)) return undefined;
+  return t(`workflow.actions.${key as keyof typeof en.workflow.actions}`);
 }
 
-export function formatCount(language: Language, forms: PluralForms, count: number) {
-  let rules = plurals.get(language);
-  if (!rules) {
-    rules = new Intl.PluralRules(language);
-    plurals.set(language, rules);
-  }
-  return formatMessage(language, forms[rules.select(count)] ?? forms.other, { count });
-}
-
-export function issueMessage(language: Language, issue?: OperationIssue | string) {
+export function issueMessage(t: Translate, issue?: OperationIssue | string) {
   if (!issue) return undefined;
   const code = typeof issue === "string" ? issue : issue.code;
-  const labels: Partial<Record<string, string>> = messages(language).issues;
-  const label = Object.hasOwn(labels, code) ? labels[code] : undefined;
-  return label ? formatMessage(language, label, typeof issue === "string" ? {} : issue.values ?? {}) : undefined;
+  if (!Object.hasOwn(en.issues, code)) return undefined;
+  const key = code as keyof typeof en.issues;
+  const values = typeof issue === "string" ? undefined : issue.values;
+  switch (key) {
+    case "PULL_POLICY":
+      return values?.policy === undefined ? undefined : t("issues.PULL_POLICY", { policy: values.policy });
+    case "FILE_BLOCKER":
+      return values?.path === undefined ? undefined : t("issues.FILE_BLOCKER", { path: values.path });
+    case "DIFF_BYTE_LIMIT":
+    case "CONFLICT_BYTE_LIMIT":
+      return typeof values?.bytes !== "number" ? undefined : t(`issues.${key}`, { bytes: values.bytes });
+    default:
+      return t(`issues.${key}`);
+  }
 }
