@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 export const coreUiTitles = [
   "real Paseo workspace tree, preferences and safe Git interactions",
   "compact workflow keeps the tree visible and reveals one action category at a time",
-  "Traditional Chinese updates the workspace, an open Diff, and existing operation records",
+  "Paseo language updates open panels, existing logs and clipboard commands independently of another client",
 ];
 
 /** Do not consult the caller's Git configs, credential helper, askpass or netrc. */
