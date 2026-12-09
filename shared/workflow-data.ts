@@ -16,6 +16,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("branch.create"), name, startOid: oid, expectedHead: oid.optional(), checkout: z.boolean() }),
   z.object({ kind: z.literal("branch.rename"), branch: name, name, expectedOid: oid }),
   z.object({ kind: z.literal("branch.delete"), branch: name, expectedOid: oid }),
+  z.object({ kind: z.literal("tag.create"), name, startOid: oid }),
   z.object({ kind: z.literal("stash.save"), message, includeUntracked: z.boolean() }),
   z.object({ kind: z.literal("stash.restore"), selector: name, oid, restoreIndex: z.boolean(), listToken: name }),
   z.object({ kind: z.literal("stash.drop"), selector: name, oid, listToken: name }),

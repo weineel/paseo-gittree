@@ -1,5 +1,5 @@
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
-import { historyCheckRpc, historyDetailRpc, historyFileRpc, historyNextRpc, historyOpenRpc } from "../shared/history.ts";
+import { historyCheckRpc, historyDetailRpc, historyFileRpc, historyMessageRpc, historyNextRpc, historyOpenRpc } from "../shared/history.ts";
 import { HistoryService } from "./history.ts";
 import type { RepositoryScopes } from "./scope.ts";
 import { workspaceDirectory } from "./workspace.ts";
@@ -24,6 +24,11 @@ export function registerHistoryHandlers(server: Pick<PluginServerContext, "handl
   server.handle(historyCheckRpc, async (input, context) => {
     const repository = await resolve(input, context);
     const result = await service.check(repository.path, input.snapshotId, { scopeKey: scopeKey(input) });
+    await resolve(input, context); return result;
+  });
+  server.handle(historyMessageRpc, async (input, context) => {
+    const repository = await resolve(input, context);
+    const result = await service.message(repository.path, input.snapshotId, input.oid, { scopeKey: scopeKey(input) });
     await resolve(input, context); return result;
   });
   server.handle(historyDetailRpc, async (input, context) => {

@@ -18,7 +18,7 @@ import type { HistoryDiffRequest } from "./diff-navigation.ts";
 
 export type Commit = { row: HistoryRow; tracks?: HistoryGraphRow };
 type Expansion = { parent?: string; info?: boolean; collapsed?: string[] };
-export type CommitRead = { detail?: HistoryDetail; error?: string; loading: boolean };
+export type CommitRead = { detail?: HistoryDetail; error?: string; loading: boolean; restoreFileCount?: number };
 type Child = { kind: "info" | "parents" | "status" | "more" } | { kind: "path"; node: PathNode<HistoryFileEntry>; depth: number };
 export type HistoryItem = Commit & { key: string; child?: Child; read?: CommitRead; expansion?: Expansion };
 
@@ -40,14 +40,20 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
     cache.set(id, { detail: previous?.detail, loading: true });
     notify();
     try {
-      const result = await read({ workspaceId, repositoryId, snapshotId, oid, parent, filesCursor: cursor });
+      const input = { workspaceId, repositoryId, snapshotId, oid, parent };
+      let result = await read({ ...input, filesCursor: cursor });
       const files = cursor ? [...(previous?.detail?.files ?? []), ...result.files] : result.files;
+      // The new snapshot issues fresh file cursors. Restore only the pages the user had loaded.
+      while (files.length < (previous?.restoreFileCount ?? 0) && result.filesCursor) {
+        result = await read({ ...input, filesCursor: result.filesCursor });
+        files.push(...result.files);
+      }
       cache.set(id, { loading: false, detail: { ...result, files } });
       const warnings = result.warnings.filter(warning => !previous?.detail?.warnings.includes(warning));
       if (warnings.length) session.record({ source: { key: "commitWarnings" }, repository: repositoryId, title: { key: "commitWarnings" }, details: warnings, level: "warning" });
     } catch (reason) {
       const error = String(reason instanceof Error ? reason.message : reason);
-      cache.set(id, { loading: false, detail: previous?.detail, error });
+      cache.set(id, { loading: false, detail: previous?.detail, error, restoreFileCount: previous?.restoreFileCount });
       session.record({ source: { key: "commitChanges" }, repository: repositoryId, title: { key: "commitChanges" }, details: [error], level: "error" });
     }
     notify();
@@ -58,7 +64,9 @@ export function useCommitChanges(workspaceId: string, repositoryId: string, snap
     for (const { row } of commits) {
       if (slots <= 0) break;
       const current = expanded[row.oid];
-      if (current && !cache.has(key(row.oid, current.parent))) { void load(row.oid, current.parent); slots--; }
+      if (!current) continue;
+      const loaded = cache.get(key(row.oid, current.parent));
+      if (!loaded?.detail && !loaded?.loading && !loaded?.error) { void load(row.oid, current.parent); slots--; }
     }
   }, [expanded, commits, cache, active, snapshotId, revision]);
 

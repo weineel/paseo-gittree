@@ -14,6 +14,7 @@ import { SourceControlOptions } from "./source-control-options.tsx";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { ScmCheckbox, ScmCount, ScmIconButton } from "./scm-controls.tsx";
 import { HistoryPanel, type HistoryRecall } from "./history-panel.tsx";
+import { useHistorySession } from "./history-session.tsx";
 import { TitleInfo, TooltipHost, useTooltipDismiss } from "./tooltip.tsx";
 import { useRepositories } from "./use-repositories.ts";
 import { useLogSnapshot, useWorkspaceSession } from "./session-context.tsx";
@@ -47,16 +48,17 @@ interface WorkspacePanelProps extends PluginWorkspacePanelProps {
   savePreferences(value: WorkspacePreferences): Promise<boolean>;
 }
 
-function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, touch, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, onOpenDiff }: WorkspacePanelProps) {
+function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, touch, preferences: prefs, preferencesRevision, saving, saveError, savePreferences, onOpenDiff, navigation }: WorkspacePanelProps) {
   const { t: translate, locale } = useGitTreeTranslation();
 
-  const { session } = useWorkspaceSession();
+  const { session, runtime, hostId } = useWorkspaceSession();
   const log = useLogSnapshot();
   const [selectedRow, selectRow] = useState<ChangeRowKey | null>(null);
   const rowSelection = useMemo(() => ({ selectedId: selectedRow && JSON.stringify(selectedRow), select: selectRow }), [selectedRow]);
   const [changesExpanded, setChangesExpanded] = useState(true);
   useDiagnostic(saveError, "preferences");
   const colors = theme.colors;
+  const historySession = useHistorySession({ workspaceId, hostId, colors, navigation, composers: runtime.composers });
   const dismissTooltip = useTooltipDismiss();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
   const wide = !layout.compact && paneWidth !== null && paneWidth >= 920;
@@ -177,7 +179,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
   const showDiff = (request: DiffRequest) => { if (!onOpenDiff(request)) session.record({ source: { key: "diff" }, title: { key: "diffBusy" }, level: "warning" }); };
   const openHistory = (id: string) => { dismissTooltip?.(); setHistoryRepositoryId(id); setShowGraph(true); markGraphDirty(); };
   const histories = (state?.repositories ?? []).filter(repository => openedHistories.includes(repository.id));
-  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} touch={touch} available={repositoryReady(repository)} recall={historyRecall.current} view={prefs.view} compactFolders={prefs.compactFolders} onOpenDiff={showDiff} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
+  const historyViews = histories.map(repository => <View key={repository.id} style={{ flex: 1, minHeight: 0, display: historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded) ? "flex" : "none" }}><HistoryPanel workspaceId={workspaceId} repository={repository} colors={colors} touch={touch} available={repositoryReady(repository)} recall={historyRecall.current} view={prefs.view} compactFolders={prefs.compactFolders} sessionActions={historySession} onOpenDiff={showDiff} active={historyRepositoryId === repository.id && (wide ? showGraph : graphExpanded)} onClose={() => { if (wide) setShowGraph(false); else { setGraphExpanded(false); markGraphDirty(); } }} /></View>);
   const toolbar = (<View style={{ flexDirection: "row", alignItems: "center", minHeight: touch ? 48 : 36, paddingHorizontal: 10, borderBottomWidth: 1, borderColor: colors.border }}>
       <Text style={{ ...text, fontSize: 11, fontWeight: "600", letterSpacing: 0.7, flex: 1 }}>{translate("panel.sourceControl")}</Text>
       <ScmIconButton colors={colors} touch={touch} icon="ListTree" label={translate("common.tree")} active={prefs.view === "tree"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "tree" })} />
@@ -241,6 +243,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
         { id: "logs", header: logHeader, expanded: log.expanded, content: <LogContent colors={colors} /> },
       ]} />
     </PathMenuHost>
+    {historySession.dialog}
     {showOptions ? <SourceControlOptions colors={colors} prefs={prefs} root={state?.root ?? directory} saving={saving} savePreferences={savePreferences} onClose={() => setShowOptions(false)} /> : null}
     {conflictRequest ? <ConflictEditor available={scanAvailable} request={conflictRequest} colors={colors} onClose={() => setConflictRequest(null)} /> : null}
     {resolutionRequest ? <ResolutionReviewPanel available={scanAvailable} request={resolutionRequest} colors={colors} onClose={() => setResolutionRequest(null)} /> : null}

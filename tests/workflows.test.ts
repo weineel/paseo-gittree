@@ -397,6 +397,49 @@ test("creating from current HEAD rejects a stale form after amend or commit whil
   }
 }));
 
+test("creates a local lightweight tag at a historical commit when signing is configured", async () => temporary(async (repository) => {
+  await commit(repository, { "file.txt": "base\n" }, "base");
+  const startOid = await head(repository);
+  await commit(repository, { "file.txt": "latest\n" }, "latest");
+  const current = await head(repository);
+  const name = "release/base";
+  await runGit(repository, ["branch", name]);
+  await runGit(repository, ["config", "tag.gpgSign", "true"]);
+  await writeFile(join(repository, "file.txt"), "local changes\n");
+
+  const { preview, result } = await perform(repository, actionSchema.parse({ kind: "tag.create", name, startOid }));
+
+  assert.deepEqual(preview.blockers, []);
+  assert.equal(result.state, "succeeded", result.error);
+  assert.equal((await runGit(repository, ["rev-parse", `refs/tags/${name}`])).stdout.toString().trim(), startOid);
+  assert.equal((await runGit(repository, ["cat-file", "-t", `refs/tags/${name}`])).stdout.toString().trim(), "commit");
+  assert.equal(await gitBranchOid(repository, name), current);
+  assert.equal(await head(repository), current);
+  assert.equal(await readFile(join(repository, "file.txt"), "utf8"), "local changes\n");
+}));
+
+test("tag creation reports invalid names, invalid commit targets and existing tags during preview", async () => temporary(async (repository) => {
+  await commit(repository, { "file.txt": "base\n" });
+  const original = await head(repository);
+  await runGit(repository, ["tag", "--no-sign", "existing", original]);
+  await commit(repository, { "file.txt": "latest\n" });
+  const startOid = await head(repository);
+  const blob = (await runGit(repository, ["rev-parse", "HEAD:file.txt"])).stdout.toString().trim();
+
+  for (const [name, target, expectedIssue] of [
+    ["-invalid", startOid, "INVALID_TAG"],
+    ["bad..tag", startOid, "INVALID_TAG"],
+    ["invalid-target", blob, "INVALID_COMMIT"],
+    ["existing", startOid, "TAG_EXISTS"],
+  ] as const) {
+    const preview = await previewWorkflow(repository, { kind: "tag.create", name, startOid: target });
+    assert.deepEqual(preview.blockerIssues?.map(issue => issue?.code), [expectedIssue]);
+    assert.equal((await runWorkflow(repository, preview)).code, "WORKFLOW_BLOCKED");
+  }
+  assert.equal((await runGit(repository, ["tag", "--list"])).stdout.toString().trim(), "existing");
+  assert.equal((await runGit(repository, ["rev-parse", "refs/tags/existing"])).stdout.toString().trim(), original);
+}));
+
 async function gitBranchOid(repository: string, branch: string) {
   return (await runGit(repository, ["rev-parse", `refs/heads/${branch}`])).stdout.toString().trim();
 }

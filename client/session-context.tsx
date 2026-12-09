@@ -8,6 +8,7 @@ export function createClientSession(client: PluginClientContext) {
   const operations = new Map<string, TrackedOperation>();
   return {
     workspace,
+    composers: client.composers.bind(client),
     openLog(hostId: string, workspaceId: string) { workspace(hostId, workspaceId).reveal(); client.openPanel("source-control", { workspaceId }); },
     operation(hostId: string, workspaceId: string, key: string, source: LogText, repository?: string) {
       const id = JSON.stringify([hostId, workspaceId, key]);

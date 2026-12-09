@@ -1,19 +1,29 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/ui";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { FeedbackButton, hasVisibleFocus } from "./button.tsx";
 import { ScmIconButton } from "./scm-controls.tsx";
 import { useTooltip } from "./tooltip.tsx";
 
 type MenuItem = { label: string; onPress(): void; disabled?: boolean; divider?: boolean };
-type Rect = { x: number; y: number; width: number; height: number };
+export type MenuPosition = { x: number; y: number; width: number; height: number };
+
+export function pointerMenuEvents(open?: (position: MenuPosition) => void) {
+  return Platform.OS === "web" && open ? {
+    onContextMenu(event: MouseEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      open({ x: event.clientX, y: event.clientY, width: 0, height: 0 });
+    },
+  } : {};
+}
 
 export function ActionMenu({ colors, label, items, disabled = false, touch = false, ellipsis, onOpenChange }: {
   colors: PluginTheme["colors"]; label: string; items: MenuItem[]; disabled?: boolean; touch?: boolean; ellipsis?: boolean; onOpenChange?(open: boolean): void;
 }) {
   const anchor = useRef<View>(null);
-  const [position, setPosition] = useState<Rect | null>(null);
+  const [position, setPosition] = useState<MenuPosition | null>(null);
   const tip = useTooltip(label);
   const open = () => {
     tip.hide();
@@ -33,15 +43,15 @@ export function ActionMenu({ colors, label, items, disabled = false, touch = fal
   </View>;
 }
 
-export function MenuPopup({ colors, label, items, position, touch = false, atPointer = false, onClose }: {
-  colors: PluginTheme["colors"]; label: string; items: MenuItem[]; position: Rect; touch?: boolean; atPointer?: boolean; onClose(): void;
+export function MenuPopup({ colors, label, items, position, touch = false, atPointer = false, hint, onClose }: {
+  colors: PluginTheme["colors"]; label: string; items: MenuItem[]; position: MenuPosition; touch?: boolean; atPointer?: boolean; hint?: string; onClose(): void;
 }) {
   const [contentHeight, setContentHeight] = useState(0);
   const window = useWindowDimensions();
   const margin = 8, gap = atPointer ? 0 : 4;
   const width = Math.min(250, Math.max(0, window.width - 2 * margin));
   const itemHeight = touch ? 44 : 32;
-  const desired = (contentHeight || items.length * itemHeight + items.filter(item => item.divider).length * 7) + 10;
+  const desired = (contentHeight || items.length * itemHeight + items.filter(item => item.divider).length * 7 + (hint ? 34 : 0)) + 10;
   const below = window.height - margin - position.y - position.height - gap;
   const above = position.y - margin - gap;
   const up = desired > below && above > below;
@@ -58,6 +68,7 @@ export function MenuPopup({ colors, label, items, position, touch = false, atPoi
           <Text style={{ color: colors.foreground, fontSize: 13 }}>{item.label}</Text>
         </FeedbackButton>
       </View>)}
+      {hint ? <Text style={{ color: colors.foregroundMuted, fontSize: 12, paddingHorizontal: 12, paddingVertical: 5 }}>{hint}</Text> : null}
     </ScrollView>
   </View>);
   if (atPointer) return <PointerPopup left={left} top={top} onClose={onClose}>{content}</PointerPopup>;

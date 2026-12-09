@@ -1,4 +1,4 @@
-import { isUtf8 } from "node:buffer";
+import { isAscii, isUtf8 } from "node:buffer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,6 +14,8 @@ const MiB = 1024 * 1024;
 const token = () => randomBytes(32).toString("base64url");
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const recordText = (value: Buffer) => value.toString("utf8").replace(/\n$/, "");
+const asciiLabels = new Set(["us-ascii", "ascii", "ansi_x3.4-1968", "ansi_x3.4-1986", "iso-ir-6", "iso_646.irv:1991", "iso646-us", "us", "ibm367", "cp367", "csascii"]);
+const latin1Labels = new Set(["iso-8859-1", "iso8859-1", "iso88591", "iso_8859-1", "iso_8859-1:1987", "iso-ir-100", "latin1", "latin-1", "l1", "ibm819", "cp819", "csisolatin1"]);
 type Format = "sha1" | "sha256";
 type Traversal = { oid: string; parents: string[] };
 type ReadOptions = { signal?: AbortSignal; scopeKey?: string };
@@ -22,7 +24,7 @@ type State = {
   refs: HistoryRef[]; head: string | null; refsHash: string; guard: string; shallow: Set<string>; warnings: string[];
 };
 type Commit = {
-  treeOid: string | null; objectParents: string[]; subject: string; body: string | null;
+  treeOid: string | null; objectParents: string[]; subject: string; body: { text: string; warning: boolean } | null;
   author: HistoryIdentity | null; committer: HistoryIdentity | null; encoding: string | null; encodingWarning: boolean;
   metadataState: HistoryRow["metadataState"];
 };
@@ -43,6 +45,10 @@ function fail(code: HistoryError["code"], message: string): never { throw new Hi
 function validOid(value: string, format: Format): boolean { return new RegExp(`^[0-9a-f]{${format === "sha256" ? 64 : 40}}$`).test(value); }
 function oid(value: string, format: Format): string { if (!validOid(value, format)) fail("INVALID_OBJECT", "Git returned an invalid object identity."); return value; }
 function decode(bytes: Buffer, encoding = "utf-8") {
+  // TextDecoder treats ASCII and Latin-1 as Windows-1252. Git uses their declared encoding.
+  const label = encoding.trim().toLowerCase();
+  if (asciiLabels.has(label)) return { text: bytes.toString("utf8"), warning: !isAscii(bytes) };
+  if (latin1Labels.has(label)) return { text: bytes.toString("latin1"), warning: false };
   try { return { text: new TextDecoder(encoding, { fatal: true, ignoreBOM: true }).decode(bytes), warning: false }; }
   catch { return { text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes), warning: true }; }
 }
@@ -100,13 +106,13 @@ function parseCommit(contents: Buffer, format: Format): Commit {
   const tree = field("tree")?.toString("ascii") ?? "";
   const parents = (fields.get("parent") ?? []).map(value => value.toString("ascii"));
   if (!validOid(tree, format) || parents.some(parent => !validOid(parent, format))) return unavailable("invalid");
-  const encoding = field("encoding")?.toString("ascii") ?? null;
+  const encoding = field("encoding")?.toString("latin1") ?? null;
   const body = decode(contents.subarray(end + 2), encoding ?? "utf-8");
   const author = decode(field("author") ?? Buffer.alloc(0), encoding ?? "utf-8");
   const committer = decode(field("committer") ?? Buffer.alloc(0), encoding ?? "utf-8");
   const authorIdentity = identity(author.text), committerIdentity = identity(committer.text);
   return {
-    treeOid: tree, objectParents: parents, subject: [...body.text.split(/\r?\n/, 1)[0]!].slice(0, 256).join(""), body: body.text,
+    treeOid: tree, objectParents: parents, subject: [...body.text.split(/\r?\n/, 1)[0]!].slice(0, 256).join(""), body,
     author: authorIdentity, committer: committerIdentity, encoding, encodingWarning: body.warning || author.warning || committer.warning,
     metadataState: authorIdentity && committerIdentity ? "ready" : "invalid",
   };
@@ -342,7 +348,9 @@ export class HistoryService {
     if (before.guard !== after.guard) fail("CURSOR_STALE", "History boundaries changed while loading. Refresh history.");
     const rows: HistoryRow[] = added.map(row => {
       const commit = commits.get(row.oid)!;
-      return { ...row, boundary: session.state.shallow.has(row.oid), subject: commit.subject, author: commit.author, committer: commit.committer, metadataState: commit.metadataState, encoding: commit.encoding, encodingWarning: commit.encodingWarning, refs: session.state.refs.filter(ref => ref.oid === row.oid) };
+      return { ...row, boundary: session.state.shallow.has(row.oid), subject: commit.subject,
+        ...(commit.treeOid !== null && { comparisonParent: commit.objectParents[0] ?? null }),
+        author: commit.author, committer: commit.committer, metadataState: commit.metadataState, encoding: commit.encoding, encodingWarning: commit.encodingWarning, refs: session.state.refs.filter(ref => ref.oid === row.oid) };
     });
     const hasMore = traversal.length > offset + session.pageSize, cursor = hasMore ? token() : null;
     const page: HistoryPage = { snapshotId: session.id, repositoryPath: session.path, objectFormat: session.state.format, head: session.state.head, filter: session.filter, refs: session.state.refs, rows, page: index, cursor, hasMore, historyChanged: before.refsHash !== session.state.refsHash || after.refsHash !== session.state.refsHash, shallow: session.state.shallow.size > 0, warnings: session.state.warnings };
@@ -385,6 +393,28 @@ export class HistoryService {
     return this.operation(options, signal => this.locked(session, async () => {
       const state = await this.state(session.path, signal); this.checkState(session, state);
       return { historyChanged: state.refsHash !== session.state.refsHash };
+    }), session);
+  }
+
+  async message(path: string, snapshotId: string, value: string, options: ReadOptions = {}): Promise<{ message: string }> {
+    const session = await this.session(path, snapshotId, options.scopeKey);
+    return this.operation(options, signal => this.locked(session, async () => {
+      this.checkState(session, await this.state(session.path, signal));
+      if (!session.rows.has(value)) fail("INVALID_SCOPE", "This commit was not returned by the selected history snapshot.");
+      const commit = (await this.commits(session, [value], signal)).get(value)!;
+      this.checkState(session, await this.state(session.path, signal));
+      if (commit.metadataState === "tooLarge") fail("HISTORY_LIMIT", "The commit object is too large to read its message.");
+      if (commit.body === null) {
+        if (commit.metadataState === "invalid") fail("INVALID_OBJECT", "The commit object has no readable message.");
+        fail("OBJECT_UNAVAILABLE", "Commit message is unavailable.");
+      }
+      if (commit.body.warning) fail("INVALID_OBJECT", "The commit message cannot be decoded exactly as text.");
+      const encoding = commit.encoding?.trim().toLowerCase() ?? "utf-8";
+      // Other TextDecoder labels can resolve to a different codec, even with fatal enabled.
+      if (encoding !== "utf-8" && encoding !== "utf8" && !asciiLabels.has(encoding) && !latin1Labels.has(encoding)) {
+        fail("INVALID_OBJECT", "The commit message encoding is not supported for exact copying.");
+      }
+      return { message: commit.body.text };
     }), session);
   }
 
@@ -442,7 +472,7 @@ export class HistoryService {
       const next = offset + 100, hasMore = set.files.length > next;
       if (hasMore && !set.cursors.has(next)) { this.reserve(session, 128); set.cursors.set(next, token()); }
       const after = await this.state(session.path, signal); this.checkState(session, after);
-      return { snapshotId, oid: value, treeOid: commit.treeOid, objectParents: commit.objectParents, traversalParents: row.parents, selectedParent: parent, subject: commit.subject, body: commit.body, author: commit.author, committer: commit.committer, metadataState: commit.metadataState, encoding: commit.encoding, encodingWarning: commit.encodingWarning, refs: row.refs, boundary: row.boundary, files: structuredClone(set.files.slice(offset, next)), filesCursor: hasMore ? set.cursors.get(next)! : null, totalFiles: set.state === "ready" ? set.files.length : null, filesState: set.state, warnings: [...session.state.warnings, ...set.warnings] };
+      return { snapshotId, oid: value, treeOid: commit.treeOid, objectParents: commit.objectParents, traversalParents: row.parents, selectedParent: parent, subject: commit.subject, body: commit.body?.text ?? null, author: commit.author, committer: commit.committer, metadataState: commit.metadataState, encoding: commit.encoding, encodingWarning: commit.encodingWarning, refs: row.refs, boundary: row.boundary, files: structuredClone(set.files.slice(offset, next)), filesCursor: hasMore ? set.cursors.get(next)! : null, totalFiles: set.state === "ready" ? set.files.length : null, filesState: set.state, warnings: [...session.state.warnings, ...set.warnings] };
     }), session);
   }
   async file(path: string, snapshotId: string, fileToken: string, options: ReadOptions = {}): Promise<HistoryFile> {

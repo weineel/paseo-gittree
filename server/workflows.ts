@@ -279,6 +279,15 @@ export async function previewWorkflow(repositoryPath: string, input: WorkflowAct
       if (action.kind === "branch.delete" && branch.current) throw new WorkflowError("CURRENT_BRANCH", "Switch away from this branch before deleting it.");
     }
   });
+  if (action.kind === "tag.create") await block(async () => {
+    const ref = `refs/tags/${action.name}`;
+    if (action.name.startsWith("-") || (await ctx.git(["check-ref-format", ref], { allowedExitCodes: [0, 1] })).status !== 0) {
+      throw new WorkflowError("INVALID_TAG", "Git rejected the literal tag name.");
+    }
+    await commitOid(ctx.git, action.startOid);
+    const existing = await ctx.git(["show-ref", "--verify", "--quiet", ref], { allowedExitCodes: [0, 1] });
+    if (existing.status === 0) throw new WorkflowError("TAG_EXISTS", "A local tag already has this name.");
+  });
   if (action.kind === "stash.restore" || action.kind === "stash.drop") {
     if (catalog.stashToken !== action.listToken || !catalog.stashes.some((entry) => entry.selector === action.selector && entry.oid === action.oid)) blocker("The selected stash entry changed. Refresh the stash list.", { code: "STALE_STASH" });
   }
@@ -456,6 +465,7 @@ export async function runWorkflow(repositoryPath: string, prepared: PreparedWork
         case "branch.create": await run(action.kind, action.checkout ? ["switch", "--create", action.name, action.startOid] : ["branch", "--", action.name, action.startOid]); break;
         case "branch.rename": await run(action.kind, ["branch", "--move", action.branch, action.name]); break;
         case "branch.delete": await run(action.kind, ["branch", "--delete", "--", action.branch]); break;
+        case "tag.create": await run(action.kind, ["tag", "--no-sign", "--", action.name, action.startOid]); break;
         // Git stash's own internal pathspecs must retain their normal semantics. No client
         // pathspec is accepted by these commands; selector/OID were validated above.
         case "stash.save": await executeStep(action.kind, async () => {

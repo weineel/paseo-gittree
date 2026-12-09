@@ -1,6 +1,6 @@
 # 历史图与提交详情设计
 
-本文记录已实施的历史图交互与接口合同。阶段 6 的宿主验收见[历史图与布局验收记录](../verification/history-and-layout.md)。相关定义见[已确认需求](../requirements.md)和[术语表](../../GLOSSARY.md)。
+本文记录历史图交互与接口合同。阶段 6 的宿主验收见[历史图与布局验收记录](../verification/history-and-layout.md)。相关定义见[已确认需求](../requirements.md)和[术语表](../../GLOSSARY.md)。
 
 2026-12-03 已确认 Graph 的外层布局。窄屏使用底部可折叠分组，宽屏在右栏显示 Graph。仓库标题与提交输入框切换目标仓库。首次默认折叠，此后恢复用户开合与目标。文件 Diff 使用独立工作区标签，返回后保留 Graph 开合，各仓库分别保存分页、过滤与滚动位置。[交互访谈](ui-interaction-refinement.md)
 
@@ -24,6 +24,27 @@
 
 提交摘要从本行最右轨道之后起排，作者以弱化文字紧接摘要。分支与标签靠右。普通提交使用实心点，合并提交使用带圆心的环，当前 HEAD 使用较大圆环与加粗标题。分支以曲线分开和汇入，汇合后左侧主线延续原色。文件和目录从所属提交的文字列向右缩进，文件状态靠右对齐。
 
+## 提交行右键菜单
+
+桌面及 Web 的普通提交图、筛选结果和续页均支持右键。菜单在指针处打开，每项操作都以右键命中的提交及其所属仓库为目标。例如正在看 A 的 Diff 时，右键 B 保留 A 的选择、展开状态和 Diff。交互沿用[文件和目录行右键约定](tooltips-menus-and-settings.md#文件和目录行右键复制路径)。
+
+| 菜单项 | 已确认行为 |
+| --- | --- |
+| 复制提交 ID | 复制完整对象 ID，覆盖 SHA-1 和 SHA-256。 |
+| 复制提交消息 | 按需读取完整消息，保留标题、正文和原有换行。消息无法准确读取时提示原因并保留剪贴板内容。 |
+| 创建分支 | 弹窗显示起点提交和分支名输入框。「创建后切换」默认未勾选，勾选后在提交所属仓库创建并切换。 |
+| 创建标签 | 输入名称，在提交所属仓库创建指向该提交的本地轻量标签。 |
+| 添加到会话 | 将一条可编辑的[提交引用](../../GLOSSARY.md#术语)以纯文本追加到目标会话草稿末尾，包含仓库路径、完整提交 ID 及可用的提交标题。保留现有文字及附件，聚焦输入框，由用户发送草稿。 |
+| 在会话中解释修改 | 直接发送解释请求，包含提交所属仓库的路径、完整提交 ID 及比较基准。由会话只读获取对应的 Git 差异。 |
+
+创建分支或标签时，同类引用已有同名项就提示冲突。成功后刷新目标仓库的 Graph 引用，保留筛选、分页、已展开的文件页和浏览位置。筛选结果缩短时，定位到新列表可达的最近位置。
+
+两个会话操作都优先使用可确认属于当前工作区及其所在 Paseo 主机的焦点会话。无法确认焦点会话时，从当前工作区的可用现有会话中选择。没有可用会话时，两个菜单项置灰并提示先打开一个会话。
+
+解释范围沿用 Graph 已有的提交比较规则。普通提交相对父提交，根提交相对空树。合并提交使用这条提交当前选择的父提交，尚未选择时使用第一父提交。例如合并提交 M 已切换到父提交 2，从 M 发起解释就使用父提交 2 到 M 的差异。遇到浅克隆缺少父提交、无法访问仓库或其他读取失败时，会话说明缺少的信息及原因。
+
+目标会话正在工作时，解释请求排队等待当前轮结束。宿主接受请求后切到目标会话并提示「已提交解释请求」，保留该会话已有的草稿。
+
 ## 固定依据与宿主边界
 
 - VS Code `8a14f0cc1b08d531eb83255ea3764ae22aa932b5`，1.147.0，MIT：`historyProvider.ts` 分开提供 refs、提交和指定父提交的文件变化；`git.ts` 的 log 传 refs、limit/skip、topo-order；SCM 图将上一行输出轨道接到下一行输入轨道。[provider 227–354](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/extensions/git/src/historyProvider.ts#L227-L354)、[log 1498–1567](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/extensions/git/src/git.ts#L1498-L1567)、[轨道 293–380](https://github.com/microsoft/vscode/blob/8a14f0cc1b08d531eb83255ea3764ae22aa932b5/src/vs/workbench/contrib/scm/browser/scmHistory.ts#L293-L380)。借鉴行为，独立实现；不沿用其异常返回空历史、固定 40 字符正则或正文分隔协议。
@@ -35,7 +56,7 @@
 
 每个已选仓库有独立历史区、过滤器、加载状态、详情和刷新按钮，区头显示仓库名，标题提示显示完整路径；相同 commit OID 出现在两个仓库时仍是两个目标。不同 worktree 的 HEAD/refs 选择及游标独立，不能仅以 common-dir 或 OID 作为缓存键。
 
-历史服务提供五种只读请求。
+历史服务提供六种只读请求。
 
 | 请求 | 输入与输出 |
 | --- | --- |
@@ -43,6 +64,7 @@
 | `history.next` | 同一 workspace/repository、cursor → 下一批 rows、下一 cursor 或明确末尾 |
 | `history.check` | 同一 workspace/repository、既有 snapshot ID → 仅 `historyChanged`；校验身份、历史语义和 refs digest，不新建 session 或读取提交正文 |
 | `history.detail` | 同一 session、已经返回的 commit OID、可选 parent OID → 提交元数据及变化文件页 |
+| `history.message` | 同一 workspace/repository、既有 snapshot ID、已经返回的完整 commit OID → 提交消息原文。复制支持严格 UTF-8、ASCII 和 ISO-8859-1。对象缺失、超限、编码不受支持或解码失败时返回错误。 |
 | `history.file` | 同一 session、服务端签发的 file token → 指定父提交与该提交之间的只读文件比较 |
 
 - 服务端始终重新核验已发现仓库及 workspace 范围；session 绑定 daemon、workspace、真实 worktree、git-dir/common-dir 身份和过滤器。客户端不能传任意 cwd、Git revision 表达式、路径或另一仓库的游标；详情父提交必须来自服务端返回的父列表。切换 workspace、仓库被移除或插件卸载会取消读请求并释放 session。
@@ -52,7 +74,7 @@
 
 **续页固定 tips，不重新解析活动 refs。** 对固定 tips 执行 `rev-list --topo-order --parents --max-count=<已返回数+页大小+1> --stdin`；只解析 ASCII OID/parent 行。完整旧前缀必须与 session 保存的 OID/父链逐项一致，才能返回新后缀；多读一项判断是否还有下一页。重复 next 返回相同页；客户端按 snapshot ID + page index 接受响应，不能乱序追加。只用活动 refs 加 `--skip=N` 会在提交/改写后重复或漏项，禁止采用。
 
-- refs/HEAD 后来移动：旧图和装饰保持快照含义，显示“历史已变化 / History changed”，用户刷新后整体换新快照；不把新装饰贴到旧图，也不把新提交塞进旧分页。新 refs 不属于旧快照，不是旧快照漏项。活动仓库扫描更新后 debounce 150ms 调用 `history.check`，包括已加载末页的图；客户端用 snapshot/epoch 丢弃过期响应，并使变化提示保持到显式刷新。检查不使用 `history.open` 探测，以免创建和淘汰会话。
+- 外部 refs/HEAD 移动时，旧图和装饰保持快照含义，显示“历史已变化 / History changed”，用户刷新后整体换新快照。Graph 自己创建引用成功后主动打开新快照。活动仓库扫描更新后 debounce 150ms 调用 `history.check`，包括已加载末页的图。客户端用 snapshot/epoch 丢弃过期响应，变化提示保留至刷新。检查通过 `history.check` 使用已有会话。
 - 仓库身份、shallow/replace/graft 状态变化、旧前缀变化、对象被 GC 或缺失：整页拒绝，返回 `CURSOR_STALE` 或 `OBJECT_UNAVAILABLE`，保留已显示数据并提供刷新。单纯 repack 不能仅因目录 mtime 变化就使游标失效；固定 OID 的对象读取仍须验证类型和存在性。浅边界依据 shallow 集合标记，不能将未能遍历的父提交显示成真正根提交。[shallow/replace/grafts](https://github.com/git/git/blob/v2.39.5/Documentation/gitrepository-layout.txt)
 - cursor 是服务端随机 session/page token；不让客户端伪造 offset、lane frontier 或 tips。会话空闲 10 分钟到期；最多 20 个会话、单会话 16 MiB、总缓存 128 MiB，满时淘汰空闲会话并返回 `CURSOR_EXPIRED`。每次历史请求总截止 20 秒，全部子命令共享截止 signal，不能逐命令重置预算；单次命令输出及单页响应各 8 MiB。命中限制明确报错，可刷新或缩小分支范围，不返回“已到末尾”。前缀重验会随已加载历史增长而重新遍历，首版需用大历史测延迟；若不能满足响应预算，应改为服务端流式 OID spool，不能删除校验以求快。
 - 使用历史专用 runner 的本次环境 `GIT_NO_LAZY_FETCH=1`，防 partial clone 的缺失 blob 自动触发网络；缺对象提示用户显式 Fetch 后刷新。固定 v2.39.5 已在 `promisor-remote.c` 检查此变量并拒绝 lazy fetch，不改变 daemon 持久配置。[固定源码 13–37](https://github.com/git/git/blob/v2.39.5/promisor-remote.c#L13-L37)
@@ -104,6 +126,10 @@
 | 在两条都修改过同一路径的提交上依次单击 | 两组文件同时可见，分别点开同名文件时 Diff 对应各自的提交与父提交。收起第一条后第二条仍展开，轨道仍连接原有节点。宽窄屏都在提交行下操作。 |
 | 修改 Changes 的展示偏好 | Graph 中已展开的提交随之切换树形或平铺。树形遵循紧凑目录设置，折叠目录只影响该提交中的目录。 |
 | 引用、作者、消息和 SHA 的组合过滤 | 填写或取消时原结果保持可见。应用后能找到首个未过滤页以外的命中，结果可展开。清除文本条件并应用后恢复图线和原浏览位置。 |
+| 查看 A 的 Diff 时右键筛选结果续页中的 B | 菜单指向 B，A 的选中、展开和 Diff 得以保留。复制结果分别与 Git 返回的 B 的完整 ID 和完整多行消息核对。消息读取失败时保留剪贴板。 |
+| 从早于 HEAD 的提交创建分支和标签 | 分支与轻量标签均指向右键提交。默认创建分支时 HEAD 保持原位，勾选后切换到新分支。同类同名项提示冲突。Graph 引用刷新后保留筛选和浏览位置。 |
+| 工作区存在多个会话或没有可用会话 | 验证焦点命中、选择同工作区会话及无候选置灰三条路径。将提交引用追加到已有草稿后，原文字及附件完整保留，输入框可继续编辑。 |
+| 向正在工作的会话解释合并提交 | 捕获请求中仓库路径、完整提交 ID 和已选第二父提交。请求排队，当前轮继续运行，切到目标会话后原草稿仍在。另用根提交和浅克隆分别验收空树基准及缺少父提交的反馈。 |
 | 英/简中、深浅主题、窄桌面、Web、真实手机、远程 daemon | 验证仓库切换、触屏开合、横向滚动、从历史 Diff 返回、可访问标签、长历史加载及错误恢复，逐环境记录版本与证据。 |
 
 设计时的协议探针记录：本机 `git version 2.39.5 (Apple Git-154)`，8 提交 fixture 证明 refs 前进后固定 tip traversal 不变、活动 HEAD traversal 改变；带 NUL/伪记录正文的两个 `cat-file --batch` 对象按字节长度仍正确分帧；`git init --object-format=sha256` 可用。临时目录已自动清理。这 5 个观察本身不构成历史图实现或设备验收。后续服务端回归位于 [tests/history.test.ts](../../tests/history.test.ts)；其临时仓库结果仍不能代替桌面、Web、真实手机或远程 daemon 验收。

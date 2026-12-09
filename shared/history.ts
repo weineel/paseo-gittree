@@ -15,6 +15,7 @@ export const historyRefSchema = z.object({ name: z.string(), oid: z.string(), ki
 const metadataState = z.enum(["ready", "tooLarge", "unavailable", "invalid"]);
 export const historyRowSchema = z.object({
   oid: z.string(), parents: z.array(z.string()), boundary: z.boolean(), subject: z.string(),
+  comparisonParent: z.string().nullable().optional(),
   author: historyIdentitySchema.nullable(), committer: historyIdentitySchema.nullable(),
   metadataState, encoding: z.string().nullable(), encodingWarning: z.boolean(), refs: z.array(historyRefSchema),
 });
@@ -45,6 +46,7 @@ export const historyFileSchema = z.object({
 export const historyOpenRpc = defineRpc({ name: "history.open", input: repositoryInput.extend({ filter: historyFilterSchema.optional(), pageSize: z.number().int().min(1).max(100).optional() }), output: historyPageSchema });
 export const historyNextRpc = defineRpc({ name: "history.next", input: repositoryInput.extend({ cursor: z.string().min(1) }), output: historyPageSchema });
 export const historyCheckRpc = defineRpc({ name: "history.check", input: repositoryInput.extend({ snapshotId: z.string().min(1) }), output: z.object({ historyChanged: z.boolean() }) });
+export const historyMessageRpc = defineRpc({ name: "history.message", input: repositoryInput.extend({ snapshotId: z.string().min(1), oid: z.string().min(1) }), output: z.object({ message: z.string() }) });
 export const historyDetailRpc = defineRpc({ name: "history.detail", input: repositoryInput.extend({ snapshotId: z.string().min(1), oid: z.string().min(1), parent: z.string().nullable().optional(), filesCursor: z.string().optional() }), output: historyDetailSchema });
 export const historyFileRpc = defineRpc({ name: "history.file", input: repositoryInput.extend({ snapshotId: z.string().min(1), fileToken: z.string().min(1) }), output: historyFileSchema });
 export type HistoryFilter = z.infer<typeof historyFilterSchema>;

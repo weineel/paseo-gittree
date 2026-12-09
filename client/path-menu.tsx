@@ -1,8 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { copyText, useToast } from "@getpaseo/plugin/client/ui";
-import { createContext, useCallback, useContext, useState, type MouseEvent, type ReactNode } from "react";
-import { Platform } from "react-native";
-import { MenuPopup } from "./action-menu.tsx";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { MenuPopup, pointerMenuEvents } from "./action-menu.tsx";
 import { useGitTreeTranslation } from "./i18n/index.ts";
 import { clipboardPaths } from "./clipboard-paths.ts";
 
@@ -11,13 +10,7 @@ const PathMenuContext = createContext<((target: PathTarget) => void) | null>(nul
 
 export function usePathMenu() {
   const open = useContext(PathMenuContext);
-  return (repository: string, path: string | null) => Platform.OS === "web" && open ? {
-    onContextMenu(event: MouseEvent) {
-      event.preventDefault();
-      event.stopPropagation();
-      open({ x: event.clientX, y: event.clientY, repository, path });
-    },
-  } : {};
+  return (repository: string, path: string | null) => pointerMenuEvents(open ? ({ x, y }) => open({ x, y, repository, path }) : undefined);
 }
 
 export function PathMenuHost({ workspace, colors, children }: {

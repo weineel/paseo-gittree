@@ -3,7 +3,7 @@ import { chmod, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { historyCheckRpc, historyDetailSchema, historyFileSchema, historyPageSchema, type HistoryPage } from "../shared/history.ts";
+import { historyCheckRpc, historyDetailSchema, historyFileSchema, historyMessageRpc, historyPageSchema, type HistoryPage } from "../shared/history.ts";
 import { discoverRepositories } from "../server/discovery.ts";
 import { GitError, GitProcess, runGit } from "../server/git-process.ts";
 import { HistoryError, HistoryService, parseHistoryBatch } from "../server/history.ts";
@@ -67,6 +67,10 @@ test("branch, nested annotated tag and current filters use exact refs and retain
     const rows = await all(service, path, page);
     assert.deepEqual(rows.map(row => row.oid), (await gitText(path, ["rev-list", "--topo-order", merge, main, feature, base])).split("\n"));
     assert.deepEqual(rows[0]!.parents, [main, feature]);
+    assert.equal(rows[0]!.comparisonParent, main);
+    assert.equal(rows.find(row => row.oid === base)!.comparisonParent, null);
+    const filtered = await service.open(path, { filter: { mode: "all", sha: merge } });
+    assert.equal(filtered.rows[0]!.comparisonParent, main);
     assert.equal(page.refs.find(ref => ref.name === "refs/tags/nested")?.oid, base);
     assert.equal(page.refs.some(ref => ref.name === "refs/tags/blob-tag"), false);
     const selected = await service.open(path, { filter: { mode: "refs", refs: ["refs/heads/feature"] } });
@@ -203,6 +207,7 @@ test("shallow boundaries are explicit and deepening invalidates the old cursor",
     await runGit(root, ["clone", "-q", "--depth=2", `file://${source}`, path]);
     const page = await service.open(path, { pageSize: 1 }); assert.equal(page.shallow, true); assert.ok(page.cursor);
     const next = await service.next(path, page.cursor); assert.equal(next.rows[0]!.boundary, true); assert.deepEqual(next.rows[0]!.parents, []);
+    assert.equal(next.rows[0]!.comparisonParent, await gitText(source, ["rev-parse", `${next.rows[0]!.oid}^`]));
     const detail = await service.detail(path, page.snapshotId, next.rows[0]!.oid);
     assert.equal(detail.objectParents.length, 1); assert.equal(detail.filesState, "unavailable"); assert.equal(detail.totalFiles, null);
     await runGit(path, ["fetch", "--deepen=2"]);
@@ -256,6 +261,7 @@ test("octopus parent order is preserved and graft or actual object pruning canno
     await runGit(root, ["update-ref", "refs/heads/main", base]); await runGit(root, ["reflog", "expire", "--expire=now", "--all"]); await runGit(root, ["gc", "--prune=now", "--quiet"]);
     assert.ok(next.rows[0]!.oid !== base);
     await assert.rejects(service.next(root, page.cursor), historyFailure("OBJECT_UNAVAILABLE"));
+    await assert.rejects(service.message(root, page.snapshotId, merge), historyFailure("OBJECT_UNAVAILABLE"));
   } finally { service.close(); }
 }));
 
@@ -273,11 +279,16 @@ test("a cached page checks history boundaries again after its object validation"
 }));
 
 test("raw object framing prevents message separators, NUL and forged headers from injecting commits", () => fixture(async root => {
-  const service = new HistoryService();
+  const git = new GitProcess();
+  let readingMessageOnly = false;
+  const service = new HistoryService({ gitProcess: { run: (path, args, options) => {
+    if (readingMessageOnly) assert.equal(args.includes("diff-tree"), false);
+    return git.run(path, args, options);
+  } } });
   try {
     await repository(root); await commit(root, "base");
     const parent = await gitText(root, ["rev-parse", "HEAD"]), tree = await gitText(root, ["rev-parse", "HEAD^{tree}"]);
-    const message = "Title\n\nNUL\0 record\u001e\n" + "f".repeat(40) + " commit 9\nforged\n";
+    const message = "Title\r\n\r\nNUL\0 record\u001e\n" + "f".repeat(40) + " commit 9\nforged  \n\n";
     const raw = Buffer.from(`tree ${tree}\nparent ${parent}\nauthor 姓名 <mail@example.invalid> 1700000000 +0800\ncommitter Fixture <f@example.invalid> 1700000001 -0700\ngpgsig signature\n continuation\n\n${message}`);
     const value = (await runGit(root, ["hash-object", "-t", "commit", "--literally", "-w", "--stdin"], { input: raw })).stdout.toString().trim();
     await runGit(root, ["update-ref", "refs/heads/main", value]);
@@ -285,6 +296,8 @@ test("raw object framing prevents message separators, NUL and forged headers fro
     assert.equal(page.rows.length, 2); assert.equal(page.rows[0]!.author?.name, "姓名"); assert.equal(page.rows[0]!.subject, "Title");
     const detail = await service.detail(root, page.snapshotId, value);
     assert.equal(detail.body, message); assert.equal(detail.author?.timezone, "+0800");
+    readingMessageOnly = true;
+    assert.deepEqual(await service.message(root, page.snapshotId, value), { message });
     const result = await runGit(root, ["cat-file", "--batch"], { input: `${value}\n${parent}\n` });
     assert.deepEqual(parseHistoryBatch(result.stdout, [value, parent]).get(value)!.contents, raw);
     assert.throws(() => parseHistoryBatch(result.stdout.subarray(0, result.stdout.length - 1), [value, parent]), historyFailure("INVALID_OBJECT"));
@@ -297,16 +310,46 @@ test("declared encodings and oversized commit objects have explicit metadata sta
   try {
     await repository(root); await commit(root, "base");
     const tree = await gitText(root, ["rev-parse", "HEAD^{tree}"]);
-    const create = async (encoding: string, message: Buffer) => (await runGit(root, ["hash-object", "-t", "commit", "--literally", "-w", "--stdin"], { input: Buffer.concat([Buffer.from(`tree ${tree}\nauthor Test <t@x> 1700000000 +0000\ncommitter Test <t@x> 1700000000 +0000\nencoding ${encoding}\n\n`), message]) })).stdout.toString().trim();
-    const latin = await create("ISO-8859-1", Buffer.from([0x63, 0x61, 0x66, 0xe9, 10]));
+    const create = async (encoding: string, message: Buffer, author = Buffer.from("Test")) => {
+      const raw = Buffer.concat([
+        Buffer.from(`tree ${tree}\nauthor `), author,
+        Buffer.from(` <t@x> 1700000000 +0000\ncommitter Test <t@x> 1700000000 +0000\nencoding ${encoding}\n\n`), message,
+      ]);
+      const result = await runGit(root, ["hash-object", "-t", "commit", "--literally", "-w", "--stdin"], { input: raw });
+      return result.stdout.toString().trim();
+    };
+    const latin = await create("ISO-8859-1", Buffer.from([0x63, 0x61, 0x66, 0xe9, 10, 10, 0x80, 10]));
     await runGit(root, ["update-ref", "refs/heads/latin", latin]);
     const unknown = await create("unknown-test-encoding", Buffer.from("unknown\n")); await runGit(root, ["update-ref", "refs/heads/unknown", unknown]);
     const large = await create("UTF-8", Buffer.alloc(1024 * 1024, 120)); await runGit(root, ["update-ref", "refs/heads/large", large]);
+    const invalid = await create("UTF-8", Buffer.from([0xff])); await runGit(root, ["update-ref", "refs/heads/invalid", invalid]);
+    const nonAscii = await create("US-ASCII", Buffer.from([0x80])); await runGit(root, ["update-ref", "refs/heads/non-ascii", nonAscii]);
+    const authorWarning = await create("UTF-8", Buffer.from("valid message\n"), Buffer.from([0xff]));
+    await runGit(root, ["update-ref", "refs/heads/author-warning", authorWarning]);
+    const ambiguous = new Map<string, string>();
+    for (const encoding of ["ISO-8859-9", "ISO-8859-11", "GB2312"]) {
+      const oid = await create(encoding, Buffer.from([0x80]));
+      await runGit(root, ["update-ref", `refs/heads/${encoding}`, oid]);
+      ambiguous.set(encoding, oid);
+    }
     const page = await service.open(root);
     assert.equal(page.rows.find(row => row.oid === latin)!.subject, "café"); assert.equal(page.rows.find(row => row.oid === latin)!.encodingWarning, false);
     assert.equal(page.rows.find(row => row.oid === unknown)!.encodingWarning, true);
     assert.equal(page.rows.find(row => row.oid === large)!.metadataState, "tooLarge");
+    assert.equal(page.rows.find(row => row.oid === large)!.comparisonParent, undefined);
     assert.equal((await service.detail(root, page.snapshotId, large)).filesState, "unavailable");
+    assert.deepEqual(await service.message(root, page.snapshotId, latin), { message: "café\n\n\u0080\n" });
+    assert.equal(page.rows.find(row => row.oid === authorWarning)!.encodingWarning, true);
+    assert.deepEqual(await service.message(root, page.snapshotId, authorWarning), { message: "valid message\n" });
+    await assert.rejects(service.message(root, page.snapshotId, unknown), historyFailure("INVALID_OBJECT"));
+    await assert.rejects(service.message(root, page.snapshotId, invalid), historyFailure("INVALID_OBJECT"));
+    await assert.rejects(service.message(root, page.snapshotId, nonAscii), historyFailure("INVALID_OBJECT"));
+    await assert.rejects(service.message(root, page.snapshotId, large), historyFailure("HISTORY_LIMIT"));
+    for (const [encoding, oid] of ambiguous) {
+      // The graph still shows a best-effort summary for these encodings.
+      assert.ok(page.rows.find(row => row.oid === oid)?.subject, encoding);
+      await assert.rejects(service.message(root, page.snapshotId, oid), historyFailure("INVALID_OBJECT"), encoding);
+    }
   } finally { service.close(); }
 }));
 
@@ -457,7 +500,7 @@ test("history's total deadline, cancellation and close stop a controlled child r
 }));
 
 test("RPC producer schemas match consumers and discovery scope is revalidated before returning reads", () => fixture(async root => {
-  await repository(root); await writeFile(join(root, "file"), "value\n"); await commit(root, "one"); await commit(root, "two");
+  await repository(root); await writeFile(join(root, "file"), "value\n"); const first = await commit(root, "one\n\nFirst commit body"); await commit(root, "two");
   const discovered = await discoverRepositories(root), discoveredRepository = discovered.repositories[0]!, scopes = new RepositoryScopes();
   const lease = scopes.open("workspace", root); lease.update(discovered.repositories);
   const handlers = new Map<string, (input: any, context: any) => Promise<any>>();
@@ -466,14 +509,19 @@ test("RPC producer schemas match consumers and discovery scope is revalidated be
   const input = { workspaceId: "workspace", repositoryId: discoveredRepository.id };
   try {
     const page = historyPageSchema.parse(await handlers.get("history.open")!({ ...input, pageSize: 1 }, context)); assert.ok(page.cursor);
+    const readMessage = handlers.get("history.message"); assert.ok(readMessage);
+    const messageInput = { ...input, snapshotId: page.snapshotId, oid: first };
+    await assert.rejects(readMessage(messageInput, context), historyFailure("INVALID_SCOPE"));
     assert.deepEqual(historyCheckRpc.output.parse(await handlers.get("history.check")!({ ...input, snapshotId: page.snapshotId }, context)), { historyChanged: false });
     await runGit(root, ["tag", "external-tag"]);
     assert.deepEqual(historyCheckRpc.output.parse(await handlers.get("history.check")!({ ...input, snapshotId: page.snapshotId }, context)), { historyChanged: true });
     const next = historyPageSchema.parse(await handlers.get("history.next")!({ ...input, cursor: page.cursor }, context));
+    assert.deepEqual(historyMessageRpc.output.parse(await readMessage(historyMessageRpc.input.parse(messageInput), context)), { message: "one\n\nFirst commit body\n" });
     const detail = historyDetailSchema.parse(await handlers.get("history.detail")!({ ...input, snapshotId: page.snapshotId, oid: next.rows[0]!.oid }, context));
     historyFileSchema.parse(await handlers.get("history.file")!({ ...input, snapshotId: page.snapshotId, fileToken: detail.files[0]!.token }, context));
     lease.close(); await assert.rejects(handlers.get("history.next")!({ ...input, cursor: page.cursor }, context), /scope/);
     await assert.rejects(handlers.get("history.check")!({ ...input, snapshotId: page.snapshotId }, context), /scope/);
+    await assert.rejects(readMessage(messageInput, context), /scope/);
   } finally { close(); scopes.close(); }
 }));
 
