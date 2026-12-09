@@ -185,8 +185,8 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
       <ScmIconButton colors={colors} touch={touch} icon="ListTree" label={translate("common.tree")} active={prefs.view === "tree"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "tree" })} />
       <ScmIconButton colors={colors} touch={touch} icon="List" label={translate("common.list")} active={prefs.view === "list"} disabled={saving} onPress={() => void savePreferences({ ...prefs, view: "list" })} />
       <ScmIconButton colors={colors} touch={touch} icon="Search" label={translate("panel.filterChanges")} active={showFilter || !!fileSearch} onPress={() => setShowFilter(value => !value)} />
-      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={translate("common.refresh")} onPress={refresh} />
-      <ScmIconButton colors={colors} touch={touch} icon="Ellipsis" label={translate("panel.sourceControlOptions")} onPress={() => setShowOptions(true)} />
+      <ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={translate("panel.refreshWorkspace")} onPress={refresh} />
+      <ScmIconButton colors={colors} touch={touch} icon="Settings" label={translate("panel.sourceControlOptions")} onPress={() => setShowOptions(true)} />
     </View>);
   const repositoriesHeader = (<TitleInfo text={`${translate("common.workspace")}: ${workspaceName}\n${state?.root ?? directory}`}>{events => <FeedbackButton colors={colors} {...events} accessibilityRole="button" accessibilityLabel={translate("common.repositories")} aria-expanded={repositoryPicker} accessibilityState={{ expanded: repositoryPicker }} onPress={() => { dismissTooltip?.(); setRepositoryPicker(value => !value); }} style={{ minHeight: rowHeight, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.surface1 }}>
             <Icon name={repositoryPicker ? "ChevronDown" : "ChevronRight"} size={13} color={colors.foregroundMuted} />
@@ -218,7 +218,7 @@ function WorkspacePanel({ workspaceId, directory, workspaceName, theme, layout, 
                   expanded={expanded} busy={saving || collapseDirty || graphDirty} alwaysShowActions actions={toolbar}
                   onPress={() => { openHistory(repository.id); toggleCollapse(id); }}>
                   <Icon name={expanded ? "ChevronDown" : "ChevronRight"} size={16} color={colors.foregroundMuted} />
-                  <Icon name="GitBranch" size={16} color={colors.foregroundMuted} />
+                  <Icon name="FolderGit2" size={16} color={colors.foregroundMuted} />
                   <Text numberOfLines={1} style={{ ...text, fontSize: 13, fontWeight: "600", flex: 1 }}>{nameOf(repository)}</Text>
                   <ScmCount badge={false} count={repository.ready === false ? "…" : repository.changeCount ?? repository.status?.changes.length ?? "…"} colors={colors} />
                 </ChangeRow>;

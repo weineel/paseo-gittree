@@ -108,7 +108,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
   const refresh = async () => {
     await closeWorkflowMenu(page, repositoryId(beta));
     await workflow.getByRole("button", { name: "More Git actions", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Refresh Git controls", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Refresh repository status", exact: true }).click();
     await expect(workflow.getByRole("button", { name: "More Git actions", exact: true })).toBeEnabled();
   };
   const confirm = async () => {
@@ -155,7 +155,7 @@ test("real Paseo per-repository commit, branches, stash, integration and remotes
       expect(await git(fixture, alpha, "rev-parse", "HEAD")).toBe(alphaHead);
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await expect(betaMessage).toHaveValue("");
-      await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+      await panel.getByRole("button", { name: "Refresh workspace", exact: true }).click();
       await expectLog(page, /Watching local changes/);
       await expect(alphaMessage).toHaveValue("ALPHA_DRAFT_MUST_STAY");
       await panel.getByRole("button", { name: "Repositories", exact: true }).click();

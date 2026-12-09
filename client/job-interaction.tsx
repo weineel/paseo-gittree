@@ -24,7 +24,7 @@ export function JobInteraction({ job, colors, repositoryPath, touch: touchOverri
   return <View style={inline ? { flexDirection: "row", alignItems: "center" } : { gap: 8 }}>
     {showCancel && job.busy && job.canCancel ? action(translate("jobInteraction.cancelGitOperation"), "Square", () => void job.cancel()) : null}
     <LogNotice iconOnly={inline} error={error || job.connectionError || job.cancelError} colors={colors} beforeOpen={beforeOpenLog} />
-    {job.connectionError ? action(translate("jobInteraction.reconnectOperation"), "RefreshCw", job.retry) : null}
+    {job.connectionError ? action(translate("jobInteraction.reconnectOperation"), "Plug", job.retry) : null}
     {job.snapshot?.authPrompt && job.busy ? <AuthDialog key={job.snapshot.authPrompt.id} prompt={job.snapshot.authPrompt} job={job} colors={colors} repositoryPath={repositoryPath} /> : null}
   </View>;
 }

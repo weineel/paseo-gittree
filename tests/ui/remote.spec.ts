@@ -38,7 +38,7 @@ test("actual remote Linux daemon discovers repositories and performs source-cont
   const open = (category: Parameters<typeof openWorkflowMenu>[2]) => openWorkflowMenu(page, alpha.id, category);
   const refresh = async () => {
     await workflow.getByRole("button", { name: "More Git actions" }).click();
-    await page.getByRole("menuitem", { name: "Refresh Git controls" }).click();
+    await page.getByRole("menuitem", { name: "Refresh repository status" }).click();
   };
   const confirm = async () => { await expect(review).toBeVisible(); await review.getByRole("button", { name: "Confirm operation", exact: true }).click(); await expect(review).toHaveCount(0); };
   const commitRemoteFile = async (directory: string, path: string, content: string, title: string) => { await write(`${directory}/${path}`, content); await git(directory, "add", "--", path); await git(directory, "commit", "--quiet", "--message", title); return git(directory, "rev-parse", "HEAD"); };

@@ -1,4 +1,4 @@
-import { openRealGitTree, expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted } from "./host-helpers.ts";
+import { createUiRepository, gitInFixture, openRealGitTree, expectLog, showLogs, focusPluginPanel, expectWorkflowCompleted, selectUiRepository, waitForLayout } from "./host-helpers.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import { access, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -21,6 +21,82 @@ test("compact folders has an aligned static label and a separate switch", async 
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
+});
+
+test("SCM icons distinguish remote sync, refresh scopes, and the collapsed commit shortcut", async ({ page }) => {
+  const fixture = loadFixture();
+  const repo = await createUiRepository(fixture, "scm-action-icons");
+  const git = (...args: string[]) => gitInFixture(fixture, repo.path, ...args);
+  const remote = join(fixture.root, "scm-action-icons.git");
+  await git("init", "--bare", "--quiet", "--initial-branch=main", remote);
+  await git("commit", "--allow-empty", "-qm", "Initial commit");
+  await git("remote", "add", "origin", remote);
+  await git("push", "--quiet", "--set-upstream", "origin", "main");
+  const upstream = await git("rev-parse", "origin/main");
+  await writeFile(join(repo.path, "staged.txt"), "staged\n");
+  await git("add", "--", "staged.txt");
+
+  const panel = await openRealGitTree(page, fixture);
+  await page.setViewportSize({ width: 890, height: 900 });
+  await waitForLayout(page, false);
+  const card = await selectUiRepository(page, repo);
+  const header = card.getByTestId(`gittree-repository-header-${repo.id}`);
+  const toggle = header.getByRole("button", { name: `Collapse or expand repository: ${repo.path}`, exact: true });
+  const workspaceRefresh = panel.getByRole("button", { name: "Refresh workspace", exact: true });
+  const repositoryRefresh = header.getByRole("button", { name: "Refresh repository status", exact: true });
+  const sync = header.getByRole("button", { name: "Sync with remote", exact: true });
+  const fetch = header.getByRole("button", { name: "Fetch", exact: true });
+  const settings = panel.getByRole("button", { name: "Source Control options", exact: true });
+  const more = header.getByRole("button", { name: "More Git actions", exact: true });
+  const branches = header.getByRole("button", { name: "Switch or manage branches", exact: true });
+  const repositoryIcon = header.getByTestId("gittree-row-content").first().locator("svg").nth(1);
+  await expect(repositoryRefresh).toBeVisible();
+  await expect(fetch).toBeVisible();
+  const shape = (icon: Locator) => icon.evaluate(svg => {
+    const copy = svg.cloneNode(true) as Element;
+    copy.querySelectorAll("[stroke]").forEach(part => part.removeAttribute("stroke"));
+    return copy.innerHTML;
+  });
+  const [workspaceShape, repositoryShape, syncShape, fetchShape, settingsShape, moreShape, branchShape, repoIconShape] = await Promise.all([
+    ...[workspaceRefresh, repositoryRefresh, sync, fetch, settings, more, branches].map(button => shape(button.locator("svg"))),
+    shape(repositoryIcon),
+  ]);
+  expect([workspaceShape, repositoryShape, syncShape, fetchShape, settingsShape, moreShape, branchShape, repoIconShape].every(Boolean)).toBe(true);
+  expect(repositoryShape).toBe(workspaceShape);
+  expect(new Set([repositoryShape, syncShape, fetchShape]).size).toBe(3);
+  expect(settingsShape).not.toBe(moreShape);
+  expect(repoIconShape).not.toBe(branchShape);
+  await expect(panel.getByTestId(`gittree-repository-${repositoryId(fixture.repositories.beta)}`)
+    .getByRole("button", { name: "Publish", exact: true })).toBeVisible();
+
+  const mainCommit = card.getByTestId(`gittree-commit-controls-${repo.id}`).getByRole("button", { name: "Commit", exact: true });
+  const headerCommit = header.getByRole("button", { name: "Commit", exact: true });
+  const message = card.getByRole("textbox", { name: "Commit message", exact: true });
+  await expect(mainCommit).toBeDisabled();
+  await toggle.click();
+  await expect(message).toBeHidden();
+  await expect(headerCommit).toHaveCount(0);
+  await toggle.click();
+  await message.fill("Commit from the collapsed repository");
+  await expect(mainCommit).toBeEnabled();
+  await expect(headerCommit).toHaveCount(0);
+  const commitShape = await shape(mainCommit.locator("svg"));
+  await toggle.click();
+  await expect(mainCommit).toBeHidden();
+  await expect(headerCommit).toBeEnabled();
+  expect(await shape(headerCommit.locator("svg"))).toBe(commitShape);
+  await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, "scm-action-icons.png") });
+  await headerCommit.click();
+  await expect.poll(() => git("log", "-1", "--format=%s")).toBe("Commit from the collapsed repository\n");
+  await expect(headerCommit).toHaveCount(0);
+  expect(await gitInFixture(fixture, remote, "rev-parse", "main")).toBe(upstream);
+
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await waitForLayout(page, true);
+  await expect(repositoryRefresh).toHaveCount(0);
+  await more.click();
+  await expect(page.getByRole("menuitem", { name: "Refresh repository status", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Sync with remote", exact: true })).toBeVisible();
 });
 
 test("real Paseo workspace tree, preferences and safe Git interactions", async ({ page }) => {

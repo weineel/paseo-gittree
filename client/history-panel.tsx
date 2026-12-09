@@ -196,7 +196,7 @@ export function HistoryPanel({ workspaceId, repository, colors, active, availabl
     {filterOpen && <HistoryFilterForm applied={filter} refs={page?.refs ?? []} colors={colors} busy={busy || !available} touch={touch} onCancel={() => setFilterOpen(false)} onApply={value => void refresh(value, true)} />}
     <View style={{ minHeight: 23, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6 }}>
       <Text numberOfLines={1} style={{ ...muted, flexShrink: 1 }}>{summary}</Text>
-      {error ? <><LogNotice iconOnly error={error} colors={colors} /><ScmIconButton colors={colors} touch={touch} icon="RefreshCw" label={translate("historyPanel.reloadHistory")} disabled={busy || !available} onPress={() => void refresh()} /></> :
+      {error ? <LogNotice iconOnly error={error} colors={colors} /> :
         (changed || !!page && page.head !== repository.status?.head) && <Text accessibilityLiveRegion="polite" style={{ ...muted, flex: 1, color: colors.statusWarning }}>{translate("historyPanel.historyChangedThisGraphRetainsItsSnapshotRefresh")}</Text>}
     </View>
     <ScrollView horizontal style={{ flex: 1 }} onScroll={() => dismissTooltip?.()} scrollEventThrottle={32} contentContainerStyle={{ width: "100%", minWidth: Math.max(200, (history?.graph.maxLaneCount ?? 0) * 13 + 160), minHeight: "100%" }}>

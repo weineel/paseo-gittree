@@ -213,7 +213,7 @@ test("selection survives refresh and filters, and clears when its Git entry or r
     await expect(file).toHaveCount(0);
     await expect.poll(() => card.getByTestId("gittree-change-tree-worktree").ariaSnapshot()).toContain("0/1");
     await writeFile(join(repo.path, "refresh-proof.txt"), "visible after refresh\n");
-    await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+    await panel.getByRole("button", { name: "Refresh workspace", exact: true }).click();
     await filter.fill("refresh-proof");
     await expect(card.getByRole("button", { name: /^Open diff: .+ · refresh-proof\.txt · / })).toBeVisible();
     await filter.fill("");

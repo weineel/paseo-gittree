@@ -66,7 +66,7 @@ test("all operation results use the left log group; spacing, drag persistence an
   await picker.click();
   await card.scrollIntoViewIfNeeded();
   const y = (await header.boundingBox())!.y;
-  await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+  await panel.getByRole("button", { name: "Refresh workspace", exact: true }).click();
   await expect(panel.getByText("Scanning directories…", { exact: true })).toHaveCount(0);
   await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(y, 0);
   await panel.getByTestId("gittree-source-control").screenshot({ path: join(fixture.output, "left-log-groups.png"), animations: "disabled" });

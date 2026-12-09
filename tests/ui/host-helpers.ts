@@ -49,6 +49,11 @@ export async function openRealGitTree(page: Page, fixture: UiHostFixture) {
   await Promise.race([workspace.click({ trial: true }), allow.waitFor({ state: "visible" })]);
   if (await allow.isVisible()) await allow.click();
   await workspace.click();
+  await page.waitForURL(url => url.href === fixture.workspaceURL || url.pathname === "/open-project");
+  // Paseo's first-run project menu can take the workspace click during onboarding.
+  if (new URL(page.url()).pathname === "/open-project") {
+    await page.goto(fixture.workspaceURL, { waitUntil: "domcontentloaded" });
+  }
   await expect(page).toHaveURL(fixture.workspaceURL);
   if (await allow.isVisible()) await allow.click();
   const panel = page.getByTestId("gittree-panel");
